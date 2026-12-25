@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:core/application/env_config.dart';
+import 'package:core/infrastructure/config/env_config.dart';
 import 'package:core/data/cache/read_cache.dart';
 import 'package:core/data/network/api_http_client.dart';
 import 'package:core/data/repositories/auth_repository_impl.dart';

@@ -3,18 +3,18 @@ import 'package:go_router/go_router.dart';
 
 import 'package:core/core.dart';
 
-import '../features/account/profile_screen.dart';
-import '../features/auth/presentation/screens/login_screen.dart';
-import '../features/auth/presentation/screens/registration_screen.dart';
-import '../features/cart/cart_screen.dart';
-import '../features/catalog/catalog_screen.dart';
-import '../features/catalog/product_screen.dart';
-import '../features/checkout/checkout_screen.dart';
-import '../features/orders/order_screen.dart';
-import '../features/orders/unpaid_order_link.dart';
-import '../features/shell/coming_soon_screen.dart';
-import '../features/shell/customer_shell.dart';
-import '../features/staff/staff_screen.dart';
+import '../features/account/screens/profile_screen.dart';
+import '../features/auth/screens/login_screen.dart';
+import '../features/auth/screens/registration_screen.dart';
+import '../features/cart/screens/cart_screen.dart';
+import '../features/catalog/screens/catalog_screen.dart';
+import '../features/catalog/screens/product_screen.dart';
+import '../features/checkout/screens/checkout_screen.dart';
+import '../features/orders/screens/order_screen.dart';
+import '../features/orders/widgets/unpaid_order_link.dart';
+import '../features/shell/screens/coming_soon_screen.dart';
+import '../features/shell/screens/customer_shell.dart';
+import '../features/staff/screens/staff_screen.dart';
 
 /// Every location of the app.
 abstract final class AppRoutes {

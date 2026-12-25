@@ -14,8 +14,8 @@ import '../domain/repositories/cart_repository.dart';
 import '../domain/repositories/order_feed.dart';
 import '../domain/repositories/order_repository.dart';
 import '../domain/repositories/product_repository.dart';
+import '../infrastructure/config/env_config.dart';
 import '../infrastructure/observability/reporter.dart';
-import 'env_config.dart';
 
 /// Service locator for long-lived core services (plan R5, Constitution III).
 ///
