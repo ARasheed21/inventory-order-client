@@ -53,7 +53,11 @@ String bannerText(WidgetTester tester) => tester.widget<Text>(banner).data!;
 bool isEnabled(WidgetTester tester, Finder button) =>
     tester
         .widget<FilledButton>(
-          find.descendant(of: button, matching: find.byType(FilledButton)),
+          find.descendant(
+            of: button,
+            // The button with an icon is a subclass.
+            matching: find.bySubtype<FilledButton>(),
+          ),
         )
         .onPressed !=
     null;

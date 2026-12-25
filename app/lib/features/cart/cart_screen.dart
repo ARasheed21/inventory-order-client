@@ -55,6 +55,9 @@ class CartScreen extends ConsumerWidget {
                     if (cart.lines.isEmpty) const _Empty(),
                     for (final CartLine line in cart.lines)
                       _Line(line, key: ValueKey<String>(line.id)),
+                    // Not beside the total, which has to stay small.
+                    if (!cart.isTotalComplete)
+                      Text(AppStrings.cart.totalIncomplete),
                   ],
                   error: (Failure failure) => <Widget>[
                     LoadError(
@@ -199,7 +202,6 @@ class _Total extends StatelessWidget {
                   ),
                 ],
               ),
-            if (!cart.isTotalComplete) Text(AppStrings.cart.totalIncomplete),
           ],
         ),
       ),

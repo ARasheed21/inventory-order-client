@@ -24,7 +24,7 @@ Phase 3 of the customer app, as approved in
 - Totals are added up exactly, from the decimal text the server sends, never as floating point.
   Different currencies are never added together: each one gets its own total.
 - A product that is gone stays in the cart as "No longer available" until the customer removes it.
-  It is left out of the total, and the total says so.
+  It is left out of the total, and a note below the list says so.
 - The cart is sorted by product name, because the server promises no order.
 - Requests about the cart go out one at a time, in the order of the taps. Quick taps on plus or
   minus become one request with the last quantity.
