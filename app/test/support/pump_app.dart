@@ -1,0 +1,39 @@
+import 'package:core/core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inventory_app/main.dart';
+
+import 'fake_auth_repository.dart';
+
+final Finder usernameField = find.byKey(const Key('usernameField'));
+final Finder emailField = find.byKey(const Key('emailField'));
+final Finder passwordField = find.byKey(const Key('passwordField'));
+final Finder loginButton = find.byKey(const Key('loginButton'));
+final Finder registerButton = find.byKey(const Key('registerButton'));
+final Finder signOutButton = find.byKey(const Key('signOutButton'));
+final Finder banner = find.byKey(const Key('banner'));
+
+/// Starts the whole app, with its real router and guards.
+Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repository) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: <Override>[
+        authRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const InventoryApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+String bannerText(WidgetTester tester) => tester.widget<Text>(banner).data!;
+
+/// Whether the submit button inside [button] can be tapped.
+bool isEnabled(WidgetTester tester, Finder button) =>
+    tester
+        .widget<FilledButton>(
+          find.descendant(of: button, matching: find.byType(FilledButton)),
+        )
+        .onPressed !=
+    null;

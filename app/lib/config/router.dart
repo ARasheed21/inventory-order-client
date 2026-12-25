@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/auth/auth_screen.dart';
-import '../features/auth/presentation/screens/registration_screen.dart';
-import '../features/home/home_screen.dart';
+import 'package:core/core.dart';
 
-/// Declarative navigation shell with authentication guards (FR-005).
-///
-/// The [AuthGate] implementation is supplied by the session state
-/// ([SessionAuthGate]); unauthenticated users are routed to /login.
+import '../features/account/profile_screen.dart';
+import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/auth/presentation/screens/registration_screen.dart';
+import '../features/shell/coming_soon_screen.dart';
+import '../features/shell/customer_shell.dart';
+import '../features/staff/staff_screen.dart';
+
+/// Every location of the app.
+abstract final class AppRoutes {
+  static const String shop = '/';
+  static const String cart = '/cart';
+  static const String orders = '/orders';
+  static const String account = '/account';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String staff = '/staff';
+}
 
 /// Decides whether a route may be accessed in the current session state.
 abstract interface class AuthGate {
@@ -16,48 +27,54 @@ abstract interface class AuthGate {
   String? redirect(String location);
 }
 
+/// Declarative navigation with authentication and role guards (FR-005).
 GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
     GoRouter(
-      initialLocation: '/',
+      initialLocation: AppRoutes.shop,
       refreshListenable: refreshListenable,
       redirect: (BuildContext context, GoRouterState state) =>
           gate.redirect(state.matchedLocation),
       routes: <RouteBase>[
-        ShellRoute(
-          builder: (BuildContext context, GoRouterState state, Widget child) =>
-              HomeShell(child: child),
-          routes: <RouteBase>[
-            GoRoute(
-              path: '/',
-              name: 'home',
-              builder: (BuildContext context, GoRouterState state) =>
-                  const HomeScreen(),
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, StatefulNavigationShell shell) =>
+              CustomerShell(shell: shell),
+          branches: <StatefulShellBranch>[
+            _branch(
+              AppRoutes.shop,
+              ComingSoonScreen(
+                title: AppStrings.shell.shop,
+                body: AppStrings.shell.shopComing,
+                icon: Icons.storefront_outlined,
+              ),
             ),
+            _branch(
+              AppRoutes.cart,
+              ComingSoonScreen(
+                title: AppStrings.shell.cart,
+                body: AppStrings.shell.cartComing,
+                icon: Icons.shopping_cart_outlined,
+              ),
+            ),
+            _branch(
+              AppRoutes.orders,
+              ComingSoonScreen(
+                title: AppStrings.shell.orders,
+                body: AppStrings.shell.ordersComing,
+                icon: Icons.receipt_long_outlined,
+              ),
+            ),
+            _branch(AppRoutes.account, const ProfileScreen()),
           ],
         ),
+        GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
         GoRoute(
-          path: '/login',
-          name: 'login',
-          builder: (BuildContext context, GoRouterState state) =>
-              const AuthScreen(mode: AuthMode.login),
+          path: AppRoutes.register,
+          builder: (_, _) => const RegistrationScreen(),
         ),
-        GoRoute(
-          path: '/register',
-          name: 'register',
-          builder: (BuildContext context, GoRouterState state) =>
-              const RegistrationScreen(),
-        ),
+        GoRoute(path: AppRoutes.staff, builder: (_, _) => const StaffScreen()),
       ],
     );
 
-class HomeShell extends StatelessWidget {
-  const HomeShell({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // Bottom navigation bar arrives with feature epics; the shell is ready.
-    return Scaffold(body: child);
-  }
-}
+StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
+  routes: <RouteBase>[GoRoute(path: path, builder: (_, _) => screen)],
+);

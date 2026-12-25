@@ -1,225 +1,135 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:core/core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart' show Either;
 import 'package:go_router/go_router.dart';
 
+import 'package:core/core.dart';
+
+import '../../../../config/router.dart';
+import '../widgets/auth_banner.dart';
 import '../widgets/auth_form_field.dart';
+import '../widgets/auth_submit_button.dart';
 
-/// Registration screen (FR-001..FR-004, SC-001).
+/// Registration page (FR-001..FR-004, SC-001).
 ///
-/// - Validates locally via [Username], [Email], [Password] (T021-T023) before
-///   any network call; maps `ValidationFailure` fields to inline errors.
-/// - Shows distinct 400 (field) vs 409 (already registered) banners.
-/// - Disables submit + shows spinner while `AuthAuthenticating` (SC-006).
-/// - On 201 success, shows snackbar and navigates to catalog (auto-login).
-class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({
-    super.key,
-    this.authNotifier,
-  });
-
-  /// Injected for testability; defaults to `AuthNotifier(getIt<AuthRepository>())`.
-  final AuthNotifier? authNotifier;
+/// Checks the fields with the domain rules before any request. A success
+/// logs the customer in, and the route guard opens the shop.
+class RegistrationScreen extends ConsumerStatefulWidget {
+  const RegistrationScreen({super.key});
 
   @override
-  State<RegistrationScreen> createState() => _RegistrationScreenState();
+  ConsumerState<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
-class _RegistrationScreenState extends State<RegistrationScreen> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  late final TextEditingController _usernameCtrl;
-  late final TextEditingController _emailCtrl;
-  late final TextEditingController _passwordCtrl;
-  late final AuthNotifier _notifier;
-
-  String? _bannerMessage;
-  bool _isBannerError = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _usernameCtrl = TextEditingController();
-    _emailCtrl = TextEditingController();
-    _passwordCtrl = TextEditingController();
-    _notifier = widget.authNotifier ??
-        AuthNotifier(getIt<AuthRepository>());
-    _notifier.addListener(_onAuthState);
-  }
+class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  final TextEditingController _username = TextEditingController();
+  final TextEditingController _email = TextEditingController();
+  final TextEditingController _password = TextEditingController();
+  String? _message;
 
   @override
   void dispose() {
-    _notifier.removeListener(_onAuthState);
-    _usernameCtrl.dispose();
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
+    _username.dispose();
+    _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _onAuthState(AuthState state) {
-    if (!mounted) return;
-    if (state is AuthAuthenticated) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.auth.registerSuccess)),
+  void _onState(AuthState? previous, AuthState next) {
+    if (next is AuthAuthenticated) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.auth.registerSuccess)));
+    } else if (next is AuthFailure) {
+      final Failure failure = next.failure;
+      setState(
+        () => _message = failure is ValidationFailure
+            ? failure.fields.values.firstOrNull ??
+                  failure.serverMessage ??
+                  failure.userMessage
+            : failure.userMessage,
       );
-      setState(() {
-        _bannerMessage = null;
-      });
-      // Auto-login: navigate to catalog/home. Guard will also redirect,
-      // but explicit go ensures immediate transition in manual. Guarded for tests without GoRouter.
-      Future<void>.microtask(() {
-        if (!mounted) return;
-        final GoRouter? router = GoRouter.maybeOf(context);
-        if (router != null) {
-          context.go('/');
-        }
-      });
-    } else if (state is AuthFailure) {
-      final Failure f = state.failure;
-      if (f is ValidationFailure) {
-        if (f.fields.containsKey('username') ||
-            f.fields.containsKey('email')) {
-          // 409 already-registered is surfaced as ValidationFailure with both fields
-          final String? msg =
-              f.fields['username'] ?? f.fields['email'] ?? f.fields['_'];
-          setState(() {
-            _bannerMessage = msg ?? AppStrings.auth.alreadyRegistered;
-            _isBannerError = true;
-          });
-        } else if (f.fields.isEmpty) {
-          setState(() {
-            _bannerMessage = f.userMessage;
-            _isBannerError = true;
-          });
-        }
-        // Otherwise field errors are shown inline via validator; no banner needed
-      } else {
-        setState(() {
-          _bannerMessage = f.userMessage;
-          _isBannerError = true;
-        });
-      }
     }
   }
 
-  bool get _isLoading => _notifier.state is AuthAuthenticating;
-
-  String? _validateUsername(String? v) {
-    final result = Username.validate(v ?? '');
-    return result.fold((ValidationFailure f) => f.fields['username'], (_) => null);
-  }
-
-  String? _validateEmail(String? v) {
-    final result = Email.validate(v ?? '');
-    return result.fold((ValidationFailure f) => f.fields['email'], (_) => null);
-  }
-
-  String? _validatePassword(String? v) {
-    final result = Password.validate(v ?? '');
-    return result.fold((ValidationFailure f) => f.fields['password'], (_) => null);
-  }
-
-  Future<void> _submit() async {
-    setState(() {
-      _bannerMessage = null;
-    });
-    final bool valid = _formKey.currentState?.validate() ?? false;
-    if (!valid) return;
-    // Clear previous banner
-    await _notifier.register(
-      username: _usernameCtrl.text.trim(),
-      email: _emailCtrl.text.trim(),
-      password: _passwordCtrl.text,
+  void _submit() {
+    setState(() => _message = null);
+    if (!_form.currentState!.validate()) return;
+    unawaited(
+      ref
+          .read(authNotifierProvider.notifier)
+          .register(
+            username: _username.text.trim(),
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
     );
-    // State listener handles banner/snackbar.
-    if (mounted) setState(() {});
   }
+
+  static String? _error(
+    Either<ValidationFailure, Object> result,
+    String field,
+  ) => result.fold((ValidationFailure f) => f.fields[field], (_) => null);
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(authNotifierProvider, _onState);
+    final bool loading = ref.watch(authNotifierProvider) is AuthAuthenticating;
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.auth.registerTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: [
-              if (_bannerMessage != null)
-                Builder(
-                  builder: (BuildContext context) {
-                    final ColorScheme scheme = Theme.of(context).colorScheme;
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: _isBannerError
-                            ? scheme.errorContainer
-                            : scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Text(
-                        _bannerMessage!,
-                        key: const Key('banner'),
-                        style: TextStyle(
-                          color: _isBannerError
-                              ? scheme.onErrorContainer
-                              : scheme.onPrimaryContainer,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              AuthFormField(
-                controller: _usernameCtrl,
-                label: AppStrings.auth.usernameLabel,
-                hint: AppStrings.auth.usernameHint,
-                validator: _validateUsername,
-                keyboardType: TextInputType.text,
-                autofillHints: const ['username'],
-                textInputAction: TextInputAction.next,
-              ),
-              AuthFormField(
-                controller: _emailCtrl,
-                label: AppStrings.auth.emailLabel,
-                hint: AppStrings.auth.emailHint,
-                validator: _validateEmail,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const ['email'],
-                textInputAction: TextInputAction.next,
-              ),
-              AuthFormField(
-                controller: _passwordCtrl,
-                label: AppStrings.auth.passwordLabel,
-                hint: AppStrings.auth.passwordHint,
-                obscureText: true,
-                validator: _validatePassword,
-                keyboardType: TextInputType.visiblePassword,
-                autofillHints: const ['new-password'],
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _submit(),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: const Key('registerButton'),
-                  onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(AppStrings.auth.registerAction),
-                ),
-              ),
-            ],
-          ),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: <Widget>[
+            if (_message case final String message) AuthBanner(message),
+            AuthFormField(
+              key: const Key('usernameField'),
+              controller: _username,
+              label: AppStrings.auth.usernameLabel,
+              hint: AppStrings.auth.usernameHint,
+              validator: (String? v) =>
+                  _error(Username.validate(v ?? ''), 'username'),
+              autofillHints: const <String>[AutofillHints.newUsername],
+              textInputAction: TextInputAction.next,
+            ),
+            AuthFormField(
+              key: const Key('emailField'),
+              controller: _email,
+              label: AppStrings.auth.emailLabel,
+              hint: AppStrings.auth.emailHint,
+              validator: (String? v) =>
+                  _error(Email.validate(v ?? ''), 'email'),
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const <String>[AutofillHints.email],
+              textInputAction: TextInputAction.next,
+            ),
+            AuthFormField(
+              key: const Key('passwordField'),
+              controller: _password,
+              label: AppStrings.auth.passwordLabel,
+              hint: AppStrings.auth.passwordHint,
+              obscureText: true,
+              validator: (String? v) =>
+                  _error(Password.validate(v ?? ''), 'password'),
+              autofillHints: const <String>[AutofillHints.newPassword],
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+            ),
+            AuthSubmitButton(
+              key: const Key('registerButton'),
+              label: AppStrings.auth.registerAction,
+              loading: loading,
+              onPressed: _submit,
+            ),
+            TextButton(
+              onPressed: loading ? null : () => context.go(AppRoutes.login),
+              child: Text(AppStrings.auth.goToLogin),
+            ),
+          ],
         ),
       ),
     );
