@@ -8,7 +8,7 @@ backend, quality gates passing.
 ## Prerequisites
 
 - Dart/Flutter SDK (stable) and Jaspr CLI
-- Docker (for the local backend container)
+- Java 21 and Maven (for the local backend)
 - A GitHub account with access to repo secrets for pipeline verification (optional)
 
 ## 1. Workspace setup (< 15 minutes total, SC-001)

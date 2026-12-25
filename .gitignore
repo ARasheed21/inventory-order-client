@@ -79,5 +79,3 @@ coverage/
 # Symbols from obfuscated builds
 *.symbols/
 
-# Docker volumes
-docker/data/

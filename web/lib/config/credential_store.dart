@@ -17,7 +17,7 @@ final Map<String, String> _sessionStorage = html.window.sessionStorage;
 /// plaintext `sessionStorage` and stored as a base64-encoded entry that is
 /// still JS-readable but not plaintext and is cleared on tab close.
 /// Access token remains in `sessionStorage` only for the demo; production
-/// should keep it in memory (`SessionCache`) and rely on the httpOnly cookie.
+/// should keep it in memory and rely on the httpOnly cookie.
 ///
 /// Tokens are never logged (SC-007). See `core/lib/infrastructure/security/secure_storage_web.dart`.
 final class BrowserCredentialStore implements CredentialStore {
@@ -41,7 +41,6 @@ final class BrowserCredentialStore implements CredentialStore {
     // Simple base64 obfuscation; replace with Web Crypto AES-GCM + IndexedDB key in production fallback.
     final String encoded = base64Encode(utf8.encode(session.refreshToken));
     _sessionStorage[_refreshKey] = encoded;
-    // Also keep in memory via SessionCache (injected via AuthRepository) for immediate use.
   }
 
   @override

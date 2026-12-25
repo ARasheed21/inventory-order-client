@@ -16,7 +16,7 @@ cp .env.example app/config.env
 ## 2. Generate & Verify Build
 
 ```bash
-melos run build           # build_runner for riverpod/auth + openapi-generator auth client
+melos run build           # build_runner (Riverpod, models); the API client: core/tool/generate_api.dart
 melos run analyze         # must pass with zero infos/warnings (strict)
 melos run format          # verify formatting
 melos run test            # core unit (value objects, role guards, refresh single-flight) — expect ≥75% core coverage
@@ -25,11 +25,13 @@ melos run test            # core unit (value objects, role guards, refresh singl
 ## 3. Customer App (Flutter) — Registration → Login → Profile → Logout
 
 ```bash
-cd app && flutter run -d <emulator|device>
+cd app && flutter run -d emulator-5554 --dart-define-from-file=config.env \
+  --dart-define=API_BASE_URL=http://10.0.2.2:8080/api \
+  --dart-define=WS_URL=ws://10.0.2.2:8080/api/ws/websocket
 ```
 
 - Unauthenticated launch → redirected to `/login` with link to `/register` (Story 3 scenario 1).
-- `/register`: try weak password `abc12` (<8, letter+digit fails) → inline "8+ chars, letter+digit" (FR-002); try invalid email `alice@` → email inline error; try username `ab` (<3) or `alice!` (char fail) → username inline per clarification Q1; submit valid `alice / alice@example.com / Secr3tPwd1` → 201, success snackbar, auto-routed to `/shop` as `CUSTOMER` (FR-001/FR-004/SC-001).
+- `/register`: try weak password `abc12` (<8, letter+digit fails) → inline "8+ chars, letter+digit" (FR-002); try invalid email `alice@` → email inline error; try username `ab` (<3) or `alice!` (char fail) → username inline per clarification Q1; submit valid `alice / alice@example.com / Secr3tPwd1` → 201, logged in at once, the Shop tab opens as `CUSTOMER` (FR-001/FR-004/SC-001).
 - Register same `alice` again → 409 banner "already registered" (FR-003).
 - Kill and relaunch app → still authenticated, `/auth/me` shows `alice / alice@example.com / CUSTOMER` on Profile page with id+roles (SC-003 / FR-010).
 - Profile → Logout → redirected to `/login`, back gesture does not restore session, relaunch requires login (FR-011/SC-007).
@@ -61,7 +63,7 @@ cd web && jaspr serve
 ## 6. Feedback & Security Checks
 
 - Every submit shows disabled button + spinner within 200 ms, no double POST (FR-016/SC-006).
-- Network kill (stop the backend) mid-login → `NetworkFailure` snackbar "No internet. Try again." with Retry that replays call (FR-015).
+- Network kill (stop the backend) mid-login → banner about the lost connection; the button works again for the next try (FR-015).
 - Search logs/device storage for strings of `accessToken` — none (SC-007). Web inspect `localStorage` when httpOnly not used → entry encrypted, not plaintext JWT.
 - Release builds locally: `flutter build apk --obfuscate --split-debug-info=build/symbols` and `jaspr build --release` must succeed (constitution VIII).
 
