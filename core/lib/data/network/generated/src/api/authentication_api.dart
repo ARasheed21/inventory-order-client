@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:core/data/network/generated/src/model/api_error.dart';
+import 'package:core/data/network/generated/src/model/auth_response.dart';
 import 'package:core/data/network/generated/src/model/login_request.dart';
 import 'package:core/data/network/generated/src/model/refresh_request.dart';
 import 'package:core/data/network/generated/src/model/register_request.dart';
@@ -35,9 +36,9 @@ class AuthenticationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [JsonObject] as data
+  /// Returns a [Future] containing a [Response] with a [AuthResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<JsonObject>> login({
+  Future<Response<AuthResponse>> login({
     required LoginRequest loginRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -50,12 +51,7 @@ class AuthenticationApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'bearerAuth'},
-        ],
-        ...?extra,
-      },
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -83,7 +79,7 @@ class AuthenticationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    JsonObject? _responseData;
+    AuthResponse? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -91,9 +87,9 @@ class AuthenticationApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(JsonObject),
+                  specifiedType: const FullType(AuthResponse),
                 )
-                as JsonObject;
+                as AuthResponse;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -104,7 +100,7 @@ class AuthenticationApi {
       );
     }
 
-    return Response<JsonObject>(
+    return Response<AuthResponse>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -114,6 +110,64 @@ class AuthenticationApi {
       statusMessage: _response.statusMessage,
       extra: _response.extra,
     );
+  }
+
+  /// Log out on this device
+  /// Ends the login that the refresh token belongs to; other devices stay logged in. The app must forget both tokens: an access token still works until it expires, at most 15 minutes.
+  ///
+  /// Parameters:
+  /// * [refreshRequest]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> logout({
+    required RefreshRequest refreshRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/auth/logout';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RefreshRequest);
+      _bodyData = _serializers.serialize(refreshRequest, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
   }
 
   /// Get the current user&#39;s profile
@@ -195,7 +249,7 @@ class AuthenticationApi {
   }
 
   /// Exchange a refresh token for a new token pair
-  /// Validates the refresh JWT and issues a new access/refresh token pair for its subject.
+  /// A refresh token works once: store the new one from the answer. The previous token is still accepted for 30 seconds, so a refresh whose answer got lost can be repeated. Using an old token after that ends the login, and the user has to log in again.
   ///
   /// Parameters:
   /// * [refreshRequest]
@@ -206,9 +260,9 @@ class AuthenticationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [JsonObject] as data
+  /// Returns a [Future] containing a [Response] with a [AuthResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<JsonObject>> refresh({
+  Future<Response<AuthResponse>> refresh({
     required RefreshRequest refreshRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -221,12 +275,7 @@ class AuthenticationApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'bearerAuth'},
-        ],
-        ...?extra,
-      },
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
       contentType: 'application/json',
       validateStatus: validateStatus,
     );
@@ -254,7 +303,7 @@ class AuthenticationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    JsonObject? _responseData;
+    AuthResponse? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -262,9 +311,9 @@ class AuthenticationApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(JsonObject),
+                  specifiedType: const FullType(AuthResponse),
                 )
-                as JsonObject;
+                as AuthResponse;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -275,7 +324,7 @@ class AuthenticationApi {
       );
     }
 
-    return Response<JsonObject>(
+    return Response<AuthResponse>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -314,12 +363,7 @@ class AuthenticationApi {
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{...?headers},
-      extra: <String, dynamic>{
-        'secure': <Map<String, String>>[
-          {'type': 'http', 'scheme': 'bearer', 'name': 'bearerAuth'},
-        ],
-        ...?extra,
-      },
+      extra: <String, dynamic>{'secure': <Map<String, String>>[], ...?extra},
       contentType: 'application/json',
       validateStatus: validateStatus,
     );

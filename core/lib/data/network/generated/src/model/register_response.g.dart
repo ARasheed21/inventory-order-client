@@ -8,23 +8,23 @@ part of 'register_response.dart';
 
 class _$RegisterResponse extends RegisterResponse {
   @override
-  final String? username;
-  @override
   final String? accessToken;
+  @override
+  final int? expiresIn;
   @override
   final String? refreshToken;
   @override
-  final int? expiresIn;
+  final String? username;
 
   factory _$RegisterResponse([
     void Function(RegisterResponseBuilder)? updates,
   ]) => (RegisterResponseBuilder()..update(updates))._build();
 
   _$RegisterResponse._({
-    this.username,
     this.accessToken,
-    this.refreshToken,
     this.expiresIn,
+    this.refreshToken,
+    this.username,
   }) : super._();
   @override
   RegisterResponse rebuild(void Function(RegisterResponseBuilder) updates) =>
@@ -38,19 +38,19 @@ class _$RegisterResponse extends RegisterResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is RegisterResponse &&
-        username == other.username &&
         accessToken == other.accessToken &&
+        expiresIn == other.expiresIn &&
         refreshToken == other.refreshToken &&
-        expiresIn == other.expiresIn;
+        username == other.username;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, username.hashCode);
     _$hash = $jc(_$hash, accessToken.hashCode);
-    _$hash = $jc(_$hash, refreshToken.hashCode);
     _$hash = $jc(_$hash, expiresIn.hashCode);
+    _$hash = $jc(_$hash, refreshToken.hashCode);
+    _$hash = $jc(_$hash, username.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -58,10 +58,10 @@ class _$RegisterResponse extends RegisterResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'RegisterResponse')
-          ..add('username', username)
           ..add('accessToken', accessToken)
+          ..add('expiresIn', expiresIn)
           ..add('refreshToken', refreshToken)
-          ..add('expiresIn', expiresIn))
+          ..add('username', username))
         .toString();
   }
 }
@@ -70,21 +70,21 @@ class RegisterResponseBuilder
     implements Builder<RegisterResponse, RegisterResponseBuilder> {
   _$RegisterResponse? _$v;
 
-  String? _username;
-  String? get username => _$this._username;
-  set username(String? username) => _$this._username = username;
-
   String? _accessToken;
   String? get accessToken => _$this._accessToken;
   set accessToken(String? accessToken) => _$this._accessToken = accessToken;
+
+  int? _expiresIn;
+  int? get expiresIn => _$this._expiresIn;
+  set expiresIn(int? expiresIn) => _$this._expiresIn = expiresIn;
 
   String? _refreshToken;
   String? get refreshToken => _$this._refreshToken;
   set refreshToken(String? refreshToken) => _$this._refreshToken = refreshToken;
 
-  int? _expiresIn;
-  int? get expiresIn => _$this._expiresIn;
-  set expiresIn(int? expiresIn) => _$this._expiresIn = expiresIn;
+  String? _username;
+  String? get username => _$this._username;
+  set username(String? username) => _$this._username = username;
 
   RegisterResponseBuilder() {
     RegisterResponse._defaults(this);
@@ -93,10 +93,10 @@ class RegisterResponseBuilder
   RegisterResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _username = $v.username;
       _accessToken = $v.accessToken;
-      _refreshToken = $v.refreshToken;
       _expiresIn = $v.expiresIn;
+      _refreshToken = $v.refreshToken;
+      _username = $v.username;
       _$v = null;
     }
     return this;
@@ -119,10 +119,10 @@ class RegisterResponseBuilder
     final _$result =
         _$v ??
         _$RegisterResponse._(
-          username: username,
           accessToken: accessToken,
-          refreshToken: refreshToken,
           expiresIn: expiresIn,
+          refreshToken: refreshToken,
+          username: username,
         );
     replace(_$result);
     return _$result;

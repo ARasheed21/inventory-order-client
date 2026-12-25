@@ -8,14 +8,14 @@ import 'package:built_value/serializer.dart';
 
 part 'refresh_request.g.dart';
 
-/// Body for POST /auth/refresh
+/// Body for POST /auth/refresh and POST /auth/logout
 ///
 /// Properties:
-/// * [refreshToken] - Refresh token previously returned by login/register
+/// * [refreshToken] - Refresh token previously returned by login, register or refresh
 @BuiltValue()
 abstract class RefreshRequest
     implements Built<RefreshRequest, RefreshRequestBuilder> {
-  /// Refresh token previously returned by login/register
+  /// Refresh token previously returned by login, register or refresh
   @BuiltValueField(wireName: r'refreshToken')
   String get refreshToken;
 

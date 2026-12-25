@@ -11,18 +11,18 @@ part 'cart_response.g.dart';
 /// Cart item returned to the client
 ///
 /// Properties:
-/// * [id]
 /// * [customerId]
+/// * [id]
 /// * [productId]
 /// * [quantity]
 @BuiltValue()
 abstract class CartResponse
     implements Built<CartResponse, CartResponseBuilder> {
-  @BuiltValueField(wireName: r'id')
-  String? get id;
-
   @BuiltValueField(wireName: r'customerId')
   String? get customerId;
+
+  @BuiltValueField(wireName: r'id')
+  String? get id;
 
   @BuiltValueField(wireName: r'productId')
   String? get productId;
@@ -53,17 +53,17 @@ class _$CartResponseSerializer implements PrimitiveSerializer<CartResponse> {
     CartResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.customerId != null) {
       yield r'customerId';
       yield serializers.serialize(
         object.customerId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.id != null) {
+      yield r'id';
+      yield serializers.serialize(
+        object.id,
         specifiedType: const FullType(String),
       );
     }
@@ -108,16 +108,6 @@ class _$CartResponseSerializer implements PrimitiveSerializer<CartResponse> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'id':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.id = valueDes;
-          break;
         case r'customerId':
           final valueDes =
               serializers.deserialize(
@@ -127,6 +117,16 @@ class _$CartResponseSerializer implements PrimitiveSerializer<CartResponse> {
                   as String?;
           if (valueDes == null) continue;
           result.customerId = valueDes;
+          break;
+        case r'id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.id = valueDes;
           break;
         case r'productId':
           final valueDes =

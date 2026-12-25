@@ -1,4 +1,3 @@
-import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -6,6 +5,7 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../cache/read_cache.dart';
 import '../network/generated/src/api/orders_api.dart';
+import '../network/generated/src/model/order_list_response.dart';
 import '../network/generated/src/model/order_response.dart';
 import '../network/generated/src/serializers.dart';
 import '../network/failure_mapper.dart';
@@ -24,13 +24,9 @@ final class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<Either<Failure, List<OrderSummary>>> listOrders() async {
     try {
-      // Use /api/orders variant — the mock Python server (BaseHTTP) serves
-      // that path; plain /orders is 404 (see logs). The generated client
-      // exposes both; we prefer the /api prefix.
-      final Response<BuiltList<OrderResponse>> response = await _api
-          .listOrders1();
+      final Response<OrderListResponse> response = await _api.listOrders();
       final List<OrderSummary> orders =
-          response.data
+          response.data?.content
               ?.map(
                 (OrderResponse o) => OrderSummary(
                   id: o.id ?? '',

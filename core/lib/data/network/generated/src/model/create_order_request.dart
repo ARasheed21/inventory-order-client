@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:core/data/network/generated/src/model/shipping_address.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:core/data/network/generated/src/model/create_order_item_request.dart';
 import 'package:built_value/built_value.dart';
@@ -15,6 +16,7 @@ part 'create_order_request.g.dart';
 /// Properties:
 /// * [customerId] - Customer identifier
 /// * [items] - Order items to reserve
+/// * [shippingAddress] - Where to deliver the order
 @BuiltValue()
 abstract class CreateOrderRequest
     implements Built<CreateOrderRequest, CreateOrderRequestBuilder> {
@@ -25,6 +27,10 @@ abstract class CreateOrderRequest
   /// Order items to reserve
   @BuiltValueField(wireName: r'items')
   BuiltList<CreateOrderItemRequest> get items;
+
+  /// Where to deliver the order
+  @BuiltValueField(wireName: r'shippingAddress')
+  ShippingAddress get shippingAddress;
 
   CreateOrderRequest._();
 
@@ -63,6 +69,11 @@ class _$CreateOrderRequestSerializer
       specifiedType: const FullType(BuiltList, [
         FullType(CreateOrderItemRequest),
       ]),
+    );
+    yield r'shippingAddress';
+    yield serializers.serialize(
+      object.shippingAddress,
+      specifiedType: const FullType(ShippingAddress),
     );
   }
 
@@ -110,6 +121,15 @@ class _$CreateOrderRequestSerializer
                   )
                   as BuiltList<CreateOrderItemRequest>;
           result.items.replace(valueDes);
+          break;
+        case r'shippingAddress':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(ShippingAddress),
+                  )
+                  as ShippingAddress;
+          result.shippingAddress.replace(valueDes);
           break;
         default:
           unhandled.add(key);

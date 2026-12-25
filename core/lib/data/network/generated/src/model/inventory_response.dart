@@ -11,19 +11,19 @@ part 'inventory_response.g.dart';
 /// Inventory payload returned by the REST API
 ///
 /// Properties:
-/// * [productId] - Product identifier
 /// * [name] - Product name
+/// * [productId] - Product identifier
 /// * [quantityInStock] - Current stock quantity
 @BuiltValue()
 abstract class InventoryResponse
     implements Built<InventoryResponse, InventoryResponseBuilder> {
-  /// Product identifier
-  @BuiltValueField(wireName: r'productId')
-  String? get productId;
-
   /// Product name
   @BuiltValueField(wireName: r'name')
   String? get name;
+
+  /// Product identifier
+  @BuiltValueField(wireName: r'productId')
+  String? get productId;
 
   /// Current stock quantity
   @BuiltValueField(wireName: r'quantityInStock')
@@ -55,17 +55,17 @@ class _$InventoryResponseSerializer
     InventoryResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.productId != null) {
-      yield r'productId';
-      yield serializers.serialize(
-        object.productId,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.name != null) {
       yield r'name';
       yield serializers.serialize(
         object.name,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.productId != null) {
+      yield r'productId';
+      yield serializers.serialize(
+        object.productId,
         specifiedType: const FullType(String),
       );
     }
@@ -103,16 +103,6 @@ class _$InventoryResponseSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'productId':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.productId = valueDes;
-          break;
         case r'name':
           final valueDes =
               serializers.deserialize(
@@ -122,6 +112,16 @@ class _$InventoryResponseSerializer
                   as String?;
           if (valueDes == null) continue;
           result.name = valueDes;
+          break;
+        case r'productId':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.productId = valueDes;
           break;
         case r'quantityInStock':
           final valueDes =

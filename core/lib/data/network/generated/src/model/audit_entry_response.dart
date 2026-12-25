@@ -13,28 +13,28 @@ part 'audit_entry_response.g.dart';
 /// AuditEntryResponse
 ///
 /// Properties:
-/// * [revision]
-/// * [timestamp]
 /// * [author]
+/// * [revision]
 /// * [revisionType]
 /// * [snapshot]
+/// * [timestamp]
 @BuiltValue()
 abstract class AuditEntryResponse
     implements Built<AuditEntryResponse, AuditEntryResponseBuilder> {
-  @BuiltValueField(wireName: r'revision')
-  int? get revision;
-
-  @BuiltValueField(wireName: r'timestamp')
-  int? get timestamp;
-
   @BuiltValueField(wireName: r'author')
   String? get author;
+
+  @BuiltValueField(wireName: r'revision')
+  int? get revision;
 
   @BuiltValueField(wireName: r'revisionType')
   String? get revisionType;
 
   @BuiltValueField(wireName: r'snapshot')
   BuiltMap<String, JsonObject?>? get snapshot;
+
+  @BuiltValueField(wireName: r'timestamp')
+  int? get timestamp;
 
   AuditEntryResponse._();
 
@@ -62,25 +62,18 @@ class _$AuditEntryResponseSerializer
     AuditEntryResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.revision != null) {
-      yield r'revision';
-      yield serializers.serialize(
-        object.revision,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.timestamp != null) {
-      yield r'timestamp';
-      yield serializers.serialize(
-        object.timestamp,
-        specifiedType: const FullType(int),
-      );
-    }
     if (object.author != null) {
       yield r'author';
       yield serializers.serialize(
         object.author,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.revision != null) {
+      yield r'revision';
+      yield serializers.serialize(
+        object.revision,
+        specifiedType: const FullType(int),
       );
     }
     if (object.revisionType != null) {
@@ -98,6 +91,13 @@ class _$AuditEntryResponseSerializer
           FullType(String),
           FullType.nullable(JsonObject),
         ]),
+      );
+    }
+    if (object.timestamp != null) {
+      yield r'timestamp';
+      yield serializers.serialize(
+        object.timestamp,
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -127,26 +127,6 @@ class _$AuditEntryResponseSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'revision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
-          result.revision = valueDes;
-          break;
-        case r'timestamp':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
-          result.timestamp = valueDes;
-          break;
         case r'author':
           final valueDes =
               serializers.deserialize(
@@ -156,6 +136,16 @@ class _$AuditEntryResponseSerializer
                   as String?;
           if (valueDes == null) continue;
           result.author = valueDes;
+          break;
+        case r'revision':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
+          if (valueDes == null) continue;
+          result.revision = valueDes;
           break;
         case r'revisionType':
           final valueDes =
@@ -179,6 +169,16 @@ class _$AuditEntryResponseSerializer
                   as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
           result.snapshot.replace(valueDes);
+          break;
+        case r'timestamp':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
+          if (valueDes == null) continue;
+          result.timestamp = valueDes;
           break;
         default:
           unhandled.add(key);

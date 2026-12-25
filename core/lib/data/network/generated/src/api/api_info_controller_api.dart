@@ -36,7 +36,7 @@ class ApiInfoControllerApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/info';
+    final _path = r'/info';
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{...?headers},

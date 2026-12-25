@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,19 +14,15 @@ part 'product_list_response.g.dart';
 ///
 /// Properties:
 /// * [content] - Products on this page
-/// * [total] - Total number of matching products
 /// * [page] - Current page number (0-based)
 /// * [size] - Page size
+/// * [total] - Total number of matching products
 @BuiltValue()
 abstract class ProductListResponse
     implements Built<ProductListResponse, ProductListResponseBuilder> {
   /// Products on this page
   @BuiltValueField(wireName: r'content')
   BuiltList<ProductResponse>? get content;
-
-  /// Total number of matching products
-  @BuiltValueField(wireName: r'total')
-  int? get total;
 
   /// Current page number (0-based)
   @BuiltValueField(wireName: r'page')
@@ -35,6 +31,10 @@ abstract class ProductListResponse
   /// Page size
   @BuiltValueField(wireName: r'size')
   int? get size;
+
+  /// Total number of matching products
+  @BuiltValueField(wireName: r'total')
+  int? get total;
 
   ProductListResponse._();
 
@@ -72,13 +72,6 @@ class _$ProductListResponseSerializer
         specifiedType: const FullType(BuiltList, [FullType(ProductResponse)]),
       );
     }
-    if (object.total != null) {
-      yield r'total';
-      yield serializers.serialize(
-        object.total,
-        specifiedType: const FullType(int),
-      );
-    }
     if (object.page != null) {
       yield r'page';
       yield serializers.serialize(
@@ -90,6 +83,13 @@ class _$ProductListResponseSerializer
       yield r'size';
       yield serializers.serialize(
         object.size,
+        specifiedType: const FullType(int),
+      );
+    }
+    if (object.total != null) {
+      yield r'total';
+      yield serializers.serialize(
+        object.total,
         specifiedType: const FullType(int),
       );
     }
@@ -132,16 +132,6 @@ class _$ProductListResponseSerializer
           if (valueDes == null) continue;
           result.content.replace(valueDes);
           break;
-        case r'total':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
-          result.total = valueDes;
-          break;
         case r'page':
           final valueDes =
               serializers.deserialize(
@@ -161,6 +151,16 @@ class _$ProductListResponseSerializer
                   as int?;
           if (valueDes == null) continue;
           result.size = valueDes;
+          break;
+        case r'total':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
+          if (valueDes == null) continue;
+          result.total = valueDes;
           break;
         default:
           unhandled.add(key);

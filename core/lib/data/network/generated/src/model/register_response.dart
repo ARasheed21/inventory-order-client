@@ -11,28 +11,28 @@ part 'register_response.g.dart';
 /// Returned after successful registration; the account is created and tokens are issued immediately
 ///
 /// Properties:
-/// * [username] - Username of the created account
 /// * [accessToken] - JWT access token for Authorization: Bearer headers
-/// * [refreshToken] - JWT refresh token for POST /auth/refresh
 /// * [expiresIn] - Access token lifetime in seconds
+/// * [refreshToken] - JWT refresh token for POST /auth/refresh
+/// * [username] - Username of the created account
 @BuiltValue()
 abstract class RegisterResponse
     implements Built<RegisterResponse, RegisterResponseBuilder> {
-  /// Username of the created account
-  @BuiltValueField(wireName: r'username')
-  String? get username;
-
   /// JWT access token for Authorization: Bearer headers
   @BuiltValueField(wireName: r'accessToken')
   String? get accessToken;
+
+  /// Access token lifetime in seconds
+  @BuiltValueField(wireName: r'expiresIn')
+  int? get expiresIn;
 
   /// JWT refresh token for POST /auth/refresh
   @BuiltValueField(wireName: r'refreshToken')
   String? get refreshToken;
 
-  /// Access token lifetime in seconds
-  @BuiltValueField(wireName: r'expiresIn')
-  int? get expiresIn;
+  /// Username of the created account
+  @BuiltValueField(wireName: r'username')
+  String? get username;
 
   RegisterResponse._();
 
@@ -60,18 +60,18 @@ class _$RegisterResponseSerializer
     RegisterResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.username != null) {
-      yield r'username';
-      yield serializers.serialize(
-        object.username,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.accessToken != null) {
       yield r'accessToken';
       yield serializers.serialize(
         object.accessToken,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.expiresIn != null) {
+      yield r'expiresIn';
+      yield serializers.serialize(
+        object.expiresIn,
+        specifiedType: const FullType(int),
       );
     }
     if (object.refreshToken != null) {
@@ -81,11 +81,11 @@ class _$RegisterResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.expiresIn != null) {
-      yield r'expiresIn';
+    if (object.username != null) {
+      yield r'username';
       yield serializers.serialize(
-        object.expiresIn,
-        specifiedType: const FullType(int),
+        object.username,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -115,16 +115,6 @@ class _$RegisterResponseSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'username':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.username = valueDes;
-          break;
         case r'accessToken':
           final valueDes =
               serializers.deserialize(
@@ -134,6 +124,16 @@ class _$RegisterResponseSerializer
                   as String?;
           if (valueDes == null) continue;
           result.accessToken = valueDes;
+          break;
+        case r'expiresIn':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(int),
+                  )
+                  as int?;
+          if (valueDes == null) continue;
+          result.expiresIn = valueDes;
           break;
         case r'refreshToken':
           final valueDes =
@@ -145,15 +145,15 @@ class _$RegisterResponseSerializer
           if (valueDes == null) continue;
           result.refreshToken = valueDes;
           break;
-        case r'expiresIn':
+        case r'username':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(int),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as int?;
+                  as String?;
           if (valueDes == null) continue;
-          result.expiresIn = valueDes;
+          result.username = valueDes;
           break;
         default:
           unhandled.add(key);

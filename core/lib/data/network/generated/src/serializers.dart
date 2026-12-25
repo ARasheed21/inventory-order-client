@@ -16,6 +16,7 @@ import 'package:core/data/network/generated/src/model/date.dart';
 
 import 'package:core/data/network/generated/src/model/api_error.dart';
 import 'package:core/data/network/generated/src/model/audit_entry_response.dart';
+import 'package:core/data/network/generated/src/model/auth_response.dart';
 import 'package:core/data/network/generated/src/model/cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/cart_response.dart';
 import 'package:core/data/network/generated/src/model/create_order_item_request.dart';
@@ -23,6 +24,8 @@ import 'package:core/data/network/generated/src/model/create_order_request.dart'
 import 'package:core/data/network/generated/src/model/create_product_request.dart';
 import 'package:core/data/network/generated/src/model/inventory_response.dart';
 import 'package:core/data/network/generated/src/model/login_request.dart';
+import 'package:core/data/network/generated/src/model/order_item_response.dart';
+import 'package:core/data/network/generated/src/model/order_list_response.dart';
 import 'package:core/data/network/generated/src/model/order_response.dart';
 import 'package:core/data/network/generated/src/model/product_list_response.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
@@ -30,6 +33,7 @@ import 'package:core/data/network/generated/src/model/refresh_request.dart';
 import 'package:core/data/network/generated/src/model/register_request.dart';
 import 'package:core/data/network/generated/src/model/register_response.dart';
 import 'package:core/data/network/generated/src/model/reserved_inventory_item.dart';
+import 'package:core/data/network/generated/src/model/shipping_address.dart';
 import 'package:core/data/network/generated/src/model/update_cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/update_product_request.dart';
 
@@ -38,6 +42,7 @@ part 'serializers.g.dart';
 @SerializersFor([
   ApiError,
   AuditEntryResponse,
+  AuthResponse,
   CartItemRequest,
   CartResponse,
   CreateOrderItemRequest,
@@ -45,6 +50,8 @@ part 'serializers.g.dart';
   CreateProductRequest,
   InventoryResponse,
   LoginRequest,
+  OrderItemResponse,
+  OrderListResponse,
   OrderResponse,
   ProductListResponse,
   ProductResponse,
@@ -52,6 +59,7 @@ part 'serializers.g.dart';
   RegisterRequest,
   RegisterResponse,
   ReservedInventoryItem,
+  ShippingAddress,
   UpdateCartItemRequest,
   UpdateProductRequest,
 ])
@@ -72,6 +80,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AuditEntryResponse)]),
             () => ListBuilder<AuditEntryResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(OrderItemResponse)]),
+            () => ListBuilder<OrderItemResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, [

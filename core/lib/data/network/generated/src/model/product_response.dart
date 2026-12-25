@@ -11,16 +11,30 @@ part 'product_response.g.dart';
 /// Product payload returned by the REST API
 ///
 /// Properties:
+/// * [category] - Product category
+/// * [currency] - Currency code
+/// * [description] - Product description
 /// * [id] - Product identifier
 /// * [name] - Product name
-/// * [description] - Product description
 /// * [price] - Unit price
-/// * [currency] - Currency code
-/// * [quantityInStock] - Inventory quantity on hand
-/// * [category] - Product category
+/// * [quantityAvailable] - Units a customer can still order: on the shelf minus reserved
+/// * [quantityInStock] - Units on the shelf, including those reserved by unpaid orders
+/// * [version] - Changes with every update. Send it back when updating the product to detect a stale form
 @BuiltValue()
 abstract class ProductResponse
     implements Built<ProductResponse, ProductResponseBuilder> {
+  /// Product category
+  @BuiltValueField(wireName: r'category')
+  String? get category;
+
+  /// Currency code
+  @BuiltValueField(wireName: r'currency')
+  String? get currency;
+
+  /// Product description
+  @BuiltValueField(wireName: r'description')
+  String? get description;
+
   /// Product identifier
   @BuiltValueField(wireName: r'id')
   String? get id;
@@ -29,25 +43,21 @@ abstract class ProductResponse
   @BuiltValueField(wireName: r'name')
   String? get name;
 
-  /// Product description
-  @BuiltValueField(wireName: r'description')
-  String? get description;
-
   /// Unit price
   @BuiltValueField(wireName: r'price')
   String? get price;
 
-  /// Currency code
-  @BuiltValueField(wireName: r'currency')
-  String? get currency;
+  /// Units a customer can still order: on the shelf minus reserved
+  @BuiltValueField(wireName: r'quantityAvailable')
+  int? get quantityAvailable;
 
-  /// Inventory quantity on hand
+  /// Units on the shelf, including those reserved by unpaid orders
   @BuiltValueField(wireName: r'quantityInStock')
   int? get quantityInStock;
 
-  /// Product category
-  @BuiltValueField(wireName: r'category')
-  String? get category;
+  /// Changes with every update. Send it back when updating the product to detect a stale form
+  @BuiltValueField(wireName: r'version')
+  int? get version;
 
   ProductResponse._();
 
@@ -75,6 +85,27 @@ class _$ProductResponseSerializer
     ProductResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.category != null) {
+      yield r'category';
+      yield serializers.serialize(
+        object.category,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.currency != null) {
+      yield r'currency';
+      yield serializers.serialize(
+        object.currency,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.description != null) {
+      yield r'description';
+      yield serializers.serialize(
+        object.description,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.id != null) {
       yield r'id';
       yield serializers.serialize(
@@ -89,13 +120,6 @@ class _$ProductResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.description != null) {
-      yield r'description';
-      yield serializers.serialize(
-        object.description,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.price != null) {
       yield r'price';
       yield serializers.serialize(
@@ -103,11 +127,11 @@ class _$ProductResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.currency != null) {
-      yield r'currency';
+    if (object.quantityAvailable != null) {
+      yield r'quantityAvailable';
       yield serializers.serialize(
-        object.currency,
-        specifiedType: const FullType(String),
+        object.quantityAvailable,
+        specifiedType: const FullType(int),
       );
     }
     if (object.quantityInStock != null) {
@@ -117,11 +141,11 @@ class _$ProductResponseSerializer
         specifiedType: const FullType(int),
       );
     }
-    if (object.category != null) {
-      yield r'category';
+    if (object.version != null) {
+      yield r'version';
       yield serializers.serialize(
-        object.category,
-        specifiedType: const FullType(String),
+        object.version,
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -151,6 +175,36 @@ class _$ProductResponseSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'category':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.category = valueDes;
+          break;
+        case r'currency':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.currency = valueDes;
+          break;
+        case r'description':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.description = valueDes;
+          break;
         case r'id':
           final valueDes =
               serializers.deserialize(
@@ -171,16 +225,6 @@ class _$ProductResponseSerializer
           if (valueDes == null) continue;
           result.name = valueDes;
           break;
-        case r'description':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.description = valueDes;
-          break;
         case r'price':
           final valueDes =
               serializers.deserialize(
@@ -191,15 +235,15 @@ class _$ProductResponseSerializer
           if (valueDes == null) continue;
           result.price = valueDes;
           break;
-        case r'currency':
+        case r'quantityAvailable':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType.nullable(int),
                   )
-                  as String?;
+                  as int?;
           if (valueDes == null) continue;
-          result.currency = valueDes;
+          result.quantityAvailable = valueDes;
           break;
         case r'quantityInStock':
           final valueDes =
@@ -211,15 +255,15 @@ class _$ProductResponseSerializer
           if (valueDes == null) continue;
           result.quantityInStock = valueDes;
           break;
-        case r'category':
+        case r'version':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType.nullable(int),
                   )
-                  as String?;
+                  as int?;
           if (valueDes == null) continue;
-          result.category = valueDes;
+          result.version = valueDes;
           break;
         default:
           unhandled.add(key);

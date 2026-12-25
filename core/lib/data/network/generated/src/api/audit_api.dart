@@ -42,7 +42,7 @@ class AuditApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/admin/audit/orders/{id}'.replaceAll(
+    final _path = r'/admin/audit/orders/{id}'.replaceAll(
       '{'
       r'id'
       '}',
@@ -126,7 +126,7 @@ class AuditApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/api/admin/audit/products/{id}'.replaceAll(
+    final _path = r'/admin/audit/products/{id}'.replaceAll(
       '{'
       r'id'
       '}',

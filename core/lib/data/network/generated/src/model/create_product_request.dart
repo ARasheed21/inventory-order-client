@@ -11,38 +11,38 @@ part 'create_product_request.g.dart';
 /// Payload used to create a new product entry
 ///
 /// Properties:
-/// * [name] - Product name
-/// * [description] - Product description
-/// * [price] - Product price
-/// * [currency] - Currency code
-/// * [quantityInStock] - Inventory quantity on hand
 /// * [category] - Product category
+/// * [currency] - Currency code
+/// * [description] - Product description
+/// * [name] - Product name
+/// * [price] - Product price
+/// * [quantityInStock] - Inventory quantity on hand
 @BuiltValue()
 abstract class CreateProductRequest
     implements Built<CreateProductRequest, CreateProductRequestBuilder> {
-  /// Product name
-  @BuiltValueField(wireName: r'name')
-  String get name;
-
-  /// Product description
-  @BuiltValueField(wireName: r'description')
-  String? get description;
-
-  /// Product price
-  @BuiltValueField(wireName: r'price')
-  String get price;
+  /// Product category
+  @BuiltValueField(wireName: r'category')
+  String? get category;
 
   /// Currency code
   @BuiltValueField(wireName: r'currency')
   String get currency;
 
+  /// Product description
+  @BuiltValueField(wireName: r'description')
+  String? get description;
+
+  /// Product name
+  @BuiltValueField(wireName: r'name')
+  String get name;
+
+  /// Product price
+  @BuiltValueField(wireName: r'price')
+  String get price;
+
   /// Inventory quantity on hand
   @BuiltValueField(wireName: r'quantityInStock')
   int get quantityInStock;
-
-  /// Product category
-  @BuiltValueField(wireName: r'category')
-  String? get category;
 
   CreateProductRequest._();
 
@@ -73,9 +73,16 @@ class _$CreateProductRequestSerializer
     CreateProductRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'name';
+    if (object.category != null) {
+      yield r'category';
+      yield serializers.serialize(
+        object.category,
+        specifiedType: const FullType(String),
+      );
+    }
+    yield r'currency';
     yield serializers.serialize(
-      object.name,
+      object.currency,
       specifiedType: const FullType(String),
     );
     if (object.description != null) {
@@ -85,14 +92,14 @@ class _$CreateProductRequestSerializer
         specifiedType: const FullType(String),
       );
     }
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
     yield r'price';
     yield serializers.serialize(
       object.price,
-      specifiedType: const FullType(String),
-    );
-    yield r'currency';
-    yield serializers.serialize(
-      object.currency,
       specifiedType: const FullType(String),
     );
     yield r'quantityInStock';
@@ -100,13 +107,6 @@ class _$CreateProductRequestSerializer
       object.quantityInStock,
       specifiedType: const FullType(int),
     );
-    if (object.category != null) {
-      yield r'category';
-      yield serializers.serialize(
-        object.category,
-        specifiedType: const FullType(String),
-      );
-    }
   }
 
   @override
@@ -134,14 +134,24 @@ class _$CreateProductRequestSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
+        case r'category':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.category = valueDes;
+          break;
+        case r'currency':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.name = valueDes;
+          result.currency = valueDes;
           break;
         case r'description':
           final valueDes =
@@ -153,6 +163,15 @@ class _$CreateProductRequestSerializer
           if (valueDes == null) continue;
           result.description = valueDes;
           break;
+        case r'name':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.name = valueDes;
+          break;
         case r'price':
           final valueDes =
               serializers.deserialize(
@@ -162,30 +181,11 @@ class _$CreateProductRequestSerializer
                   as String;
           result.price = valueDes;
           break;
-        case r'currency':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.currency = valueDes;
-          break;
         case r'quantityInStock':
           final valueDes =
               serializers.deserialize(value, specifiedType: const FullType(int))
                   as int;
           result.quantityInStock = valueDes;
-          break;
-        case r'category':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.category = valueDes;
           break;
         default:
           unhandled.add(key);
