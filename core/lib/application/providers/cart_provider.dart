@@ -1,0 +1,256 @@
+import 'dart:async';
+
+import 'package:fpdart/fpdart.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../constants/strings.dart';
+import '../../domain/entities/cart.dart';
+import '../../domain/entities/product.dart';
+import '../../domain/failures.dart';
+import '../../domain/repositories/cart_repository.dart';
+import '../../domain/repositories/product_repository.dart';
+import '../async_state.dart';
+import '../injection.dart';
+import 'auth_provider.dart';
+import 'catalog_provider.dart';
+
+part 'cart_provider.g.dart';
+
+/// The repository registered by `configureCore`; tests override it.
+@Riverpod(keepAlive: true)
+CartRepository cartRepository(Ref ref) => getIt<CartRepository>();
+
+/// The cart of the logged-in customer (PRD stories 15 to 20).
+///
+/// Changed quantities show at once. For that the notifier keeps two things:
+/// what the server last confirmed, and what the customer wants instead. The
+/// state is both combined, so going back means forgetting the wish.
+///
+/// Requests run one after the other, so that an answer always describes the
+/// cart after every request before it.
+@Riverpod(keepAlive: true)
+class CartNotifier extends _$CartNotifier {
+  /// Stands for the current login. An answer that arrives after it changed
+  /// belongs to another customer and is dropped.
+  Object? _login;
+  Future<void> _lastRequest = Future<void>.value();
+  Future<Failure?>? _refreshing;
+
+  /// `null` until the cart was loaded once.
+  List<CartLine>? _confirmed;
+  bool _outdated = false;
+
+  /// Quantities by item id that the server has not confirmed yet; 0 removes.
+  final Map<String, int> _wanted = <String, int>{};
+
+  @override
+  AsyncState<Cart> build() {
+    final String? user = ref.watch(currentUserProvider);
+    _login = Object();
+    ref.onDispose(() => _login = null);
+    _lastRequest = Future<void>.value();
+    _refreshing = null;
+    _confirmed = null;
+    _outdated = false;
+    _wanted.clear();
+    // Starts after this method returns, like everything in the queue.
+    if (user != null) unawaited(refresh());
+    return const AsyncState<Cart>.loading();
+  }
+
+  /// Loads the cart and its products again. What is on screen stays there
+  /// until the answer arrives, also when it is a failure, which is returned.
+  Future<Failure?> refresh() =>
+      _refreshing ??= _enqueue((bool Function() isCurrent) async {
+        final Failure? failure = await _load(isCurrent);
+        if (isCurrent()) _refreshing = null;
+        return failure;
+      });
+
+  /// Adds units of [product] to those in the cart, up to the available ones.
+  Future<Failure?> add(Product product, int quantity) =>
+      _enqueue((bool Function() isCurrent) async {
+        if (_confirmed == null) {
+          final Failure? failure = await _load(isCurrent);
+          if (!isCurrent() || failure != null) return failure;
+        }
+        final int wanted = _confirmedUnits(product.id) + quantity;
+        if (wanted > product.available) return _limit(product.available);
+        final Either<Failure, CartItem> result = await ref
+            .read(cartRepositoryProvider)
+            .add(product.id, quantity);
+        if (!isCurrent()) return null;
+        return result.fold(
+          (Failure failure) async {
+            await _load(isCurrent);
+            if (!isCurrent()) return null;
+            return _confirmedUnits(product.id) == wanted ? null : failure;
+          },
+          (CartItem item) {
+            _confirm(CartLine(item: item, product: product));
+            _show();
+            return null;
+          },
+        );
+      });
+
+  /// Changes how many units of one item the customer wants, at least 1.
+  Future<Failure?> setQuantity(String itemId, int quantity) {
+    assert(quantity >= 1, 'remove() takes an item out of the cart');
+    final CartLine? line = state.dataOrNull?.lines
+        .where((CartLine line) => line.id == itemId)
+        .firstOrNull;
+    if (line == null) return Future<Failure?>.value();
+    if (quantity > line.quantity && quantity > line.available) {
+      return Future<Failure?>.value(_limit(line.available));
+    }
+    return _want(itemId, quantity);
+  }
+
+  Future<Failure?> remove(String itemId) => _want(itemId, 0);
+
+  Future<Failure?> _want(String itemId, int quantity) {
+    if (_confirmed == null) return Future<Failure?>.value();
+    _wanted[itemId] = quantity;
+    _show();
+    return _enqueue((bool Function() isCurrent) => _send(itemId, isCurrent));
+  }
+
+  /// Sends the quantity wanted by now. Taps that were waiting behind it find
+  /// nothing left to do.
+  Future<Failure?> _send(String itemId, bool Function() isCurrent) async {
+    final int? quantity = _wanted[itemId];
+    if (quantity == null) return null;
+    if (quantity == _confirmedQuantity(itemId)) {
+      _wanted.remove(itemId);
+      return null;
+    }
+    final CartRepository repository = ref.read(cartRepositoryProvider);
+    final Either<Failure, CartItem?> result = quantity == 0
+        ? (await repository.remove(itemId)).map((_) => null)
+        : await repository.setQuantity(itemId, quantity);
+    if (!isCurrent()) return null;
+    final Failure? failure = result.getLeft().toNullable();
+    if (failure == null) {
+      final CartItem? item = result.toNullable();
+      if (item == null) {
+        _confirmed!.removeWhere((CartLine line) => line.id == itemId);
+      } else {
+        _confirm(CartLine(item: item, product: _line(itemId)?.product));
+      }
+    } else {
+      // The change may have been made although its reply was lost.
+      await _load(isCurrent);
+      if (!isCurrent()) return null;
+    }
+    final bool done = failure == null || _confirmedQuantity(itemId) == quantity;
+    if (!done || _wanted[itemId] == quantity) _wanted.remove(itemId);
+    _show();
+    return done ? null : failure;
+  }
+
+  /// Runs [request] after all earlier ones, unless the login changed. After
+  /// each wait it asks `isCurrent` whether its answer still counts.
+  Future<Failure?> _enqueue(
+    Future<Failure?> Function(bool Function() isCurrent) request,
+  ) {
+    final Object? login = _login;
+    bool isCurrent() => login != null && identical(_login, login);
+    final Future<Failure?> result = _lastRequest.then(
+      (_) => isCurrent() ? request(isCurrent) : Future<Failure?>.value(),
+    );
+    _lastRequest = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<Failure?> _load(bool Function() isCurrent) async {
+    if (_confirmed == null) state = const AsyncState<Cart>.loading();
+    final Either<Failure, Cart> result = await _fetch(
+      ref.read(cartRepositoryProvider),
+      ref.read(productRepositoryProvider),
+    );
+    if (!isCurrent()) return null;
+    return result.fold(
+      (Failure failure) {
+        if (_confirmed == null) {
+          state = AsyncState<Cart>.error(failure);
+        } else {
+          _outdated = true;
+          _show();
+        }
+        return failure;
+      },
+      (Cart cart) {
+        _confirmed = cart.lines.toList();
+        _outdated = cart.outdated;
+        _wanted.removeWhere((String id, _) => _line(id) == null);
+        _show();
+        return null;
+      },
+    );
+  }
+
+  /// The cart with its products. One that does not load is shown as last
+  /// seen; only when nothing is known about it, the whole cart fails.
+  static Future<Either<Failure, Cart>> _fetch(
+    CartRepository carts,
+    ProductRepository products,
+  ) async {
+    final Either<Failure, List<CartItem>> items = await carts.items();
+    if (items case Left<Failure, List<CartItem>>(value: final Failure f)) {
+      return Left(f);
+    }
+    final List<CartItem> all = items.getOrElse((_) => <CartItem>[]);
+    final List<Either<Failure, Product>> answers = await Future.wait(
+      all.map((CartItem item) => products.fetch(item.productId)),
+    );
+    bool outdated = false;
+    final List<CartLine> lines = <CartLine>[];
+    for (final (int i, CartItem item) in all.indexed) {
+      final Failure? failure = answers[i].getLeft().toNullable();
+      Product? product = answers[i].toNullable();
+      if (failure != null && failure is! NotFoundFailure) {
+        product = products.known(item.productId);
+        if (product == null) return Left(failure);
+        outdated = true;
+      }
+      lines.add(CartLine(item: item, product: product));
+    }
+    return Right(Cart(lines: lines, outdated: outdated));
+  }
+
+  CartLine? _line(String itemId) =>
+      _confirmed?.where((CartLine line) => line.id == itemId).firstOrNull;
+
+  int _confirmedQuantity(String itemId) => _line(itemId)?.quantity ?? 0;
+
+  int _confirmedUnits(String productId) =>
+      Cart(lines: _confirmed!).quantityOf(productId);
+
+  void _confirm(CartLine line) => _confirmed!
+    ..removeWhere((CartLine old) => old.id == line.id)
+    ..add(line);
+
+  void _show() {
+    final List<CartLine> lines = <CartLine>[
+      for (final CartLine line in _confirmed!)
+        if (_wanted[line.id] ?? line.quantity case final int quantity
+            when quantity > 0)
+          line.withQuantity(quantity),
+    ]..sort(_byName);
+    state = AsyncState<Cart>.data(Cart(lines: lines, outdated: _outdated));
+  }
+
+  /// Products that are gone come last.
+  static int _byName(CartLine a, CartLine b) {
+    final String? nameA = a.product?.name.toLowerCase();
+    final String? nameB = b.product?.name.toLowerCase();
+    if (nameA == nameB) return a.id.compareTo(b.id);
+    if (nameA == null) return 1;
+    return nameB == null ? -1 : nameA.compareTo(nameB);
+  }
+
+  static Failure _limit(int available) =>
+      ConflictFailure(message: AppStrings.cart.limit(available));
+}

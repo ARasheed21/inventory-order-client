@@ -42,6 +42,25 @@ final class AuthFailure extends AuthState {
 @Riverpod(keepAlive: true)
 AuthRepository authRepository(Ref ref) => getIt<AuthRepository>();
 
+/// The id of whoever is logged in, or `null`. Whatever belongs to one customer
+/// watches this, so that it starts again for the next one.
+@Riverpod(keepAlive: true)
+class CurrentUser extends _$CurrentUser {
+  @override
+  String? build() {
+    final AuthRepository repository = ref.watch(authRepositoryProvider);
+    final StreamSubscription<Session?> changes = repository
+        .watchSession()
+        .listen((Session? session) => state = session?.userId);
+    ref.onDispose(() => unawaited(changes.cancel()));
+    return repository.current?.userId;
+  }
+
+  /// A renewed login of the same customer changes nothing.
+  @override
+  bool updateShouldNotify(String? previous, String? next) => previous != next;
+}
+
 /// The wait after too many attempts, in whole seconds.
 typedef LoginWaitTime = ({int total, int left});
 
