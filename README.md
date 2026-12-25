@@ -80,6 +80,7 @@ dart run build_runner build --delete-conflicting-outputs
 dart format .
 ```
 
-CI runs the journeys against the backend commit named in `.github/workflows/ci.yml`. Move it
-together with the contract.
+The journeys on an emulator run in CI only when started by hand, with
+`gh workflow run ci.yml --ref <branch>`. Run them before a release and after larger changes. They
+use the backend commit named in `.github/workflows/ci.yml`. Move it together with the contract.
 

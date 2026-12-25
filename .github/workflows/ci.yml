@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main, master]
+  # Also runs the journeys on an emulator, see `integration`.
+  workflow_dispatch:
 
 jobs:
   quality:
@@ -97,7 +99,11 @@ jobs:
         run: flutter test
 
   # FR-017: the customer journeys on an emulator, against the real backend.
+  # Only when started by hand, because it takes about 8 minutes: run it before
+  # a release and after larger changes.
+  #   gh workflow run ci.yml --ref <branch>
   integration:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     needs: quality
     timeout-minutes: 60
@@ -139,6 +145,15 @@ jobs:
           channel: stable
           flutter-version: 3.38.7
           cache: true
+
+      - name: Keep the Gradle downloads between runs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/android/**/*.gradle.kts', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/pubspec.lock') }}
+          restore-keys: gradle-
 
       # Before the emulator starts, so that they do not compete for the machine.
       - name: Build the app
