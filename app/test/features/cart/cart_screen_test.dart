@@ -51,8 +51,10 @@ void main() {
     matching: find.text(text),
   );
 
-  final String more = AppStrings.cart.more;
-  final String fewer = AppStrings.cart.fewer;
+  String more(int n) =>
+      AppStrings.cart.more(n == 9 ? AppStrings.cart.gone : 'Product $n');
+  String fewer(int n) =>
+      AppStrings.cart.fewer(n == 9 ? AppStrings.cart.gone : 'Product $n');
 
   testWidgets('shows items, line totals and the total', (
     WidgetTester tester,
@@ -101,14 +103,14 @@ void main() {
       ..units[1] = 1
       ..gate = Completer<void>();
     await openCart(tester);
-    await press(tester, 1, more);
+    await press(tester, 1, more(1));
     expect(total('USD 2.00'), findsOneWidget);
     expect(cart.units[1], 1);
 
     cart.gate!.complete();
     await tester.pumpAndSettle();
     expect(cart.units[1], 2);
-    await press(tester, 1, fewer);
+    await press(tester, 1, fewer(1));
     await tester.pumpAndSettle();
     expect(cart.units[1], 1);
     expect(find.byType(SnackBar), findsNothing);
@@ -121,7 +123,7 @@ void main() {
       ..units[1] = 1
       ..changeRefusal = const ServerFailure();
     await openCart(tester);
-    await press(tester, 1, more);
+    await press(tester, 1, more(1));
     await tester.pumpAndSettle();
     expect(total('USD 1.00'), findsOneWidget);
     expect(find.text(StringsError.server), findsOneWidget);
@@ -132,10 +134,10 @@ void main() {
   ) async {
     cart.units.addAll(<int, int>{1: 5, 2: 1});
     await openCart(tester);
-    expect(canPress(tester, 1, more), isFalse);
-    expect(canPress(tester, 1, fewer), isTrue);
-    expect(canPress(tester, 2, more), isTrue);
-    expect(canPress(tester, 2, fewer), isFalse);
+    expect(canPress(tester, 1, more(1)), isFalse);
+    expect(canPress(tester, 1, fewer(1)), isTrue);
+    expect(canPress(tester, 2, more(2)), isTrue);
+    expect(canPress(tester, 2, fewer(2)), isFalse);
   });
 
   testWidgets('removes an item', (WidgetTester tester) async {
@@ -155,7 +157,7 @@ void main() {
     cart.units[1] = 5;
     await openCart(tester);
     expect(find.text(AppStrings.cart.limit(2)), findsOneWidget);
-    await press(tester, 1, fewer);
+    await press(tester, 1, fewer(1));
     await tester.pumpAndSettle();
     expect(cart.units[1], 2);
     expect(find.text(AppStrings.cart.limit(2)), findsNothing);
@@ -170,8 +172,8 @@ void main() {
     expect(inLine(1, find.text(AppStrings.shop.outOfStock)), findsOneWidget);
     expect(inLine(9, find.text(AppStrings.cart.gone)), findsOneWidget);
     for (final int n in <int>[1, 9]) {
-      expect(canPress(tester, n, more), isFalse);
-      expect(canPress(tester, n, fewer), isFalse);
+      expect(canPress(tester, n, more(n)), isFalse);
+      expect(canPress(tester, n, fewer(n)), isFalse);
     }
     expect(find.text(AppStrings.cart.totalIncomplete), findsOneWidget);
 

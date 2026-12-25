@@ -29,7 +29,7 @@ void main() {
   }
 
   Future<void> more(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(AppStrings.cart.more));
+    await tester.tap(find.byTooltip(AppStrings.cart.more('Product 1')));
     await tester.pump();
   }
 
@@ -49,6 +49,7 @@ void main() {
     await tester.tap(find.text(AppStrings.cart.view));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cartTotal')), findsOneWidget);
+    expect(cart.loads, 2, reason: 'other products may have changed');
   });
 
   testWidgets('adds once while the server has not answered', (
@@ -66,6 +67,9 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    await more(tester);
+    expect(find.text('1'), findsOneWidget, reason: 'the quantity is off too');
 
     cart.gate!.complete();
     await tester.pumpAndSettle();
@@ -125,6 +129,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(loginButton, findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('fits a small phone with large text', (
+    WidgetTester tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 560)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    cart.units[1] = 2;
+    await openProduct1(tester);
+    expect(tester.takeException(), isNull);
+    expect(addButton, findsOneWidget);
   });
 
   testWidgets('offers nothing when the product is sold out', (

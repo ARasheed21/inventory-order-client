@@ -153,9 +153,9 @@ final class CartStrings {
 
   String get gone => 'No longer available';
 
-  String get fewer => 'Fewer';
+  String fewer(String product) => 'Fewer of $product';
 
-  String get more => 'More';
+  String more(String product) => 'More of $product';
 
   String quantity(int units) => 'Quantity: $units';
 

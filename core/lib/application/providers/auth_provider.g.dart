@@ -25,7 +25,7 @@ final authRepositoryProvider = Provider<AuthRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AuthRepositoryRef = ProviderRef<AuthRepository>;
-String _$currentUserHash() => r'0178043c163dfcf9e08dfab0de34068f9c1a8821';
+String _$currentUserHash() => r'2a966819441ddfd04657411dba068d66bbb8649e';
 
 /// The id of whoever is logged in, or `null`. Whatever belongs to one customer
 /// watches this, so that it starts again for the next one.

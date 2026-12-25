@@ -133,6 +133,7 @@ class _Line extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               QuantityStepper(
+                product: name,
                 quantity: line.quantity,
                 lower: line.lower,
                 higher: line.higher,

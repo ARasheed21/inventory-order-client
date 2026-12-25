@@ -25,7 +25,7 @@ void main() {
 
     // Story 15: two lamps, and one scale, which is the last one.
     await _open(tester, 'Desk Lamp');
-    await tap(tester, find.byTooltip(AppStrings.cart.more));
+    await tap(tester, find.byTooltip(AppStrings.cart.more('Desk Lamp')));
     await tap(tester, _addButton);
     await waitFor(tester, find.text(AppStrings.cart.inCart(2)));
     await tap(tester, find.byType(BackButton));
@@ -40,7 +40,7 @@ void main() {
     await waitFor(tester, _total('USD 108.90'));
 
     // Story 17, with quick taps.
-    final Finder more = find.byTooltip(AppStrings.cart.more).first;
+    final Finder more = find.byTooltip(AppStrings.cart.more('Desk Lamp'));
     await tester.tap(more);
     await tester.pump();
     await tester.tap(more);

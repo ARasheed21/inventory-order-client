@@ -29,7 +29,10 @@ Phase 3 of the customer app, as approved in
 - Requests about the cart go out one at a time, in the order of the taps. Quick taps on plus or
   minus become one request with the last quantity.
 - After a refused or lost request the app reads the cart again. If the change did arrive, that is a
-  success and no message appears. This also prevents adding twice when only the reply was lost.
+  success and no message appears. This also prevents adding twice when only the reply was lost. If
+  the cart cannot be read either, that happens before the next add.
+- A product that cannot be loaded, and was not seen since the login, makes the whole cart an error
+  page with Retry.
 - Adding waits for the server's answer, unlike the other changes, because an item has no id before.
 - The cart belongs to one login. Nothing of it is left for the next customer.
 - Opening the Cart tab again and pulling down load the cart and its products again. A failure keeps

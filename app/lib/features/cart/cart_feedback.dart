@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +39,13 @@ Future<Failure?> reportCartChange(
         action: failure == null
             ? SnackBarAction(
                 label: AppStrings.cart.view,
-                onPressed: () => router.go(AppRoutes.cart),
+                onPressed: () {
+                  // Prices and stock may have changed since it was loaded.
+                  unawaited(
+                    container.read(cartNotifierProvider.notifier).refresh(),
+                  );
+                  router.go(AppRoutes.cart);
+                },
               )
             : null,
       ),

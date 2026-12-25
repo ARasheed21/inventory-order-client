@@ -62,9 +62,12 @@ class _AddToCartState extends ConsumerState<AddToCart> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               QuantityStepper(
+                product: widget.product.name,
                 quantity: quantity,
-                lower: quantity > 1 ? quantity - 1 : null,
-                higher: quantity < left ? quantity + 1 : null,
+                lower: quantity > 1 && !_adding.isLoading ? quantity - 1 : null,
+                higher: quantity < left && !_adding.isLoading
+                    ? quantity + 1
+                    : null,
                 onChanged: (int next) => setState(() => _quantity = next),
               ),
               _AddButton(

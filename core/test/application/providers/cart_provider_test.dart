@@ -264,6 +264,21 @@ void main() {
       expect(shown(), <String>['1x1']);
     });
 
+    test('is done although an earlier change was refused', () async {
+      server
+        ..hold()
+        ..changeRefusal = const ServerFailure();
+      final Future<Failure?> change = notifier().setQuantity('i-1', 2);
+      await pumpEventQueue();
+      final Future<Failure?> removal = notifier().remove('i-1');
+      unawaited(change.whenComplete(() => server.changeRefusal = null));
+      await server.release();
+      expect(await change, isA<ServerFailure>());
+      expect(await removal, isNull);
+      expect(shown(), <String>['9x2']);
+      expect(server.stored.single.id, 'i-9');
+    });
+
     test('brings the line back when the server refuses', () async {
       server.refusal = const ServerFailure();
       expect(await notifier().remove('i-1'), isA<ServerFailure>());
@@ -330,6 +345,53 @@ void main() {
         server.calls.where((String c) => c.startsWith('add')),
         hasLength(1),
       );
+    });
+
+    group('after the connection was lost with the reply', () {
+      setUp(() async {
+        await open();
+        server.losesConnection = true;
+        expect(
+          await notifier().add(products['p-1']!, 1),
+          isA<NetworkFailure>(),
+        );
+        expect(server.stored.single.quantity, 1);
+      });
+
+      void reconnect() => server
+        ..losesConnection = false
+        ..refusal = null
+        ..calls.clear();
+
+      test('trying again does not add twice', () async {
+        expect(
+          await notifier().add(products['p-1']!, 1),
+          isA<NetworkFailure>(),
+        );
+        reconnect();
+        expect(await notifier().add(products['p-1']!, 1), isNull);
+        expect(shown(), <String>['1x1']);
+        expect(server.calls, <String>['list']);
+      });
+
+      test('another quantity first shows what is there now', () async {
+        reconnect();
+        expect(
+          await notifier().add(products['p-1']!, 2),
+          isA<ConflictFailure>(),
+        );
+        expect(shown(), <String>['1x1']);
+        expect(await notifier().add(products['p-1']!, 2), isNull);
+        expect(shown(), <String>['1x3']);
+      });
+
+      test('adding more after a refresh is a new wish', () async {
+        reconnect();
+        await notifier().refresh();
+        expect(shown(), <String>['1x1']);
+        expect(await notifier().add(products['p-1']!, 1), isNull);
+        expect(shown(), <String>['1x2']);
+      });
     });
 
     test('says why it failed', () async {

@@ -20,6 +20,9 @@ final class FakeCartRepository implements CartRepository {
   /// While set, changes are made, but their reply does not arrive.
   bool losesReplies = false;
 
+  /// Like [losesReplies], and the connection is gone after the change.
+  bool losesConnection = false;
+
   Completer<void>? _gate;
 
   /// Requests from now on wait until [release].
@@ -53,7 +56,8 @@ final class FakeCartRepository implements CartRepository {
       return Left(failure);
     }
     final T value = act();
-    return losesReplies && isChange
+    if (losesConnection && isChange) refusal = const NetworkFailure();
+    return (losesReplies || losesConnection) && isChange
         ? const Left(NetworkFailure())
         : Right(value);
   }

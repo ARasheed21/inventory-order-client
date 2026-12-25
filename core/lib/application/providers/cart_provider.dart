@@ -44,6 +44,11 @@ class CartNotifier extends _$CartNotifier {
   /// Quantities by item id that the server has not confirmed yet; 0 removes.
   final Map<String, int> _wanted = <String, int>{};
 
+  /// The last add whose outcome is unknown, because the cart could not be
+  /// read afterwards either: the units added, and those in the cart if it
+  /// arrived. Forgotten as soon as the cart loads.
+  ({String productId, int quantity, int units})? _unknownAdd;
+
   @override
   AsyncState<Cart> build() {
     final String? user = ref.watch(currentUserProvider);
@@ -54,6 +59,7 @@ class CartNotifier extends _$CartNotifier {
     _confirmed = null;
     _outdated = false;
     _wanted.clear();
+    _unknownAdd = null;
     // Starts after this method returns, like everything in the queue.
     if (user != null) unawaited(refresh());
     return const AsyncState<Cart>.loading();
@@ -69,31 +75,49 @@ class CartNotifier extends _$CartNotifier {
       });
 
   /// Adds units of [product] to those in the cart, up to the available ones.
-  Future<Failure?> add(Product product, int quantity) =>
-      _enqueue((bool Function() isCurrent) async {
-        if (_confirmed == null) {
-          final Failure? failure = await _load(isCurrent);
-          if (!isCurrent() || failure != null) return failure;
-        }
-        final int wanted = _confirmedUnits(product.id) + quantity;
-        if (wanted > product.available) return _limit(product.available);
-        final Either<Failure, CartItem> result = await ref
-            .read(cartRepositoryProvider)
-            .add(product.id, quantity);
+  Future<Failure?> add(Product product, int quantity) => _enqueue((
+    bool Function() isCurrent,
+  ) async {
+    if (_confirmed == null || _outdated) {
+      final ({String productId, int quantity, int units})? earlier =
+          _unknownAdd;
+      final Failure? failure = await _load(isCurrent);
+      if (!isCurrent() || failure != null) return failure;
+      if (earlier != null &&
+          earlier.productId == product.id &&
+          earlier.units == _confirmedUnits(product.id)) {
+        // The earlier one did arrive. The same again is that one tried
+        // again; for anything else the customer has to see it first.
+        return earlier.quantity == quantity ? null : const ConflictFailure();
+      }
+    }
+    final int wanted = _confirmedUnits(product.id) + quantity;
+    if (wanted > product.available) return _limit(product.available);
+    final Either<Failure, CartItem> result = await ref
+        .read(cartRepositoryProvider)
+        .add(product.id, quantity);
+    if (!isCurrent()) return null;
+    return result.fold(
+      (Failure failure) async {
+        final Failure? unread = await _load(isCurrent);
         if (!isCurrent()) return null;
-        return result.fold(
-          (Failure failure) async {
-            await _load(isCurrent);
-            if (!isCurrent()) return null;
-            return _confirmedUnits(product.id) == wanted ? null : failure;
-          },
-          (CartItem item) {
-            _confirm(CartLine(item: item, product: product));
-            _show();
-            return null;
-          },
-        );
-      });
+        if (unread != null) {
+          _unknownAdd = (
+            productId: product.id,
+            quantity: quantity,
+            units: wanted,
+          );
+          return failure;
+        }
+        return _confirmedUnits(product.id) == wanted ? null : failure;
+      },
+      (CartItem item) {
+        _confirm(CartLine(item: item, product: product));
+        _show();
+        return null;
+      },
+    );
+  });
 
   /// Changes how many units of one item the customer wants, at least 1.
   Future<Failure?> setQuantity(String itemId, int quantity) {
@@ -145,7 +169,11 @@ class CartNotifier extends _$CartNotifier {
       if (!isCurrent()) return null;
     }
     final bool done = failure == null || _confirmedQuantity(itemId) == quantity;
-    if (!done || _wanted[itemId] == quantity) _wanted.remove(itemId);
+    // A failure also drops larger or smaller quantities chosen since, but not
+    // a removal, which can still succeed.
+    if (_wanted[itemId] == quantity || (!done && _wanted[itemId] != 0)) {
+      _wanted.remove(itemId);
+    }
     _show();
     return done ? null : failure;
   }
@@ -184,6 +212,7 @@ class CartNotifier extends _$CartNotifier {
       (Cart cart) {
         _confirmed = cart.lines.toList();
         _outdated = cart.outdated;
+        _unknownAdd = null;
         _wanted.removeWhere((String id, _) => _line(id) == null);
         _show();
         return null;
