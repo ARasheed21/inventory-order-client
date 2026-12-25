@@ -38,6 +38,7 @@ void main() {
         AuthenticationFailure() => 'auth',
         AuthorizationFailure() => 'authorization',
         ServerFailure() => 'server',
+        ConflictFailure() => 'conflict',
         ValidationFailure() => 'validation',
         RateLimitedFailure() => 'rateLimited',
         UnknownFailure() => 'unknown',

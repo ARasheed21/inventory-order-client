@@ -10,14 +10,13 @@ export 'application/async_state.dart';
 export 'application/env_config.dart';
 export 'application/injection.dart';
 export 'application/providers/auth_provider.dart';
+export 'application/providers/profile_provider.dart';
 
 // Constants.
 export 'constants/strings.dart';
 
 // Data ports.
 export 'data/cache/read_cache.dart';
-export 'data/cache/session_cache.dart';
-export 'data/datasources/auth_remote_datasource.dart';
 export 'data/network/api_http_client.dart';
 export 'data/network/auth_interceptor.dart';
 export 'data/network/failure_mapper.dart';

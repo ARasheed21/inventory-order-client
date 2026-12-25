@@ -55,6 +55,7 @@ final class RealtimeChannel {
     final String? token = _token;
     if (url == null || token == null) return;
 
+    _client?.deactivate();
     _client = StompClient(
       config: StompConfig(
         url: url.toString(),

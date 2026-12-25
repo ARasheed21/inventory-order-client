@@ -9,8 +9,9 @@ abstract interface class SessionCredentials {
   /// Current access token, or `null` when logged out.
   String? get accessToken;
 
-  /// Performs a silent refresh (FR-010); returns the new access token or
-  /// `null` when renewal failed.
+  /// Performs a silent refresh (FR-010). Returns the new access token, or
+  /// `null` when the login is over. Throws a [DioException] when the server
+  /// could not answer.
   Future<String?> renewAccessToken();
 }
 
@@ -41,15 +42,16 @@ Dio buildDio({
   dio.interceptors.add(
     AuthInterceptor(
       dio: dio,
-      getAccessToken: () async => credentials.accessToken,
+      getAccessToken: () => credentials.accessToken,
       renewAccessToken: () => credentials.renewAccessToken(),
-      reporter: reporter,
     ),
   );
 
   if (!config.isReleaseLike) {
     dio.interceptors.add(
       LogInterceptor(
+        // Headers carry the access token (FR-017).
+        requestHeader: false,
         requestBody: false,
         responseBody: false,
         logPrint: (Object message) => reporter.log(

@@ -19,8 +19,15 @@ final class Profile {
   final String email;
   final Set<Role> roles;
 
+  /// The highest role: admin, then warehouse, then customer.
+  Role get role => roles.contains(Role.admin)
+      ? Role.admin
+      : roles.contains(Role.warehouse)
+      ? Role.warehouse
+      : Role.customer;
+
   factory Profile.fromJson(Map<String, dynamic> json) {
-    final String id = '${json['id'] ?? json['sub'] ?? ''}';
+    final String id = '${json['userId'] ?? json['id'] ?? ''}';
     final String username = '${json['username'] ?? ''}';
     final String email = '${json['email'] ?? ''}';
     final List<dynamic> rawRoles = (json['roles'] as List<dynamic>?) ?? [];
@@ -42,8 +49,10 @@ final class Profile {
   }
 
   static Role? _roleFromWire(String wire) {
-    final String normalized =
-        wire.trim().toUpperCase().replaceFirst(RegExp(r'^ROLE_'), '');
+    final String normalized = wire.trim().toUpperCase().replaceFirst(
+      RegExp(r'^ROLE_'),
+      '',
+    );
     switch (normalized) {
       case 'CUSTOMER':
         return Role.customer;

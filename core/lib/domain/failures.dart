@@ -38,9 +38,19 @@ final class ServerFailure extends Failure {
     : super(message ?? StringsError.server);
 }
 
+/// The server refused because of the current state (409), such as a name that
+/// is taken or an order that is already paid.
+final class ConflictFailure extends Failure {
+  const ConflictFailure({String? message})
+    : super(message ?? StringsError.conflict);
+}
+
 final class ValidationFailure extends Failure {
-  const ValidationFailure({this.fields = const {}})
+  const ValidationFailure({this.fields = const {}, this.serverMessage})
     : super(StringsError.validation);
+
+  /// The server's reason when it does not say which field is wrong.
+  final String? serverMessage;
 
   /// Field-level messages keyed by backend field name.
   ///
@@ -49,8 +59,7 @@ final class ValidationFailure extends Failure {
 }
 
 final class RateLimitedFailure extends Failure {
-  const RateLimitedFailure({this.retryAfter})
-    : super(StringsError.rateLimited);
+  const RateLimitedFailure({this.retryAfter}) : super(StringsError.rateLimited);
 
   /// Server-advertised retry window from `Retry-After` header.
   /// `null` means generic 60 s default per clarification Q4.
@@ -72,6 +81,8 @@ abstract final class StringsError {
   static const String authorization = "You don't have permission to do that.";
   static const String server =
       'Something went wrong on our side. Please try again.';
+  static const String conflict =
+      'This has changed in the meantime. Please refresh and try again.';
   static const String validation = 'Please review the highlighted fields.';
   static const String rateLimited = 'Too many attempts. Please try again.';
   static const String unknown =

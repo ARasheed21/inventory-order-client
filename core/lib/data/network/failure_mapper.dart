@@ -21,7 +21,10 @@ Failure mapDioError(Object error, {StackTrace? stackTrace}) {
       case DioExceptionType.transformTimeout:
         return const NetworkFailure();
       case DioExceptionType.unknown:
-        return const NetworkFailure();
+        // With a response, the answer arrived but could not be read.
+        return error.response == null
+            ? const NetworkFailure()
+            : const ServerFailure();
     }
   }
   return const UnknownFailure();
@@ -30,7 +33,7 @@ Failure mapDioError(Object error, {StackTrace? stackTrace}) {
 Failure _mapResponse(DioException error) {
   final int? status = error.response?.statusCode;
   if (status == 400) {
-    return ValidationFailure(fields: _extractFields(error.response));
+    return _mapValidation(error.response);
   }
   if (status == 401) {
     return const AuthenticationFailure();
@@ -39,16 +42,7 @@ Failure _mapResponse(DioException error) {
     return const AuthorizationFailure();
   }
   if (status == 409) {
-    final Map<String, String> fields = _extractFields(error.response);
-    if (fields.isEmpty) {
-      return const ValidationFailure(
-        fields: <String, String>{
-          'username': 'Username or email already registered.',
-          'email': 'Username or email already registered.',
-        },
-      );
-    }
-    return ValidationFailure(fields: fields);
+    return ConflictFailure(message: _extractMessage(error.response));
   }
   if (status == 429) {
     return RateLimitedFailure(retryAfter: _parseRetryAfter(error.response));
@@ -57,7 +51,7 @@ Failure _mapResponse(DioException error) {
     return const ServerFailure();
   }
   if (status != null && status >= 400) {
-    return ValidationFailure(fields: _extractFields(error.response));
+    return _mapValidation(error.response);
   }
   return const ServerFailure();
 }
@@ -84,17 +78,21 @@ Duration? _parseRetryAfter(Response<dynamic>? response) {
   }
 }
 
-Map<String, String> _extractFields(Response<dynamic>? response) {
+ValidationFailure _mapValidation(Response<dynamic>? response) {
   final dynamic data = response?.data;
-  if (data is Map<String, dynamic>) {
-    final dynamic errors = data['errors'] ?? data['fieldErrors'];
-    if (errors is Map<String, dynamic>) {
-      return errors.map((key, value) => MapEntry(key, value.toString()));
-    }
-    final dynamic message = data['message'];
-    if (message is String) {
-      return <String, String>{'_': message};
-    }
-  }
-  return const <String, String>{};
+  final dynamic errors = data is Map<String, dynamic>
+      ? data['errors'] ?? data['fieldErrors']
+      : null;
+  return ValidationFailure(
+    fields: errors is Map<String, dynamic>
+        ? errors.map((String k, dynamic v) => MapEntry(k, v.toString()))
+        : const <String, String>{},
+    serverMessage: _extractMessage(response),
+  );
+}
+
+String? _extractMessage(Response<dynamic>? response) {
+  final dynamic data = response?.data;
+  final dynamic message = data is Map<String, dynamic> ? data['message'] : null;
+  return message is String && message.trim().isNotEmpty ? message : null;
 }

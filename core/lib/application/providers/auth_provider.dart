@@ -1,13 +1,18 @@
+import 'package:fpdart/fpdart.dart';
 import 'package:meta/meta.dart';
+import 'package:riverpod/riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/entities/session.dart';
 import '../../domain/failures.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../injection.dart';
 
-/// UI-agnostic auth state (Constitution III, data-model.md §6).
+part 'auth_provider.g.dart';
+
+/// State of a login or registration form (Constitution III).
 ///
 /// Sealed union: initial → authenticating → authenticated / failure.
-/// `unauthenticated` is an alias for `initial` after a logout.
 @immutable
 sealed class AuthState {
   const AuthState();
@@ -31,52 +36,52 @@ final class AuthFailure extends AuthState {
   final Failure failure;
 }
 
-/// Thin orchestration over [AuthRepository] for the presentation layer.
+/// The repository registered by `configureCore`; tests override it.
+@Riverpod(keepAlive: true)
+AuthRepository authRepository(Ref ref) => getIt<AuthRepository>();
+
+/// Login, registration and logout for the screens.
 ///
-/// Keeps business rules in core while remaining framework-agnostic
-/// (no Flutter/Riverpod import in domain/application). The `app` and `web`
-/// packages may wrap this with a `StateNotifier`/`Riverpod` provider.
-final class AuthNotifier {
-  AuthNotifier(this._repository) : _state = const AuthInitial();
+/// Who is logged in is not kept here: route guards ask
+/// [AuthRepository.current], so there is one source of truth.
+@riverpod
+class AuthNotifier extends _$AuthNotifier {
+  @override
+  AuthState build() => const AuthInitial();
 
-  final AuthRepository _repository;
+  Future<void> login({required String username, required String password}) =>
+      _authenticate(
+        (AuthRepository repository) => repository.login(username, password),
+      );
 
-  AuthState _state;
-  AuthState get state => _state;
-
-  final List<void Function(AuthState)> _listeners = [];
-
-  void addListener(void Function(AuthState) listener) =>
-      _listeners.add(listener);
-
-  void removeListener(void Function(AuthState) listener) =>
-      _listeners.remove(listener);
-
-  void _emit(AuthState next) {
-    _state = next;
-    for (final l in List.of(_listeners)) {
-      l(next);
-    }
-  }
-
-  /// Registers a new customer and immediately authenticates on success (FR-004).
+  /// Registers a new customer, who is then logged in at once (FR-004).
   Future<void> register({
     required String username,
     required String email,
     required String password,
-  }) async {
-    _emit(const AuthAuthenticating());
-    final result = await _repository.register(username, email, password);
-    result.fold(
-      (Failure f) => _emit(AuthFailure(f)),
-      (Session s) => _emit(AuthAuthenticated(s)),
-    );
-  }
+  }) => _authenticate(
+    (AuthRepository repository) =>
+        repository.register(username, email, password),
+  );
 
   Future<void> logout() async {
-    await _repository.logout();
-    _emit(const AuthInitial());
+    await ref.read(authRepositoryProvider).logout();
   }
 
-  void reset() => _emit(const AuthInitial());
+  Future<void> _authenticate(
+    Future<Either<Failure, Session>> Function(AuthRepository repository) call,
+  ) async {
+    if (state is AuthAuthenticating) return;
+    // A successful login closes the page before the call returns; the link
+    // keeps this notifier usable until then.
+    final KeepAliveLink link = ref.keepAlive();
+    state = const AuthAuthenticating();
+    try {
+      state = (await call(
+        ref.read(authRepositoryProvider),
+      )).fold(AuthFailure.new, AuthAuthenticated.new);
+    } finally {
+      link.close();
+    }
+  }
 }
