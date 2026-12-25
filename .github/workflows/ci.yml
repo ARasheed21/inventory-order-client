@@ -77,12 +77,12 @@ jobs:
         working-directory: core
         run: dart test --coverage=coverage
 
-      # FR-012: shared-core coverage must stay >= 75%.
+      # FR-012: shared-core coverage must stay >= 75%, generated code left out.
       - name: Check core coverage >= 75%
         working-directory: core
         run: |
           dart pub global activate coverage
-          dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --report-on=lib --check-ignore
+          dart pub global run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --report-on=lib --check-ignore --ignore-files='**/generated/**' --ignore-files='**/*.g.dart'
           total=$(grep -c "^DA:" coverage/lcov.info || echo 0)
           hits=$(awk -F, '/^DA:/ {if ($2>0) count++} END {print count+0}' coverage/lcov.info)
           echo "covered lines: $hits / $total"
@@ -95,28 +95,42 @@ jobs:
         working-directory: app
         run: flutter test
 
+  # FR-017: the customer journeys on an emulator, against the real backend.
   integration:
-    # Temporarily skip integration for all pull requests. Re-enable this job
-    # when the Android emulator workflow is ready for PR validation again.
-    if: github.event_name == 'push'
-    # # Run the expensive device/backend suite only for protected release targets.
-    # # Quality still runs for every pull request, including PRs targeting develop
-    # # or any other branch.
-    # if: >-
-    #   github.event_name == 'push' ||
-    #   (github.event_name == 'pull_request' &&
-    #   (github.event.pull_request.base.ref == 'main' ||
-    #   github.event.pull_request.base.ref == 'master'))
     runs-on: ubuntu-latest
     needs: quality
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      # FR-017: integration scenarios run against the locally launched backend.
-      - name: Start backend container
-        run: docker compose -f docker/docker-compose.yml up -d --wait
+      # The backend version that publishes the contract in `contracts/`. Move
+      # both together.
+      - name: Check out the backend
+        uses: actions/checkout@v4
+        with:
+          repository: ARasheed21/Inventory-Management-System
+          ref: 40884668dd2a82aaf41fb74a872580921da46574
+          path: backend
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      # `dev,local` runs on an in-memory database with the demo accounts.
+      - name: Start the backend
+        working-directory: backend
+        run: |
+          mvn -q -B -DskipTests package
+          nohup java -jar "$(ls target/*.jar | head -n 1)" \
+            --spring.profiles.active=dev,local > ../backend.log 2>&1 &
+          curl --silent --fail --retry 60 --retry-delay 2 --retry-all-errors \
+            http://localhost:8080/api/health
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -124,26 +138,30 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Prepare environment
+      # Before the emulator starts, so that they do not compete for the machine.
+      - name: Build the app
         working-directory: app
-        run: |
-          cp ../.env.example config.env
-          flutter pub get
+        run: flutter build apk --debug
 
-      - name: Run integration journeys on Android emulator
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The action runs `script` line by line, so the work is in a file.
+      - name: Run the journeys on an Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
+          target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            cd "$GITHUB_WORKSPACE/app" && cp "$GITHUB_WORKSPACE/.env.example" config.env && flutter test integration_test/auth_flow_test.dart integration_test/error_recovery_test.dart -d emulator-5554 \
-              --dart-define-from-file=config.env \
-              --dart-define=API_BASE_URL=http://10.0.2.2:8080 \
-              --dart-define=WS_URL=ws://10.0.2.2:8080/api/ws/websocket
+          script: app/tool/e2e.sh
 
-      - name: Stop backend container
-        if: always()
-        run: docker compose -f docker/docker-compose.yml down
+      - name: Show the backend log
+        if: failure()
+        run: tail -n 200 backend.log
