@@ -5,7 +5,8 @@ import 'package:inventory_web/pages/home_page.dart';
 
 final class _NoFeed implements OrderFeed {
   @override
-  Stream<OrderSignal> watch({String? orderId}) => const Stream<OrderSignal>.empty();
+  Stream<OrderSignal> watch({String? orderId}) =>
+      const Stream<OrderSignal>.empty();
 }
 
 /// SC-003 / FR-004 (web side): the page renders through token-backed
