@@ -5,10 +5,12 @@ import 'package:core/core.dart';
 
 import '../../widgets/load_error.dart';
 import '../../widgets/loading.dart';
+import '../../widgets/outdated_note.dart';
+import '../cart/add_to_cart.dart';
 import 'stock_text.dart';
 
-/// One product with its price, description, category and availability
-/// (PRD stories 12 to 14).
+/// One product with its price, description, category and availability (PRD
+/// stories 12 to 14), and a way to put it into the cart (story 15).
 class ProductScreen extends ConsumerWidget {
   const ProductScreen({required this.id, super.key});
 
@@ -54,7 +56,7 @@ class _Details extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (details.outdated) const _OutdatedNote(),
+        if (details.outdated) const OutdatedNote(),
         Text(product.name, style: text.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -63,6 +65,8 @@ class _Details extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         StockText(product),
+        const SizedBox(height: AppSpacing.sm),
+        AddToCart(product),
         if (category != null && category.trim().isNotEmpty) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           Text(AppStrings.shop.category, style: text.bodySmall),
@@ -75,20 +79,4 @@ class _Details extends StatelessWidget {
       ],
     );
   }
-}
-
-class _OutdatedNote extends StatelessWidget {
-  const _OutdatedNote();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-    child: Row(
-      children: <Widget>[
-        const Icon(Icons.cloud_off_outlined),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: Text(AppStrings.common.staleData)),
-      ],
-    ),
-  );
 }

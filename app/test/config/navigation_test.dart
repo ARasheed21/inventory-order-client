@@ -30,23 +30,13 @@ void main() {
   ) async {
     await pumpApp(tester, FakeAuthRepository(stored: sessionOf('alice')));
 
-    Future<void> open(String tab) async {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(tab),
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-
-    await open(AppStrings.shell.cart);
-    expect(find.text(AppStrings.shell.cartComing), findsOneWidget);
-    await open(AppStrings.shell.orders);
+    await openTab(tester, AppStrings.shell.cart);
+    expect(find.text(AppStrings.cart.empty), findsOneWidget);
+    await openTab(tester, AppStrings.shell.orders);
     expect(find.text(AppStrings.shell.ordersComing), findsOneWidget);
-    await open(AppStrings.shell.account);
+    await openTab(tester, AppStrings.shell.account);
     expect(signOutButton, findsOneWidget);
-    await open(AppStrings.shell.shop);
+    await openTab(tester, AppStrings.shell.shop);
     expect(productSearch, findsOneWidget);
   });
 

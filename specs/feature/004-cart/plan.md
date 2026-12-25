@@ -65,6 +65,6 @@
 
 ### Task 5: Journey and documents
 
-**Files:** `app/integration_test/cart_journey_test.dart`, `README.md`, this plan's boxes
+**Files:** `app/integration_test/cart_journey_test.dart`, this plan's boxes
 
 - [ ] Journey with a new customer against the real backend: add two products, change, remove, and find the same cart after a restart.

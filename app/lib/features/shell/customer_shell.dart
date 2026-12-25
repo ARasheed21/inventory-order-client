@@ -1,22 +1,34 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:core/core.dart';
 
 /// Frame of the customer app: the open tab above the bottom navigation.
-class CustomerShell extends StatelessWidget {
+class CustomerShell extends ConsumerWidget {
   const CustomerShell({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
+  static const int _cart = 1;
+
+  void _open(int index, WidgetRef ref) {
+    // Prices and stock may have changed since the cart was loaded.
+    if (index == _cart && ref.exists(cartNotifierProvider)) {
+      unawaited(ref.read(cartNotifierProvider.notifier).refresh());
+    }
+    // Tapping the open tab again goes back to its first page.
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     body: shell,
     bottomNavigationBar: NavigationBar(
       selectedIndex: shell.currentIndex,
-      // Tapping the open tab again goes back to its first page.
-      onDestinationSelected: (int index) =>
-          shell.goBranch(index, initialLocation: index == shell.currentIndex),
+      onDestinationSelected: (int index) => _open(index, ref),
       destinations: <Widget>[
         NavigationDestination(
           icon: const Icon(Icons.storefront_outlined),
