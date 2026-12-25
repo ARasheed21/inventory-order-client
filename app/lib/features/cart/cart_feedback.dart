@@ -10,7 +10,8 @@ import '../../config/router.dart';
 
 /// Waits for a [change] of the cart and says why it failed, also when the
 /// page was left in the meantime. After success it says [success], if given,
-/// with a way to the cart. Says nothing once the customer is logged out.
+/// with a way to the cart. Says nothing when the login changed meanwhile, as
+/// nobody knows then what became of the change.
 Future<Failure?> reportCartChange(
   BuildContext context,
   Future<Failure?> change, {
@@ -22,14 +23,19 @@ Future<Failure?> reportCartChange(
     context,
     listen: false,
   );
-  final String? customer = container.read(currentUserProvider);
-  final Failure? failure = await change;
-  final String? message = failure?.userMessage ?? success;
-  if (message == null ||
-      !messenger.mounted ||
-      container.read(currentUserProvider) != customer) {
-    return failure;
+  bool sameLogin = true;
+  final ProviderSubscription<String?> login = container.listen(
+    currentUserProvider,
+    (_, _) => sameLogin = false,
+  );
+  final Failure? failure;
+  try {
+    failure = await change;
+  } finally {
+    login.close();
   }
+  final String? message = failure?.userMessage ?? success;
+  if (message == null || !messenger.mounted || !sameLogin) return failure;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(

@@ -3,12 +3,17 @@ import 'package:jaspr_test/jaspr_test.dart';
 
 import 'package:inventory_web/pages/home_page.dart';
 
+final class _NoFeed implements OrderFeed {
+  @override
+  Stream<OrderSignal> watch({String? orderId}) => const Stream<OrderSignal>.empty();
+}
+
 /// SC-003 / FR-004 (web side): the page renders through token-backed
 /// classes; dark-mode and breakpoint behavior live in tokens.css/styles.css.
 void main() {
   group('HomePage', () {
     setUp(() {
-      getIt.registerSingleton<RealtimeChannel>(RealtimeChannel());
+      getIt.registerSingleton<OrderFeed>(_NoFeed());
     });
 
     tearDown(() async {

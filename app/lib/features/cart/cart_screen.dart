@@ -15,7 +15,7 @@ import 'cart_feedback.dart';
 import 'quantity_stepper.dart';
 
 /// The Cart tab: what the customer is about to buy, and what it costs (PRD
-/// stories 16 to 20).
+/// stories 16 to 21).
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
@@ -58,6 +58,9 @@ class CartScreen extends ConsumerWidget {
                     // Not beside the total, which has to stay small.
                     if (!cart.isTotalComplete)
                       Text(AppStrings.cart.totalIncomplete),
+                    if (cart.obstacle case final CheckoutObstacle obstacle
+                        when obstacle != CheckoutObstacle.empty)
+                      Text(AppStrings.checkout.reason(obstacle)),
                   ],
                   error: (Failure failure) => <Widget>[
                     LoadError(
@@ -202,6 +205,14 @@ class _Total extends StatelessWidget {
                   ),
                 ],
               ),
+            const SizedBox(height: AppSpacing.sm),
+            FilledButton(
+              key: const Key('checkOut'),
+              onPressed: cart.obstacle == null
+                  ? () => context.go(AppRoutes.checkout)
+                  : null,
+              child: Text(AppStrings.checkout.action),
+            ),
           ],
         ),
       ),

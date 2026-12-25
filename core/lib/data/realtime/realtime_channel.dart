@@ -1,113 +1,196 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:stomp_dart_client/stomp_dart_client.dart';
 
+import '../../domain/repositories/order_feed.dart';
 import '../../infrastructure/observability/reporter.dart';
+import '../network/api_http_client.dart';
 import 'hint.dart';
 
-/// Manages the STOMP real-time connection lifecycle (FR-007):
+/// The live connection to the server, STOMP over a WebSocket (FR-007).
 ///
-/// - connects only after authentication, carrying the access token in the
-///   CONNECT frame (`Authorization: Bearer ...`);
-/// - subscribes immediately after CONNECT to `/user/queue/orders` and
-///   `/topic/orders/{orderId}` (the latter on demand);
-/// - reconnects automatically with a fixed backoff; [updateToken] refreshes
-///   credentials so the next CONNECT succeeds after token expiry;
-/// - emits decoded [RealtimeHint]s. Pushes are hints: consumers MUST
-///   re-fetch authoritative data over REST.
-final class RealtimeChannel {
-  RealtimeChannel({Reporter reporter = const ConsoleReporter()})
-    : _reporter = reporter;
+/// - It is open while someone watches, and carries the access token.
+/// - After a lost connection it tries again, waiting longer each time.
+/// - When the server refuses the token, it is renewed first, shared with the
+///   HTTP requests.
+final class RealtimeChannel implements OrderFeed {
+  RealtimeChannel({
+    required Uri url,
+    required SessionCredentials credentials,
+    Reporter reporter = const ConsoleReporter(),
+    Duration retryDelay = const Duration(seconds: 1),
+  }) : _url = url,
+       _credentials = credentials,
+       _reporter = reporter,
+       _retryDelay = retryDelay;
 
+  final Uri _url;
+  final SessionCredentials _credentials;
   final Reporter _reporter;
+
+  /// The first wait after a lost connection; it doubles up to a minute.
+  final Duration _retryDelay;
+
+  static const Duration _longestDelay = Duration(minutes: 1);
+
+  final StreamController<OrderSignal> _signals =
+      StreamController<OrderSignal>.broadcast(sync: true);
+
+  /// How many watch each order; the key `null` stands for all orders.
+  final Map<String?, int> _watchers = <String?, int>{};
+  final Map<String, StompUnsubscribe> _topics = <String, StompUnsubscribe>{};
+
+  /// The connection in use or being made. Callbacks of older ones are ignored.
+  Object? _attempt;
   StompClient? _client;
-  String? _token;
-  Uri? _url;
-  final StreamController<RealtimeHint> _hints =
-      StreamController<RealtimeHint>.broadcast();
-  bool _started = false;
+  bool _connected = false;
+  Timer? _retry;
+  int _failures = 0;
+  String? _refusedToken;
 
-  /// Broadcast stream of decoded push hints.
-  Stream<RealtimeHint> get hints => _hints.stream;
+  bool get isConnected => _connected;
 
-  bool get isConnected => _client != null && _started;
-
-  /// Starts (or restarts) the channel with the given credentials.
-  void start({required Uri url, required String token}) {
-    _url = url;
-    _token = token;
-    _connect();
+  @override
+  Stream<OrderSignal> watch({String? orderId}) {
+    late final StreamController<OrderSignal> out;
+    StreamSubscription<OrderSignal>? signals;
+    out = StreamController<OrderSignal>(
+      onListen: () {
+        signals = _signals.stream
+            .where(
+              (OrderSignal s) =>
+                  s is! OrderHint || orderId == null || s.orderId == orderId,
+            )
+            .listen(out.add);
+        _add(orderId);
+        if (_connected) out.add(const OrderFeedConnected());
+      },
+      onCancel: () {
+        unawaited(signals?.cancel());
+        _remove(orderId);
+      },
+    );
+    return out.stream;
   }
 
-  /// Supplies a renewed access token; takes effect on the next CONNECT.
-  void updateToken(String token) {
-    _token = token;
+  void _add(String? orderId) {
+    final bool isFirst = _watchers.isEmpty;
+    _watchers.update(orderId, (int n) => n + 1, ifAbsent: () => 1);
+    if (isFirst) {
+      _failures = 0;
+      unawaited(_connect());
+    } else if (_connected && orderId != null) {
+      _subscribeTo(orderId);
+    }
   }
 
-  Future<void> stop() async {
-    _started = false;
-    _client?.deactivate();
+  void _remove(String? orderId) {
+    final int left = _watchers[orderId]! - 1;
+    if (left > 0) {
+      _watchers[orderId] = left;
+      return;
+    }
+    _watchers.remove(orderId);
+    if (_watchers.isEmpty) {
+      _disconnect();
+    } else {
+      _topics.remove(orderId)?.call();
+    }
+  }
+
+  void _disconnect() {
+    _attempt = null;
+    _retry?.cancel();
+    _connected = false;
+    _topics.clear();
+    final StompClient? client = _client;
     _client = null;
+    client?.deactivate();
   }
 
-  void _connect() {
-    final Uri? url = _url;
-    final String? token = _token;
-    if (url == null || token == null) return;
+  Future<void> _connect() async {
+    final Object attempt = _attempt = Object();
+    String? token;
+    try {
+      token = _credentials.accessToken;
+      if (token != null && token == _refusedToken) {
+        token = await _credentials.renewAccessToken();
+      }
+    } on Object catch (error) {
+      _log('realtime.renewal_failed', error);
+      token = null;
+    }
+    if (!identical(_attempt, attempt)) return;
+    if (token == null) return _lost(attempt);
 
-    _client?.deactivate();
     _client = StompClient(
       config: StompConfig(
-        url: url.toString(),
+        url: _url.toString(),
         stompConnectHeaders: <String, String>{'Authorization': 'Bearer $token'},
-        reconnectDelay: const Duration(seconds: 3),
-        onConnect: _onConnected,
+        // Each connection may need another token, so this class reconnects.
+        reconnectDelay: Duration.zero,
+        connectionTimeout: const Duration(seconds: 10),
+        // Notices a connection that died without a word.
+        pingInterval: const Duration(seconds: 20),
+        onConnect: (_) => _onConnected(attempt),
         onStompError: (StompFrame frame) {
-          _reporter.log(
-            AppLogLevel.warning,
-            'realtime.stomp_error',
-            context: {'headers': frame.headers},
-          );
-          // An unauthorized frame means the token expired; the caller is
-          // expected to refresh and call updateToken + start again.
+          if (!identical(_attempt, attempt)) return;
+          _log('realtime.refused', frame.headers['message']);
+          if (!_connected) _refusedToken = token;
+          _lost(attempt);
         },
-        onWebSocketError: (dynamic error) {
-          _reporter.log(
-            AppLogLevel.warning,
-            'realtime.socket_error',
-            context: {'error': error.toString()},
-          );
+        onWebSocketError: (Object? error) {
+          if (!identical(_attempt, attempt)) return;
+          _log('realtime.socket_error', error);
+          _lost(attempt);
         },
-        onDebugMessage: (_) {},
+        onWebSocketDone: () => _lost(attempt),
       ),
     )..activate();
-    _started = true;
   }
 
-  void _onConnected(StompFrame frame) {
-    _reporter.log(AppLogLevel.info, 'realtime.connected');
-    _client?.subscribe(
-      destination: '/user/queue/orders',
-      callback: (StompFrame msg) => _handleBody(msg.body),
-    );
+  void _onConnected(Object attempt) {
+    if (!identical(_attempt, attempt)) return;
+    _connected = true;
+    _failures = 0;
+    _client!.subscribe(destination: '/user/queue/orders', callback: _onMessage);
+    _watchers.keys.nonNulls.forEach(_subscribeTo);
+    _signals.add(const OrderFeedConnected());
   }
 
-  /// Subscribes to a public order timeline topic.
-  void subscribeToOrder(String orderId) {
-    _client?.subscribe(
+  void _subscribeTo(String orderId) => _topics.putIfAbsent(
+    orderId,
+    () => _client!.subscribe(
       destination: '/topic/orders/$orderId',
-      callback: (StompFrame msg) => _handleBody(msg.body),
+      callback: _onMessage,
+    ),
+  );
+
+  void _lost(Object attempt) {
+    if (!identical(_attempt, attempt)) return;
+    _disconnect();
+    final Duration delay = _retryDelay * pow(2, min(_failures++, 6)).toInt();
+    _retry = Timer(
+      delay > _longestDelay ? _longestDelay : delay,
+      () => unawaited(_connect()),
     );
   }
 
-  void _handleBody(String? body) {
+  void _onMessage(StompFrame frame) {
+    final String? body = frame.body;
     if (body == null || body.isEmpty) return;
     try {
-      final RealtimeHint hint = decodeHint(body);
-      if (!_hints.isClosed) _hints.add(hint);
+      _signals.add(decodeHint(body));
     } on MalformedHintException catch (e) {
-      // Malformed pushes never crash the app nor reach screens raw.
+      // Malformed messages never crash the app nor reach screens raw.
       _reporter.recordError(describeMalformation(e));
     }
   }
+
+  void _log(String event, Object? detail) => _reporter.log(
+    AppLogLevel.warning,
+    event,
+    context: <String, Object?>{'detail': '$detail'},
+  );
 }

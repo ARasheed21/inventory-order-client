@@ -18,6 +18,18 @@ final class Money {
     );
   }
 
+  /// Reads an amount that came as a number, which has lost its last zeros, and
+  /// shows at least two decimals. `null` when it is not an amount.
+  static Money? fromNumber(num amount, String currency) {
+    final Money? exact = tryParse(
+      '$amount'.replaceFirst(RegExp(r'\.0$'), ''),
+      currency,
+    );
+    return exact == null || exact._decimals >= 2
+        ? exact
+        : Money._(exact._unitsWith(2), 2, currency);
+  }
+
   /// The amount without its decimal point.
   final BigInt _units;
   final int _decimals;

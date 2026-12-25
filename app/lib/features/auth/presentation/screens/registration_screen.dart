@@ -8,9 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:core/core.dart';
 
 import '../../../../config/router.dart';
-import '../widgets/auth_banner.dart';
-import '../widgets/auth_form_field.dart';
-import '../widgets/auth_submit_button.dart';
+import '../../../../widgets/app_form_field.dart';
+import '../../../../widgets/form_banner.dart';
+import '../../../../widgets/submit_button.dart';
 
 /// Registration page (FR-001..FR-004, SC-001).
 ///
@@ -44,14 +44,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text(AppStrings.auth.registerSuccess)));
     } else if (next is AuthFailure) {
-      final Failure failure = next.failure;
-      setState(
-        () => _message = failure is ValidationFailure
-            ? failure.fields.values.firstOrNull ??
-                  failure.serverMessage ??
-                  failure.userMessage
-            : failure.userMessage,
-      );
+      setState(() => _message = next.failure.details);
     }
   }
 
@@ -85,8 +78,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: <Widget>[
-            if (_message case final String message) AuthBanner(message),
-            AuthFormField(
+            if (_message case final String message) FormBanner(message),
+            AppFormField(
               key: const Key('usernameField'),
               controller: _username,
               label: AppStrings.auth.usernameLabel,
@@ -96,7 +89,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               autofillHints: const <String>[AutofillHints.newUsername],
               textInputAction: TextInputAction.next,
             ),
-            AuthFormField(
+            AppFormField(
               key: const Key('emailField'),
               controller: _email,
               label: AppStrings.auth.emailLabel,
@@ -107,7 +100,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               autofillHints: const <String>[AutofillHints.email],
               textInputAction: TextInputAction.next,
             ),
-            AuthFormField(
+            AppFormField(
               key: const Key('passwordField'),
               controller: _password,
               label: AppStrings.auth.passwordLabel,
@@ -119,7 +112,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),
-            AuthSubmitButton(
+            SubmitButton(
               key: const Key('registerButton'),
               label: AppStrings.auth.registerAction,
               loading: loading,

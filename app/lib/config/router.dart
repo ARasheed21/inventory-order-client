@@ -9,6 +9,8 @@ import '../features/auth/presentation/screens/registration_screen.dart';
 import '../features/cart/cart_screen.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/catalog/product_screen.dart';
+import '../features/checkout/checkout_screen.dart';
+import '../features/orders/order_screen.dart';
 import '../features/shell/coming_soon_screen.dart';
 import '../features/shell/customer_shell.dart';
 import '../features/staff/staff_screen.dart';
@@ -17,6 +19,7 @@ import '../features/staff/staff_screen.dart';
 abstract final class AppRoutes {
   static const String shop = '/';
   static const String cart = '/cart';
+  static const String checkout = '/cart/checkout';
   static const String orders = '/orders';
   static const String account = '/account';
   static const String login = '/login';
@@ -24,6 +27,8 @@ abstract final class AppRoutes {
   static const String staff = '/staff';
 
   static String product(String id) => '/products/${Uri.encodeComponent(id)}';
+
+  static String order(String id) => '/orders/${Uri.encodeComponent(id)}';
 }
 
 /// Decides whether a route may be accessed in the current session state.
@@ -55,7 +60,16 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
                 ),
               ],
             ),
-            _branch(AppRoutes.cart, const CartScreen()),
+            _branch(
+              AppRoutes.cart,
+              const CartScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'checkout',
+                  builder: (_, _) => const CheckoutScreen(),
+                ),
+              ],
+            ),
             _branch(
               AppRoutes.orders,
               ComingSoonScreen(
@@ -63,6 +77,15 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
                 body: AppStrings.shell.ordersComing,
                 icon: Icons.receipt_long_outlined,
               ),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: ':id',
+                  builder: (_, GoRouterState state) {
+                    final String id = state.pathParameters['id']!;
+                    return OrderScreen(key: ValueKey<String>(id), id: id);
+                  },
+                ),
+              ],
             ),
             _branch(AppRoutes.account, const ProfileScreen()),
           ],

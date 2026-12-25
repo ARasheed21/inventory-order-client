@@ -5,6 +5,8 @@
 /// mechanical when i18n arrives (English-only for now, per PRD).
 library;
 
+import '../domain/entities/cart.dart';
+import '../domain/entities/order.dart';
 import '../domain/entities/session.dart';
 
 final class CommonStrings {
@@ -167,6 +169,138 @@ final class CartStrings {
       'Products that are no longer available are not in the total.';
 }
 
+final class CheckoutStrings {
+  const CheckoutStrings();
+
+  String get title => 'Check out';
+
+  String get action => 'Check out';
+
+  String get unavailable =>
+      'Remove what is not available, or take fewer, to check out.';
+
+  String get currencies =>
+      'Products in different currencies cannot be ordered together.';
+
+  String reason(CheckoutObstacle obstacle) => switch (obstacle) {
+    CheckoutObstacle.empty => AppStrings.cart.empty,
+    CheckoutObstacle.unavailable => unavailable,
+    CheckoutObstacle.currencies => currencies,
+  };
+
+  String get addressTitle => 'Where should we deliver it?';
+
+  String get street => 'Street and house number';
+
+  String get city => 'City';
+
+  String get state => 'State or province (optional)';
+
+  String get postalCode => 'Postal code (optional)';
+
+  String get country => 'Country code';
+
+  String get countryHint => 'Two letters, such as EG';
+
+  String get required => 'Please fill this in.';
+
+  String get tooLong => 'Please use at most 255 characters.';
+
+  String get countryInvalid => 'Please enter a two-letter code, such as EG.';
+
+  String get timeToPay => 'You then have 15 minutes to pay.';
+
+  String get placeOrder => 'Place order';
+
+  String get cartChanged =>
+      'Your cart has changed, and nothing was ordered. '
+      'Please look at it again.';
+
+  String get backToCart => 'Back to the cart';
+}
+
+final class OrderStrings {
+  const OrderStrings();
+
+  String get title => 'Order';
+
+  String get number => 'Order number';
+
+  String get copyNumber => 'Copy the order number';
+
+  String get numberCopied => 'The order number was copied.';
+
+  String status(OrderStatus status) => switch (status) {
+    OrderStatus.pending => 'Waiting for payment',
+    OrderStatus.paid => 'Paid',
+    OrderStatus.shipped => 'Shipped',
+    OrderStatus.delivered => 'Delivered',
+    OrderStatus.cancelled => 'Cancelled',
+    OrderStatus.unknown => 'In progress',
+  };
+
+  String get reserved => 'We keep your products for you until you pay.';
+
+  String get timeLeft => 'Time left to pay';
+
+  /// Such as `14:05`.
+  String clock(int seconds) =>
+      '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}';
+
+  /// Whole minutes only, so that a screen reader does not speak every second.
+  String spokenTimeLeft(int seconds) => switch (seconds ~/ 60) {
+    0 => 'Less than a minute left to pay',
+    1 => '1 minute left to pay',
+    final int minutes => '$minutes minutes left to pay',
+  };
+
+  String get checkingTime => 'Checking the time left…';
+
+  String get pay => 'Pay';
+
+  String get cancel => 'Cancel order';
+
+  String get cancelQuestion => 'Cancel this order?';
+
+  String get cancelExplanation =>
+      'The products go back to the shop. Your cart stays empty.';
+
+  String get keep => 'Keep it';
+
+  String get thanks => 'Thank you! Your order is paid.';
+
+  String get cancelled => 'This order was cancelled. Nothing was paid.';
+
+  String get timeIsOver =>
+      'The 15 minutes to pay are over, so this order cannot be paid any more '
+      'and its products went back to the shop. Nothing was paid. You can '
+      'order them again.';
+
+  String get paymentFailed =>
+      'The payment did not go through, and nothing was paid. '
+      'Please try again.';
+
+  String get paymentUnknown =>
+      'We could not find out whether the payment went through. Check your '
+      'connection and try again. You will not pay twice.';
+
+  String get cancelFailed =>
+      'The order could not be cancelled. Please try again.';
+
+  String get cancelUnknown =>
+      'We could not find out whether the order was cancelled. Check your '
+      'connection and try again.';
+
+  String get cancelTooLate =>
+      'The order was paid already, so it can no longer be cancelled.';
+
+  String get items => 'Products';
+
+  String line(int quantity, String product) => '$quantity × $product';
+
+  String get deliverTo => 'Deliver to';
+}
+
 final class AccountStrings {
   const AccountStrings();
 
@@ -191,6 +325,8 @@ abstract final class AppStrings {
   static const ShellStrings shell = ShellStrings();
   static const ShopStrings shop = ShopStrings();
   static const CartStrings cart = CartStrings();
+  static const CheckoutStrings checkout = CheckoutStrings();
+  static const OrderStrings orders = OrderStrings();
   static const AccountStrings account = AccountStrings();
   static const CommonStrings common = CommonStrings();
   static const AuthStrings auth = AuthStrings();

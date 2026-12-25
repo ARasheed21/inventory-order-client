@@ -19,6 +19,7 @@ import 'package:core/data/network/generated/src/model/audit_entry_response.dart'
 import 'package:core/data/network/generated/src/model/auth_response.dart';
 import 'package:core/data/network/generated/src/model/cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/cart_response.dart';
+import 'package:core/data/network/generated/src/model/checkout_request.dart';
 import 'package:core/data/network/generated/src/model/create_order_item_request.dart';
 import 'package:core/data/network/generated/src/model/create_order_request.dart';
 import 'package:core/data/network/generated/src/model/create_product_request.dart';
@@ -45,6 +46,7 @@ part 'serializers.g.dart';
   AuthResponse,
   CartItemRequest,
   CartResponse,
+  CheckoutRequest,
   CreateOrderItemRequest,
   CreateOrderRequest,
   CreateProductRequest,

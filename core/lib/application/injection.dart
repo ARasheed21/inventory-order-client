@@ -11,6 +11,7 @@ import '../data/repositories/product_repository_impl.dart';
 import '../domain/entities/session.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/cart_repository.dart';
+import '../domain/repositories/order_feed.dart';
 import '../domain/repositories/order_repository.dart';
 import '../domain/repositories/product_repository.dart';
 import '../infrastructure/observability/reporter.dart';
@@ -69,7 +70,13 @@ Future<void> configureCore({
     ProductRepositoryImpl(dio: dio, cache: getIt<ReadCache>()),
   );
   getIt.registerSingleton<CartRepository>(CartRepositoryImpl(dio: dio));
-  getIt.registerSingleton<RealtimeChannel>(RealtimeChannel(reporter: reporter));
+  getIt.registerSingleton<OrderFeed>(
+    RealtimeChannel(
+      url: config.wsUrl,
+      credentials: getIt<SessionCredentials>(),
+      reporter: reporter,
+    ),
+  );
 
   await repository.restore();
 }

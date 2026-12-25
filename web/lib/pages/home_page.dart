@@ -16,18 +16,25 @@ class HomePage extends StatefulComponent {
 }
 
 class _HomePageState extends State<HomePage> {
-  // ignore: unused_field – retained to prevent GC of the live subscription.
-  StreamSubscription<RealtimeHint>? _hintSub;
+  StreamSubscription<OrderSignal>? _signals;
   String? _lastHint;
   int _refetches = 0;
 
   @override
   void initState() {
     super.initState();
-    _hintSub = getIt<RealtimeChannel>().hints.listen(_onHint);
+    _signals = getIt<OrderFeed>().watch().listen((OrderSignal signal) {
+      if (signal is OrderHint) _onHint(signal);
+    });
   }
 
-  void _onHint(RealtimeHint hint) {
+  @override
+  void dispose() {
+    unawaited(_signals?.cancel());
+    super.dispose();
+  }
+
+  void _onHint(OrderHint hint) {
     // Push = hint: invalidate cache entry, then re-fetch over REST.
     getIt<ReadCache>().invalidate(OrderRepository.listKey);
     unawaited(
@@ -36,10 +43,7 @@ class _HomePageState extends State<HomePage> {
             setState(() => _refetches++),
       ),
     );
-    final OrderStatusHint statusHint = hint as OrderStatusHint;
-    setState(
-      () => _lastHint = '${statusHint.orderId}: ${statusHint.status.name}',
-    );
+    setState(() => _lastHint = '${hint.orderId}: ${hint.event.name}');
   }
 
   Future<void> _signOut() async {

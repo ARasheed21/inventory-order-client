@@ -1,34 +1,33 @@
 import 'package:test/test.dart';
 
-import 'package:core/data/realtime/hint.dart';
+import 'package:core/core.dart';
 
 /// FR-007 / contracts/ws/asyncapi-ws.md payload table.
 void main() {
   group('decodeHint', () {
     test('decodes every documented status value', () {
-      const Map<String, OrderStatus> statuses = {
-        'PAID': OrderStatus.paid,
-        'SHIPPED': OrderStatus.shipped,
-        'DELIVERED': OrderStatus.delivered,
-        'RESERVATION_EXPIRED': OrderStatus.reservationExpired,
-        'PAYMENT_FAILED': OrderStatus.paymentFailed,
-        'USER_UPDATE': OrderStatus.userUpdate,
+      const Map<String, OrderEvent> statuses = {
+        'PAID': OrderEvent.paid,
+        'SHIPPED': OrderEvent.shipped,
+        'DELIVERED': OrderEvent.delivered,
+        'RESERVATION_EXPIRED': OrderEvent.reservationExpired,
+        'PAYMENT_FAILED': OrderEvent.paymentFailed,
+        'USER_UPDATE': OrderEvent.userUpdate,
+        'CANCELLED': OrderEvent.cancelled,
+        'TEST_UPDATE': OrderEvent.testUpdate,
       };
-      statuses.forEach((String wire, OrderStatus expected) {
-        final RealtimeHint hint = decodeHint(
-          '{"orderId":"o1","status":"$wire"}',
-        );
-        expect(hint, isA<OrderStatusHint>());
-        expect((hint as OrderStatusHint).status, expected);
+      statuses.forEach((String wire, OrderEvent expected) {
+        final OrderHint hint = decodeHint('{"orderId":"o1","status":"$wire"}');
+        expect(hint.event, expected);
         expect(hint.orderId, 'o1');
       });
     });
 
     test('extracts reason for PAYMENT_FAILED pushes', () {
-      final RealtimeHint hint = decodeHint(
+      final OrderHint hint = decodeHint(
         '{"orderId":"3f2a","status":"PAYMENT_FAILED","reason":"Reservation expired"}',
       );
-      expect((hint as OrderStatusHint).reason, 'Reservation expired');
+      expect(hint.reason, 'Reservation expired');
     });
 
     test('rejects payloads missing orderId', () {

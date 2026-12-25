@@ -7,9 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:core/core.dart';
 
 import '../../../../config/router.dart';
-import '../widgets/auth_banner.dart';
-import '../widgets/auth_form_field.dart';
-import '../widgets/auth_submit_button.dart';
+import '../../../../widgets/app_form_field.dart';
+import '../../../../widgets/form_banner.dart';
+import '../../../../widgets/submit_button.dart';
 
 /// Login page (FR-005, FR-006). After a success the route guard opens the
 /// part of the app that fits the account.
@@ -84,14 +84,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: <Widget>[
             if (wait != null)
-              AuthBanner(
+              FormBanner(
                 AppStrings.auth.rateLimited(wait.left),
                 // Constant, so that a screen reader says it only once.
                 spoken: AppStrings.auth.rateLimited(wait.total),
               )
             else if (message != null)
-              AuthBanner(message),
-            AuthFormField(
+              FormBanner(message),
+            AppFormField(
               key: const Key('usernameField'),
               controller: _username,
               label: AppStrings.auth.usernameLabel,
@@ -99,7 +99,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               autofillHints: const <String>[AutofillHints.username],
               textInputAction: TextInputAction.next,
             ),
-            AuthFormField(
+            AppFormField(
               key: const Key('passwordField'),
               controller: _password,
               label: AppStrings.auth.passwordLabel,
@@ -109,7 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
             ),
-            AuthSubmitButton(
+            SubmitButton(
               key: const Key('loginButton'),
               label: AppStrings.auth.signInAction,
               loading: loading,

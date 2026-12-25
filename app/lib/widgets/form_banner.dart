@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:core/core.dart';
 
-/// Error message above a login or registration form.
-class AuthBanner extends StatelessWidget {
-  const AuthBanner(this.message, {this.spoken, super.key});
+/// Error message above a form.
+class FormBanner extends StatelessWidget {
+  const FormBanner(this.message, {this.spoken, super.key});
 
   final String message;
 

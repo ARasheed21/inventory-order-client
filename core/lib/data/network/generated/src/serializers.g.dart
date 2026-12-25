@@ -13,6 +13,7 @@ Serializers _$serializers =
           ..add(AuthResponse.serializer)
           ..add(CartItemRequest.serializer)
           ..add(CartResponse.serializer)
+          ..add(CheckoutRequest.serializer)
           ..add(CreateOrderItemRequest.serializer)
           ..add(CreateOrderRequest.serializer)
           ..add(CreateProductRequest.serializer)

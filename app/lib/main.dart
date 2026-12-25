@@ -42,7 +42,6 @@ Future<void> main() async {
     onDioBuilt: (dio) => pinnerFromConfig(config)?.install(dio),
   );
 
-  // Live updates start with checkout (phase 4), so no socket is opened here.
   runApp(const ProviderScope(child: InventoryApp()));
 }
 
