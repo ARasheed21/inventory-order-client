@@ -13,33 +13,34 @@ final class Username {
 
   final String value;
 
-  static final RegExp _pattern =
-      RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}$');
+  static final RegExp _pattern = RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9._-]{2,29}$');
 
   /// Validates [raw] and returns `Right(Username)` or `Left(ValidationFailure)`.
   static Either<ValidationFailure, Username> validate(String raw) {
     final String sanitized = _sanitize(raw);
     if (sanitized.isEmpty) {
       return const Left(
-        ValidationFailure(fields: {
-          'username': 'Username is required',
-        }),
+        ValidationFailure(fields: {'username': 'Username is required'}),
       );
     }
     if (sanitized.length < 3 || sanitized.length > 30) {
       return const Left(
-        ValidationFailure(fields: {
-          'username':
-              'Username must be 3–30 characters, letters, digits, dot, underscore or hyphen only',
-        }),
+        ValidationFailure(
+          fields: {
+            'username':
+                'Username must be 3–30 characters, letters, digits, dot, underscore or hyphen only',
+          },
+        ),
       );
     }
     if (!_pattern.hasMatch(sanitized)) {
       return const Left(
-        ValidationFailure(fields: {
-          'username':
-              'Username must be 3–30 characters, letters, digits, dot, underscore or hyphen only',
-        }),
+        ValidationFailure(
+          fields: {
+            'username':
+                'Username must be 3–30 characters, letters, digits, dot, underscore or hyphen only',
+          },
+        ),
       );
     }
     return Right(Username._(sanitized));
@@ -57,8 +58,7 @@ final class Username {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is Username && other.value == value;
+  bool operator ==(Object other) => other is Username && other.value == value;
 
   @override
   int get hashCode => value.hashCode;

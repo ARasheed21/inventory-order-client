@@ -26,20 +26,24 @@ final class Password {
     }
     if (sanitized.length < 8 || sanitized.length > 128) {
       return const Left(
-        ValidationFailure(fields: {
-          'password':
-              'Password must be 8–128 characters and contain a letter and a digit',
-        }),
+        ValidationFailure(
+          fields: {
+            'password':
+                'Password must be 8–128 characters and contain a letter and a digit',
+          },
+        ),
       );
     }
     final bool hasLetter = sanitized.contains(RegExp(r'[A-Za-z]'));
     final bool hasDigit = sanitized.contains(RegExp(r'[0-9]'));
     if (!hasLetter || !hasDigit) {
       return const Left(
-        ValidationFailure(fields: {
-          'password':
-              'Password must be 8–128 characters and contain a letter and a digit',
-        }),
+        ValidationFailure(
+          fields: {
+            'password':
+                'Password must be 8–128 characters and contain a letter and a digit',
+          },
+        ),
       );
     }
     return Right(Password._(sanitized));
@@ -61,8 +65,7 @@ final class Password {
   String get rawForTransmission => _value;
 
   @override
-  bool operator ==(Object other) =>
-      other is Password && other._value == _value;
+  bool operator ==(Object other) => other is Password && other._value == _value;
 
   @override
   int get hashCode => _value.hashCode;

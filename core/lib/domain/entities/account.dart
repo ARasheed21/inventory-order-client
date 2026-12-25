@@ -30,14 +30,13 @@ final class Account {
     Email? email,
     Set<Role>? roles,
     DateTime? createdAt,
-  }) =>
-      Account(
-        id: id ?? this.id,
-        username: username ?? this.username,
-        email: email ?? this.email,
-        roles: roles ?? this.roles,
-        createdAt: createdAt ?? this.createdAt,
-      );
+  }) => Account(
+    id: id ?? this.id,
+    username: username ?? this.username,
+    email: email ?? this.email,
+    roles: roles ?? this.roles,
+    createdAt: createdAt ?? this.createdAt,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -52,5 +51,6 @@ final class Account {
   int get hashCode => Object.hash(id, username, email, Object.hashAll(roles));
 
   @override
-  String toString() => 'Account($id, ${username.value}, ${email.value}, $roles)';
+  String toString() =>
+      'Account($id, ${username.value}, ${email.value}, $roles)';
 }

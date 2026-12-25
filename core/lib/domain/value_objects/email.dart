@@ -24,16 +24,16 @@ final class Email {
     }
     if (!_pattern.hasMatch(sanitized)) {
       return const Left(
-        ValidationFailure(fields: {
-          'email': 'Please enter a valid email address',
-        }),
+        ValidationFailure(
+          fields: {'email': 'Please enter a valid email address'},
+        ),
       );
     }
     if (sanitized.contains('..')) {
       return const Left(
-        ValidationFailure(fields: {
-          'email': 'Please enter a valid email address',
-        }),
+        ValidationFailure(
+          fields: {'email': 'Please enter a valid email address'},
+        ),
       );
     }
     return Right(Email._(sanitized.toLowerCase()));

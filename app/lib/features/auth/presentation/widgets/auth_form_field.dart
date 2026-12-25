@@ -54,9 +54,7 @@ class AuthFormField extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           // Error colors from tokens
-          errorStyle: const TextStyle(
-            fontSize: 12,
-          ),
+          errorStyle: const TextStyle(fontSize: 12),
         ),
       ),
     );

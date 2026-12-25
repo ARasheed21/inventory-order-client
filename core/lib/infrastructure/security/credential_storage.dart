@@ -1,5 +1,4 @@
-import '../../domain/entities/session.dart'
-    show CredentialStore, Session;
+import '../../domain/entities/session.dart' show CredentialStore, Session;
 
 /// Canonical alias per plan (tasks use `CredentialStorage`); implementation
 /// lives in platform packages. This file keeps both names interoperable.

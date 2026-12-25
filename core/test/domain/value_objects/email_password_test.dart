@@ -12,7 +12,9 @@ void main() {
     });
 
     test('lowercases on success', () {
-      final email = Email.validate('ALICE@EXAMPLE.COM').fold((l) => throw 'fail', (r) => r);
+      final email = Email.validate(
+        'ALICE@EXAMPLE.COM',
+      ).fold((l) => throw 'fail', (r) => r);
       expect(email.value, 'alice@example.com');
     });
 
@@ -47,7 +49,9 @@ void main() {
     });
 
     test('toString is redacted', () {
-      final pw = Password.validate('Secr3tPwd').fold((l) => throw 'fail', (r) => r);
+      final pw = Password.validate(
+        'Secr3tPwd',
+      ).fold((l) => throw 'fail', (r) => r);
       expect(pw.toString(), isNot(contains('Secr3tPwd')));
       expect(pw.toString(), contains('***'));
     });

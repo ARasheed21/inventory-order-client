@@ -22,7 +22,8 @@ final Map<String, String> _sessionStorage = html.window.sessionStorage;
 /// Tokens are never logged (SC-007). See `core/lib/infrastructure/security/secure_storage_web.dart`.
 final class BrowserCredentialStore implements CredentialStore {
   static const String _sessionKey = 'inventory.session';
-  static const String _refreshKey = 'inventory.refresh'; // fallback, base64-encoded
+  static const String _refreshKey =
+      'inventory.refresh'; // fallback, base64-encoded
 
   @override
   Future<void> save(Session session) async {

@@ -25,7 +25,10 @@ void main() {
       expect(Username.validate('alice!').isLeft(), isTrue);
       expect(Username.validate('alice@bob').isLeft(), isTrue);
       expect(Username.validate('alice bob').isLeft(), isTrue);
-      expect(Username.validate('_alice').isLeft(), isTrue); // must start alphanumeric
+      expect(
+        Username.validate('_alice').isLeft(),
+        isTrue,
+      ); // must start alphanumeric
       expect(Username.validate('.alice').isLeft(), isTrue);
     });
 
@@ -38,7 +41,9 @@ void main() {
     });
 
     test('error message mentions 3-30 and allowed chars', () {
-      final left = Username.validate('ab').fold((l) => l, (r) => throw 'should fail');
+      final left = Username.validate(
+        'ab',
+      ).fold((l) => l, (r) => throw 'should fail');
       expect(left.fields['username'], contains('3–30'));
     });
   });

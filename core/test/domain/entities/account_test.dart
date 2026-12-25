@@ -10,8 +10,12 @@ import 'package:core/domain/value_objects/username.dart';
 void main() {
   group('Account', () {
     test('creates with validated username and email', () {
-      final username = Username.validate('alice').fold((l) => throw 'fail', (r) => r);
-      final email = Email.validate('alice@example.com').fold((l) => throw 'fail', (r) => r);
+      final username = Username.validate(
+        'alice',
+      ).fold((l) => throw 'fail', (r) => r);
+      final email = Email.validate(
+        'alice@example.com',
+      ).fold((l) => throw 'fail', (r) => r);
       final account = Account(
         id: 'u1',
         username: username,
@@ -24,9 +28,21 @@ void main() {
 
     test('equality by id+username+email+roles', () {
       final u = Username.validate('alice').fold((l) => throw 'fail', (r) => r);
-      final e = Email.validate('alice@example.com').fold((l) => throw 'fail', (r) => r);
-      final a1 = Account(id: '1', username: u, email: e, roles: {Role.customer});
-      final a2 = Account(id: '1', username: u, email: e, roles: {Role.customer});
+      final e = Email.validate(
+        'alice@example.com',
+      ).fold((l) => throw 'fail', (r) => r);
+      final a1 = Account(
+        id: '1',
+        username: u,
+        email: e,
+        roles: {Role.customer},
+      );
+      final a2 = Account(
+        id: '1',
+        username: u,
+        email: e,
+        roles: {Role.customer},
+      );
       expect(a1, equals(a2));
     });
   });

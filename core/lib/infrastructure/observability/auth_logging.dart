@@ -6,7 +6,8 @@ abstract final class AuthLogEvent {
   static const String loginSuccess = 'auth.login_success';
   static const String loginFailure = 'auth.login_failure';
   static const String registerAttempt = 'auth.register_attempt';
-  static const String registerValidationFailed = 'auth.register_validation_failed';
+  static const String registerValidationFailed =
+      'auth.register_validation_failed';
   static const String registerSuccess = 'auth.register_success';
   static const String refreshAttempt = 'auth.refresh_attempt';
   static const String refreshSucceeded = 'auth.refresh_succeeded';
