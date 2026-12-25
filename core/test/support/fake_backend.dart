@@ -6,12 +6,19 @@ import 'package:dio/dio.dart';
 
 /// One request as the fake backend saw it.
 final class SeenRequest {
-  const SeenRequest(this.method, this.path, this.authorization, this.body);
+  const SeenRequest(
+    this.method,
+    this.path,
+    this.authorization,
+    this.body, [
+    this.query = const {},
+  ]);
 
   final String method;
   final String path;
   final String? authorization;
   final Map<String, dynamic> body;
+  final Map<String, String> query;
 
   @override
   String toString() => '$method $path';
@@ -56,6 +63,7 @@ final class FakeBackend implements HttpClientAdapter {
       bytes.isEmpty
           ? const {}
           : jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>,
+      options.uri.queryParameters,
     );
     requests.add(request);
     final Handler? handler = _handlers['$request'];

@@ -45,6 +45,11 @@ final class ConflictFailure extends Failure {
     : super(message ?? StringsError.conflict);
 }
 
+/// The requested thing does not exist, or not any more (404).
+final class NotFoundFailure extends Failure {
+  const NotFoundFailure() : super(StringsError.notFound);
+}
+
 final class ValidationFailure extends Failure {
   const ValidationFailure({this.fields = const {}, this.serverMessage})
     : super(StringsError.validation);
@@ -83,6 +88,7 @@ abstract final class StringsError {
       'Something went wrong on our side. Please try again.';
   static const String conflict =
       'This has changed in the meantime. Please refresh and try again.';
+  static const String notFound = 'This is no longer available.';
   static const String validation = 'Please review the highlighted fields.';
   static const String rateLimited = 'Too many attempts. Please try again.';
   static const String unknown =

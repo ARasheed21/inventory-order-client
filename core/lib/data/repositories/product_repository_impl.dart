@@ -1,0 +1,103 @@
+import 'package:built_collection/built_collection.dart';
+import 'package:dio/dio.dart';
+import 'package:fpdart/fpdart.dart';
+
+import '../../domain/entities/product.dart';
+import '../../domain/failures.dart';
+import '../../domain/repositories/product_repository.dart';
+import '../../domain/resource_key.dart';
+import '../cache/read_cache.dart';
+import '../network/failure_mapper.dart';
+import '../network/generated/src/api/inventory_api.dart';
+import '../network/generated/src/model/product_list_response.dart';
+import '../network/generated/src/model/product_response.dart';
+import '../network/generated/src/serializers.dart';
+
+/// Data-layer implementation backed by the generated contract client. Every
+/// product it loads is kept in the [ReadCache] until the login ends.
+final class ProductRepositoryImpl implements ProductRepository {
+  ProductRepositoryImpl({required Dio dio, required ReadCache cache})
+    : _api = InventoryApi(dio, standardSerializers),
+      _cache = cache;
+
+  final InventoryApi _api;
+  final ReadCache _cache;
+
+  @override
+  Future<Either<Failure, ProductPage>> list(
+    ProductFilter filter, {
+    int page = 0,
+  }) async {
+    try {
+      final ProductListResponse? body = (await _api.listProducts(
+        search: filter.search.isEmpty ? null : filter.search,
+        category: filter.category,
+        page: page,
+        size: ProductRepository.pageSize,
+      )).data;
+      final List<Product> products = <Product>[
+        for (final ProductResponse p in body?.content ?? <ProductResponse>[])
+          if (_toDomain(p) case final Product product) product,
+      ];
+      products.forEach(_remember);
+      return Right(
+        ProductPage(
+          products: products,
+          hasMore:
+              products.isNotEmpty &&
+              (page + 1) * ProductRepository.pageSize < (body?.total ?? 0),
+        ),
+      );
+    } on DioException catch (e, s) {
+      return Left(mapDioError(e, stackTrace: s));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Product>> fetch(String id) async {
+    try {
+      final ProductResponse? body = (await _api.getProduct(id: id)).data;
+      final Product? product = body == null ? null : _toDomain(body);
+      if (product == null) return const Left(ServerFailure());
+      _remember(product);
+      return Right(product);
+    } on DioException catch (e, s) {
+      final Failure failure = mapDioError(e, stackTrace: s);
+      if (failure is NotFoundFailure) _cache.invalidate(_key(id));
+      return Left(failure);
+    }
+  }
+
+  @override
+  Product? known(String id) => _cache.get<Product>(_key(id));
+
+  @override
+  Future<Either<Failure, List<String>>> categories() async {
+    try {
+      final BuiltList<String>? body = (await _api.listCategories()).data;
+      return Right(body?.toList() ?? const <String>[]);
+    } on DioException catch (e, s) {
+      return Left(mapDioError(e, stackTrace: s));
+    }
+  }
+
+  void _remember(Product product) =>
+      _cache.put<Product>(_key(product.id), product);
+
+  static ResourceKey _key(String id) => ResourceKey('product', id);
+
+  /// `null` for a product without an id, which could not be opened.
+  static Product? _toDomain(ProductResponse p) {
+    final String id = p.id ?? '';
+    if (id.isEmpty) return null;
+    return Product(
+      id: id,
+      name: p.name ?? '',
+      description: p.description ?? '',
+      price: p.price ?? '',
+      currency: p.currency ?? '',
+      category: p.category,
+      available: p.quantityAvailable ?? 0,
+    );
+  }
+}

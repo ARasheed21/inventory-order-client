@@ -99,11 +99,35 @@ final class ShellStrings {
 
   String get comingSoon => 'Coming soon';
 
-  String get shopComing => 'You will find the products here.';
-
   String get cartComing => 'You will find the products you picked here.';
 
   String get ordersComing => 'You will find your orders here.';
+}
+
+final class ShopStrings {
+  const ShopStrings();
+
+  String get searchHint => 'Search products';
+
+  String get clearSearch => 'Clear search';
+
+  String get allCategories => 'All';
+
+  String get categoriesFailed => 'The categories could not be loaded.';
+
+  String get noProducts => 'There are no products yet.';
+
+  String get nothingFound => 'No products match your search.';
+
+  String get productTitle => 'Product';
+
+  String get category => 'Category';
+
+  String get outOfStock => 'Out of stock';
+
+  String available(int units) => '$units available';
+
+  String price(String amount, String currency) => '$currency $amount';
 }
 
 final class AccountStrings {
@@ -128,6 +152,7 @@ final class AccountStrings {
 
 abstract final class AppStrings {
   static const ShellStrings shell = ShellStrings();
+  static const ShopStrings shop = ShopStrings();
   static const AccountStrings account = AccountStrings();
   static const CommonStrings common = CommonStrings();
   static const AuthStrings auth = AuthStrings();

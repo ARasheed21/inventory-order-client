@@ -6,9 +6,11 @@ import '../data/network/api_http_client.dart';
 import '../data/realtime/realtime_channel.dart';
 import '../data/repositories/auth_repository_impl.dart';
 import '../data/repositories/order_repository_impl.dart';
+import '../data/repositories/product_repository_impl.dart';
 import '../domain/entities/session.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/order_repository.dart';
+import '../domain/repositories/product_repository.dart';
 import '../infrastructure/observability/reporter.dart';
 import 'env_config.dart';
 
@@ -52,15 +54,17 @@ Future<void> configureCore({
   getIt.registerSingleton<SessionCredentials>(_LazyCredentials());
   getIt.registerSingleton<AuthRepositoryImpl>(repository);
   getIt.registerSingleton<AuthRepository>(repository);
+  final Dio dio = buildDio(
+    config: config,
+    credentials: _LazyCredentials(),
+    reporter: reporter,
+    onDioBuilt: onDioBuilt,
+  );
   getIt.registerSingleton<OrderRepository>(
-    OrderRepositoryImpl(
-      dio: buildDio(
-        config: config,
-        credentials: _LazyCredentials(),
-        onDioBuilt: onDioBuilt,
-      ),
-      cache: getIt<ReadCache>(),
-    ),
+    OrderRepositoryImpl(dio: dio, cache: getIt<ReadCache>()),
+  );
+  getIt.registerSingleton<ProductRepository>(
+    ProductRepositoryImpl(dio: dio, cache: getIt<ReadCache>()),
   );
   getIt.registerSingleton<RealtimeChannel>(RealtimeChannel(reporter: reporter));
 
