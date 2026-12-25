@@ -35,6 +35,11 @@ Copy-Item .env.example app\config.env
 # In a clone of https://github.com/ARasheed21/Inventory-Management-System (Java 21, Maven):
 mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
 
+# Optional: add sample products (from /core). The in-memory database loses them on a restart.
+cd core
+dart run tool/add_sample_products.dart
+cd ..
+
 # 5a. Run the mobile client on an Android emulator (from /app)
 #     The emulator reaches this computer through 10.0.2.2.
 cd app

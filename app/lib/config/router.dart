@@ -6,6 +6,8 @@ import 'package:core/core.dart';
 import '../features/account/profile_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/registration_screen.dart';
+import '../features/catalog/catalog_screen.dart';
+import '../features/catalog/product_screen.dart';
 import '../features/shell/coming_soon_screen.dart';
 import '../features/shell/customer_shell.dart';
 import '../features/staff/staff_screen.dart';
@@ -19,12 +21,14 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String staff = '/staff';
+
+  static String product(String id) => '/products/${Uri.encodeComponent(id)}';
 }
 
 /// Decides whether a route may be accessed in the current session state.
 abstract interface class AuthGate {
   /// Returns the redirect location for [location], or `null` to allow.
-  String? redirect(String location);
+  String? redirect(Uri location);
 }
 
 /// Declarative navigation with authentication and role guards (FR-005).
@@ -33,7 +37,7 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
       initialLocation: AppRoutes.shop,
       refreshListenable: refreshListenable,
       redirect: (BuildContext context, GoRouterState state) =>
-          gate.redirect(state.matchedLocation),
+          gate.redirect(state.uri),
       routes: <RouteBase>[
         StatefulShellRoute.indexedStack(
           builder: (_, _, StatefulNavigationShell shell) =>
@@ -41,11 +45,14 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
           branches: <StatefulShellBranch>[
             _branch(
               AppRoutes.shop,
-              ComingSoonScreen(
-                title: AppStrings.shell.shop,
-                body: AppStrings.shell.shopComing,
-                icon: Icons.storefront_outlined,
-              ),
+              const CatalogScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'products/:id',
+                  builder: (_, GoRouterState state) =>
+                      ProductScreen(id: state.pathParameters['id']!),
+                ),
+              ],
             ),
             _branch(
               AppRoutes.cart,
@@ -75,6 +82,12 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
       ],
     );
 
-StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
-  routes: <RouteBase>[GoRoute(path: path, builder: (_, _) => screen)],
+StatefulShellBranch _branch(
+  String path,
+  Widget screen, {
+  List<RouteBase> routes = const <RouteBase>[],
+}) => StatefulShellBranch(
+  routes: <RouteBase>[
+    GoRoute(path: path, builder: (_, _) => screen, routes: routes),
+  ],
 );

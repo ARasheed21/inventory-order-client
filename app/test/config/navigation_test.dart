@@ -21,7 +21,7 @@ void main() {
   ) async {
     await pumpApp(tester, FakeAuthRepository(stored: sessionOf('alice')));
 
-    expect(find.text(AppStrings.shell.shopComing), findsOneWidget);
+    expect(productSearch, findsOneWidget);
     expect(loginButton, findsNothing);
   });
 
@@ -47,7 +47,7 @@ void main() {
     await open(AppStrings.shell.account);
     expect(signOutButton, findsOneWidget);
     await open(AppStrings.shell.shop);
-    expect(find.text(AppStrings.shell.shopComing), findsOneWidget);
+    expect(productSearch, findsOneWidget);
   });
 
   testWidgets('signing out opens the login page without an expired note', (

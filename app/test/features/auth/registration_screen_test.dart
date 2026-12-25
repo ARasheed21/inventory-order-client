@@ -34,7 +34,7 @@ void main() {
     await submit(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.shell.shopComing), findsOneWidget);
+    expect(productSearch, findsOneWidget);
     expect(find.text(AppStrings.auth.registerSuccess), findsOneWidget);
   });
 
