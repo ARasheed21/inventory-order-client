@@ -37,8 +37,8 @@ This guide provides the specific libraries, folder structures, and code patterns
   ├── constants/ (User-visible strings)
   └── design/ (Design tokens)
   ```
-  A file stays directly in `domain/` or `application/` only when the whole layer uses it
-  (`failures.dart`, `resource_key.dart`, `async_state.dart`). `infrastructure/database/` (Drift)
+  A file stays directly in `domain/` or `application/` only when several folders or
+  layers share it (`failures.dart`, `resource_key.dart`, `async_state.dart`). `infrastructure/database/` (Drift)
   is added with the first feature that needs it.
 - **`app` Package Layout** (by feature):
   ```
@@ -57,7 +57,8 @@ This guide provides the specific libraries, folder structures, and code patterns
     layers of a feature are in `core`.
   - A feature may use another feature's `widgets/`, but not its `screens/`.
 - **Tests** in `core/test/` and `app/test/features/` use the same folders as `lib/`.
-- **`web` Package Layout**: `lib/components/`, `lib/pages/`, `lib/layouts/`, `lib/routes/`, `main.dart`.
+- **`web` Package Layout**: `lib/config/`, `lib/pages/`, `lib/routes/`, `main.client.dart`. Shared parts go
+  into `lib/components/` and `lib/layouts/` once there are any.
 
 ---
 
