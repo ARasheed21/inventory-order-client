@@ -40,12 +40,21 @@ final class FakeAuthRepository implements AuthRepository {
   @override
   Future<Either<Failure, Session>> refresh() => onAuthenticate();
 
+  final StreamController<Session?> _sessions =
+      StreamController<Session?>.broadcast(sync: true);
+
+  /// Changes who is logged in.
+  void become(Session? session) {
+    current = session;
+    _sessions.add(session);
+  }
+
   @override
-  Session? get current => null;
+  Session? current;
 
   @override
   bool get sessionExpired => false;
 
   @override
-  Stream<Session?> watchSession() => const Stream<Session?>.empty();
+  Stream<Session?> watchSession() => _sessions.stream;
 }

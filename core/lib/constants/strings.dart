@@ -99,8 +99,6 @@ final class ShellStrings {
 
   String get comingSoon => 'Coming soon';
 
-  String get cartComing => 'You will find the products you picked here.';
-
   String get ordersComing => 'You will find your orders here.';
 }
 
@@ -130,6 +128,45 @@ final class ShopStrings {
   String price(String amount, String currency) => '$currency $amount';
 }
 
+final class CartStrings {
+  const CartStrings();
+
+  String get empty => 'Your cart is empty.';
+
+  String get goToShop => 'Go to the shop';
+
+  String get add => 'Add to cart';
+
+  String added(String product) => '$product is in your cart.';
+
+  String get view => 'View cart';
+
+  String inCart(int units) => '$units in your cart';
+
+  String get allInCart => 'All available units are in your cart.';
+
+  String limit(int available) => available == 1
+      ? 'Only 1 unit is available.'
+      : 'Only $available units are available.';
+
+  String each(String price) => '$price each';
+
+  String get gone => 'No longer available';
+
+  String fewer(String product) => 'Fewer of $product';
+
+  String more(String product) => 'More of $product';
+
+  String quantity(int units) => 'Quantity: $units';
+
+  String remove(String product) => 'Remove $product';
+
+  String get total => 'Total';
+
+  String get totalIncomplete =>
+      'Products that are no longer available are not in the total.';
+}
+
 final class AccountStrings {
   const AccountStrings();
 
@@ -153,6 +190,7 @@ final class AccountStrings {
 abstract final class AppStrings {
   static const ShellStrings shell = ShellStrings();
   static const ShopStrings shop = ShopStrings();
+  static const CartStrings cart = CartStrings();
   static const AccountStrings account = AccountStrings();
   static const CommonStrings common = CommonStrings();
   static const AuthStrings auth = AuthStrings();

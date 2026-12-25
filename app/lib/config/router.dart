@@ -6,6 +6,7 @@ import 'package:core/core.dart';
 import '../features/account/profile_screen.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/registration_screen.dart';
+import '../features/cart/cart_screen.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/catalog/product_screen.dart';
 import '../features/shell/coming_soon_screen.dart';
@@ -54,14 +55,7 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
                 ),
               ],
             ),
-            _branch(
-              AppRoutes.cart,
-              ComingSoonScreen(
-                title: AppStrings.shell.cart,
-                body: AppStrings.shell.cartComing,
-                icon: Icons.shopping_cart_outlined,
-              ),
-            ),
+            _branch(AppRoutes.cart, const CartScreen()),
             _branch(
               AppRoutes.orders,
               ComingSoonScreen(

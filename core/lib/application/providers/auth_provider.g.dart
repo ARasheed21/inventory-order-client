@@ -25,6 +25,24 @@ final authRepositoryProvider = Provider<AuthRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AuthRepositoryRef = ProviderRef<AuthRepository>;
+String _$currentUserHash() => r'2a966819441ddfd04657411dba068d66bbb8649e';
+
+/// The id of whoever is logged in, or `null`. Whatever belongs to one customer
+/// watches this, so that it starts again for the next one.
+///
+/// Copied from [CurrentUser].
+@ProviderFor(CurrentUser)
+final currentUserProvider = NotifierProvider<CurrentUser, String?>.internal(
+  CurrentUser.new,
+  name: r'currentUserProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$currentUserHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$CurrentUser = Notifier<String?>;
 String _$loginWaitHash() => r'4ad6a08e3cc15c88b8acba42ab4fda496de7960a';
 
 /// Counts down until the server accepts a login again. Kept outside the login
