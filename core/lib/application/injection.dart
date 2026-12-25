@@ -43,6 +43,7 @@ Future<void> configureCore({
       onDioBuilt: onDioBuilt,
     ),
     credentialStore: credentialStore,
+    readCache: getIt<ReadCache>(),
     reporter: reporter,
   );
 
@@ -79,6 +80,9 @@ final class _LazyCredentials implements SessionCredentials {
 
   @override
   String? get accessToken => _delegate?.accessToken;
+
+  @override
+  int get loginNumber => _delegate?.loginNumber ?? 0;
 
   @override
   Future<String?> renewAccessToken() =>

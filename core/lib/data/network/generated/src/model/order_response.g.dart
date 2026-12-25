@@ -8,34 +8,40 @@ part of 'order_response.dart';
 
 class _$OrderResponse extends OrderResponse {
   @override
-  final String? id;
+  final DateTime? createdAt;
+  @override
+  final String? currency;
   @override
   final String? customerId;
+  @override
+  final String? id;
+  @override
+  final BuiltList<OrderItemResponse>? items;
+  @override
+  final int? reservationSecondsRemaining;
+  @override
+  final DateTime? reservedUntil;
+  @override
+  final ShippingAddress? shippingAddress;
   @override
   final String? status;
   @override
   final num? totalAmount;
-  @override
-  final String? currency;
-  @override
-  final DateTime? createdAt;
-  @override
-  final DateTime? reservedUntil;
-  @override
-  final int? reservationSecondsRemaining;
 
   factory _$OrderResponse([void Function(OrderResponseBuilder)? updates]) =>
       (OrderResponseBuilder()..update(updates))._build();
 
   _$OrderResponse._({
-    this.id,
+    this.createdAt,
+    this.currency,
     this.customerId,
+    this.id,
+    this.items,
+    this.reservationSecondsRemaining,
+    this.reservedUntil,
+    this.shippingAddress,
     this.status,
     this.totalAmount,
-    this.currency,
-    this.createdAt,
-    this.reservedUntil,
-    this.reservationSecondsRemaining,
   }) : super._();
   @override
   OrderResponse rebuild(void Function(OrderResponseBuilder) updates) =>
@@ -48,27 +54,31 @@ class _$OrderResponse extends OrderResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is OrderResponse &&
-        id == other.id &&
-        customerId == other.customerId &&
-        status == other.status &&
-        totalAmount == other.totalAmount &&
-        currency == other.currency &&
         createdAt == other.createdAt &&
+        currency == other.currency &&
+        customerId == other.customerId &&
+        id == other.id &&
+        items == other.items &&
+        reservationSecondsRemaining == other.reservationSecondsRemaining &&
         reservedUntil == other.reservedUntil &&
-        reservationSecondsRemaining == other.reservationSecondsRemaining;
+        shippingAddress == other.shippingAddress &&
+        status == other.status &&
+        totalAmount == other.totalAmount;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, createdAt.hashCode);
+    _$hash = $jc(_$hash, currency.hashCode);
     _$hash = $jc(_$hash, customerId.hashCode);
+    _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, items.hashCode);
+    _$hash = $jc(_$hash, reservationSecondsRemaining.hashCode);
+    _$hash = $jc(_$hash, reservedUntil.hashCode);
+    _$hash = $jc(_$hash, shippingAddress.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, totalAmount.hashCode);
-    _$hash = $jc(_$hash, currency.hashCode);
-    _$hash = $jc(_$hash, createdAt.hashCode);
-    _$hash = $jc(_$hash, reservedUntil.hashCode);
-    _$hash = $jc(_$hash, reservationSecondsRemaining.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -76,14 +86,16 @@ class _$OrderResponse extends OrderResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'OrderResponse')
-          ..add('id', id)
-          ..add('customerId', customerId)
-          ..add('status', status)
-          ..add('totalAmount', totalAmount)
-          ..add('currency', currency)
           ..add('createdAt', createdAt)
+          ..add('currency', currency)
+          ..add('customerId', customerId)
+          ..add('id', id)
+          ..add('items', items)
+          ..add('reservationSecondsRemaining', reservationSecondsRemaining)
           ..add('reservedUntil', reservedUntil)
-          ..add('reservationSecondsRemaining', reservationSecondsRemaining))
+          ..add('shippingAddress', shippingAddress)
+          ..add('status', status)
+          ..add('totalAmount', totalAmount))
         .toString();
   }
 }
@@ -92,13 +104,42 @@ class OrderResponseBuilder
     implements Builder<OrderResponse, OrderResponseBuilder> {
   _$OrderResponse? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  DateTime? _createdAt;
+  DateTime? get createdAt => _$this._createdAt;
+  set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
+
+  String? _currency;
+  String? get currency => _$this._currency;
+  set currency(String? currency) => _$this._currency = currency;
 
   String? _customerId;
   String? get customerId => _$this._customerId;
   set customerId(String? customerId) => _$this._customerId = customerId;
+
+  String? _id;
+  String? get id => _$this._id;
+  set id(String? id) => _$this._id = id;
+
+  ListBuilder<OrderItemResponse>? _items;
+  ListBuilder<OrderItemResponse> get items =>
+      _$this._items ??= ListBuilder<OrderItemResponse>();
+  set items(ListBuilder<OrderItemResponse>? items) => _$this._items = items;
+
+  int? _reservationSecondsRemaining;
+  int? get reservationSecondsRemaining => _$this._reservationSecondsRemaining;
+  set reservationSecondsRemaining(int? reservationSecondsRemaining) =>
+      _$this._reservationSecondsRemaining = reservationSecondsRemaining;
+
+  DateTime? _reservedUntil;
+  DateTime? get reservedUntil => _$this._reservedUntil;
+  set reservedUntil(DateTime? reservedUntil) =>
+      _$this._reservedUntil = reservedUntil;
+
+  ShippingAddressBuilder? _shippingAddress;
+  ShippingAddressBuilder get shippingAddress =>
+      _$this._shippingAddress ??= ShippingAddressBuilder();
+  set shippingAddress(ShippingAddressBuilder? shippingAddress) =>
+      _$this._shippingAddress = shippingAddress;
 
   String? _status;
   String? get status => _$this._status;
@@ -108,24 +149,6 @@ class OrderResponseBuilder
   num? get totalAmount => _$this._totalAmount;
   set totalAmount(num? totalAmount) => _$this._totalAmount = totalAmount;
 
-  String? _currency;
-  String? get currency => _$this._currency;
-  set currency(String? currency) => _$this._currency = currency;
-
-  DateTime? _createdAt;
-  DateTime? get createdAt => _$this._createdAt;
-  set createdAt(DateTime? createdAt) => _$this._createdAt = createdAt;
-
-  DateTime? _reservedUntil;
-  DateTime? get reservedUntil => _$this._reservedUntil;
-  set reservedUntil(DateTime? reservedUntil) =>
-      _$this._reservedUntil = reservedUntil;
-
-  int? _reservationSecondsRemaining;
-  int? get reservationSecondsRemaining => _$this._reservationSecondsRemaining;
-  set reservationSecondsRemaining(int? reservationSecondsRemaining) =>
-      _$this._reservationSecondsRemaining = reservationSecondsRemaining;
-
   OrderResponseBuilder() {
     OrderResponse._defaults(this);
   }
@@ -133,14 +156,16 @@ class OrderResponseBuilder
   OrderResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _id = $v.id;
+      _createdAt = $v.createdAt;
+      _currency = $v.currency;
       _customerId = $v.customerId;
+      _id = $v.id;
+      _items = $v.items?.toBuilder();
+      _reservationSecondsRemaining = $v.reservationSecondsRemaining;
+      _reservedUntil = $v.reservedUntil;
+      _shippingAddress = $v.shippingAddress?.toBuilder();
       _status = $v.status;
       _totalAmount = $v.totalAmount;
-      _currency = $v.currency;
-      _createdAt = $v.createdAt;
-      _reservedUntil = $v.reservedUntil;
-      _reservationSecondsRemaining = $v.reservationSecondsRemaining;
       _$v = null;
     }
     return this;
@@ -160,18 +185,39 @@ class OrderResponseBuilder
   OrderResponse build() => _build();
 
   _$OrderResponse _build() {
-    final _$result =
-        _$v ??
-        _$OrderResponse._(
-          id: id,
-          customerId: customerId,
-          status: status,
-          totalAmount: totalAmount,
-          currency: currency,
-          createdAt: createdAt,
-          reservedUntil: reservedUntil,
-          reservationSecondsRemaining: reservationSecondsRemaining,
+    _$OrderResponse _$result;
+    try {
+      _$result =
+          _$v ??
+          _$OrderResponse._(
+            createdAt: createdAt,
+            currency: currency,
+            customerId: customerId,
+            id: id,
+            items: _items?.build(),
+            reservationSecondsRemaining: reservationSecondsRemaining,
+            reservedUntil: reservedUntil,
+            shippingAddress: _shippingAddress?.build(),
+            status: status,
+            totalAmount: totalAmount,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'items';
+        _items?.build();
+
+        _$failedField = 'shippingAddress';
+        _shippingAddress?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+          r'OrderResponse',
+          _$failedField,
+          e.toString(),
         );
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

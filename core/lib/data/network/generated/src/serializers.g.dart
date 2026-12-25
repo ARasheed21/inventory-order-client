@@ -10,6 +10,7 @@ Serializers _$serializers =
     (Serializers().toBuilder()
           ..add(ApiError.serializer)
           ..add(AuditEntryResponse.serializer)
+          ..add(AuthResponse.serializer)
           ..add(CartItemRequest.serializer)
           ..add(CartResponse.serializer)
           ..add(CreateOrderItemRequest.serializer)
@@ -17,6 +18,8 @@ Serializers _$serializers =
           ..add(CreateProductRequest.serializer)
           ..add(InventoryResponse.serializer)
           ..add(LoginRequest.serializer)
+          ..add(OrderItemResponse.serializer)
+          ..add(OrderListResponse.serializer)
           ..add(OrderResponse.serializer)
           ..add(ProductListResponse.serializer)
           ..add(ProductResponse.serializer)
@@ -24,6 +27,7 @@ Serializers _$serializers =
           ..add(RegisterRequest.serializer)
           ..add(RegisterResponse.serializer)
           ..add(ReservedInventoryItem.serializer)
+          ..add(ShippingAddress.serializer)
           ..add(UpdateCartItemRequest.serializer)
           ..add(UpdateProductRequest.serializer)
           ..addBuilderFactory(
@@ -31,6 +35,16 @@ Serializers _$serializers =
               const FullType(CreateOrderItemRequest),
             ]),
             () => ListBuilder<CreateOrderItemRequest>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [
+              const FullType(OrderItemResponse),
+            ]),
+            () => ListBuilder<OrderItemResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(OrderResponse)]),
+            () => ListBuilder<OrderResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(ProductResponse)]),

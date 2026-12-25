@@ -8,25 +8,25 @@ part of 'api_error.dart';
 
 class _$ApiError extends ApiError {
   @override
-  final String? timestamp;
-  @override
-  final int? status;
-  @override
   final String? error;
   @override
   final String? message;
   @override
   final String? path;
+  @override
+  final int? status;
+  @override
+  final String? timestamp;
 
   factory _$ApiError([void Function(ApiErrorBuilder)? updates]) =>
       (ApiErrorBuilder()..update(updates))._build();
 
   _$ApiError._({
-    this.timestamp,
-    this.status,
     this.error,
     this.message,
     this.path,
+    this.status,
+    this.timestamp,
   }) : super._();
   @override
   ApiError rebuild(void Function(ApiErrorBuilder) updates) =>
@@ -39,21 +39,21 @@ class _$ApiError extends ApiError {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is ApiError &&
-        timestamp == other.timestamp &&
-        status == other.status &&
         error == other.error &&
         message == other.message &&
-        path == other.path;
+        path == other.path &&
+        status == other.status &&
+        timestamp == other.timestamp;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, timestamp.hashCode);
-    _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, error.hashCode);
     _$hash = $jc(_$hash, message.hashCode);
     _$hash = $jc(_$hash, path.hashCode);
+    _$hash = $jc(_$hash, status.hashCode);
+    _$hash = $jc(_$hash, timestamp.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -61,25 +61,17 @@ class _$ApiError extends ApiError {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'ApiError')
-          ..add('timestamp', timestamp)
-          ..add('status', status)
           ..add('error', error)
           ..add('message', message)
-          ..add('path', path))
+          ..add('path', path)
+          ..add('status', status)
+          ..add('timestamp', timestamp))
         .toString();
   }
 }
 
 class ApiErrorBuilder implements Builder<ApiError, ApiErrorBuilder> {
   _$ApiError? _$v;
-
-  String? _timestamp;
-  String? get timestamp => _$this._timestamp;
-  set timestamp(String? timestamp) => _$this._timestamp = timestamp;
-
-  int? _status;
-  int? get status => _$this._status;
-  set status(int? status) => _$this._status = status;
 
   String? _error;
   String? get error => _$this._error;
@@ -93,6 +85,14 @@ class ApiErrorBuilder implements Builder<ApiError, ApiErrorBuilder> {
   String? get path => _$this._path;
   set path(String? path) => _$this._path = path;
 
+  int? _status;
+  int? get status => _$this._status;
+  set status(int? status) => _$this._status = status;
+
+  String? _timestamp;
+  String? get timestamp => _$this._timestamp;
+  set timestamp(String? timestamp) => _$this._timestamp = timestamp;
+
   ApiErrorBuilder() {
     ApiError._defaults(this);
   }
@@ -100,11 +100,11 @@ class ApiErrorBuilder implements Builder<ApiError, ApiErrorBuilder> {
   ApiErrorBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _timestamp = $v.timestamp;
-      _status = $v.status;
       _error = $v.error;
       _message = $v.message;
       _path = $v.path;
+      _status = $v.status;
+      _timestamp = $v.timestamp;
       _$v = null;
     }
     return this;
@@ -127,11 +127,11 @@ class ApiErrorBuilder implements Builder<ApiError, ApiErrorBuilder> {
     final _$result =
         _$v ??
         _$ApiError._(
-          timestamp: timestamp,
-          status: status,
           error: error,
           message: message,
           path: path,
+          status: status,
+          timestamp: timestamp,
         );
     replace(_$result);
     return _$result;

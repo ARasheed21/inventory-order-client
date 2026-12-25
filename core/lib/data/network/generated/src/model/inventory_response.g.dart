@@ -8,9 +8,9 @@ part of 'inventory_response.dart';
 
 class _$InventoryResponse extends InventoryResponse {
   @override
-  final String? productId;
-  @override
   final String? name;
+  @override
+  final String? productId;
   @override
   final int? quantityInStock;
 
@@ -18,7 +18,7 @@ class _$InventoryResponse extends InventoryResponse {
     void Function(InventoryResponseBuilder)? updates,
   ]) => (InventoryResponseBuilder()..update(updates))._build();
 
-  _$InventoryResponse._({this.productId, this.name, this.quantityInStock})
+  _$InventoryResponse._({this.name, this.productId, this.quantityInStock})
     : super._();
   @override
   InventoryResponse rebuild(void Function(InventoryResponseBuilder) updates) =>
@@ -32,16 +32,16 @@ class _$InventoryResponse extends InventoryResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is InventoryResponse &&
-        productId == other.productId &&
         name == other.name &&
+        productId == other.productId &&
         quantityInStock == other.quantityInStock;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, productId.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, productId.hashCode);
     _$hash = $jc(_$hash, quantityInStock.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -50,8 +50,8 @@ class _$InventoryResponse extends InventoryResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'InventoryResponse')
-          ..add('productId', productId)
           ..add('name', name)
+          ..add('productId', productId)
           ..add('quantityInStock', quantityInStock))
         .toString();
   }
@@ -61,13 +61,13 @@ class InventoryResponseBuilder
     implements Builder<InventoryResponse, InventoryResponseBuilder> {
   _$InventoryResponse? _$v;
 
-  String? _productId;
-  String? get productId => _$this._productId;
-  set productId(String? productId) => _$this._productId = productId;
-
   String? _name;
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
+
+  String? _productId;
+  String? get productId => _$this._productId;
+  set productId(String? productId) => _$this._productId = productId;
 
   int? _quantityInStock;
   int? get quantityInStock => _$this._quantityInStock;
@@ -81,8 +81,8 @@ class InventoryResponseBuilder
   InventoryResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _productId = $v.productId;
       _name = $v.name;
+      _productId = $v.productId;
       _quantityInStock = $v.quantityInStock;
       _$v = null;
     }
@@ -106,8 +106,8 @@ class InventoryResponseBuilder
     final _$result =
         _$v ??
         _$InventoryResponse._(
-          productId: productId,
           name: name,
+          productId: productId,
           quantityInStock: quantityInStock,
         );
     replace(_$result);

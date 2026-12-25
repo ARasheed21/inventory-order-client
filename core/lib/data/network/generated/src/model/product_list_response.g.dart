@@ -10,17 +10,17 @@ class _$ProductListResponse extends ProductListResponse {
   @override
   final BuiltList<ProductResponse>? content;
   @override
-  final int? total;
-  @override
   final int? page;
   @override
   final int? size;
+  @override
+  final int? total;
 
   factory _$ProductListResponse([
     void Function(ProductListResponseBuilder)? updates,
   ]) => (ProductListResponseBuilder()..update(updates))._build();
 
-  _$ProductListResponse._({this.content, this.total, this.page, this.size})
+  _$ProductListResponse._({this.content, this.page, this.size, this.total})
     : super._();
   @override
   ProductListResponse rebuild(
@@ -36,18 +36,18 @@ class _$ProductListResponse extends ProductListResponse {
     if (identical(other, this)) return true;
     return other is ProductListResponse &&
         content == other.content &&
-        total == other.total &&
         page == other.page &&
-        size == other.size;
+        size == other.size &&
+        total == other.total;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, content.hashCode);
-    _$hash = $jc(_$hash, total.hashCode);
     _$hash = $jc(_$hash, page.hashCode);
     _$hash = $jc(_$hash, size.hashCode);
+    _$hash = $jc(_$hash, total.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -56,9 +56,9 @@ class _$ProductListResponse extends ProductListResponse {
   String toString() {
     return (newBuiltValueToStringHelper(r'ProductListResponse')
           ..add('content', content)
-          ..add('total', total)
           ..add('page', page)
-          ..add('size', size))
+          ..add('size', size)
+          ..add('total', total))
         .toString();
   }
 }
@@ -73,10 +73,6 @@ class ProductListResponseBuilder
   set content(ListBuilder<ProductResponse>? content) =>
       _$this._content = content;
 
-  int? _total;
-  int? get total => _$this._total;
-  set total(int? total) => _$this._total = total;
-
   int? _page;
   int? get page => _$this._page;
   set page(int? page) => _$this._page = page;
@@ -84,6 +80,10 @@ class ProductListResponseBuilder
   int? _size;
   int? get size => _$this._size;
   set size(int? size) => _$this._size = size;
+
+  int? _total;
+  int? get total => _$this._total;
+  set total(int? total) => _$this._total = total;
 
   ProductListResponseBuilder() {
     ProductListResponse._defaults(this);
@@ -93,9 +93,9 @@ class ProductListResponseBuilder
     final $v = _$v;
     if ($v != null) {
       _content = $v.content?.toBuilder();
-      _total = $v.total;
       _page = $v.page;
       _size = $v.size;
+      _total = $v.total;
       _$v = null;
     }
     return this;
@@ -121,9 +121,9 @@ class ProductListResponseBuilder
           _$v ??
           _$ProductListResponse._(
             content: _content?.build(),
-            total: total,
             page: page,
             size: size,
+            total: total,
           );
     } catch (_) {
       late String _$failedField;

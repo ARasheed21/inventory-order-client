@@ -11,13 +11,18 @@ class _$CreateOrderRequest extends CreateOrderRequest {
   final String customerId;
   @override
   final BuiltList<CreateOrderItemRequest> items;
+  @override
+  final ShippingAddress shippingAddress;
 
   factory _$CreateOrderRequest([
     void Function(CreateOrderRequestBuilder)? updates,
   ]) => (CreateOrderRequestBuilder()..update(updates))._build();
 
-  _$CreateOrderRequest._({required this.customerId, required this.items})
-    : super._();
+  _$CreateOrderRequest._({
+    required this.customerId,
+    required this.items,
+    required this.shippingAddress,
+  }) : super._();
   @override
   CreateOrderRequest rebuild(
     void Function(CreateOrderRequestBuilder) updates,
@@ -32,7 +37,8 @@ class _$CreateOrderRequest extends CreateOrderRequest {
     if (identical(other, this)) return true;
     return other is CreateOrderRequest &&
         customerId == other.customerId &&
-        items == other.items;
+        items == other.items &&
+        shippingAddress == other.shippingAddress;
   }
 
   @override
@@ -40,6 +46,7 @@ class _$CreateOrderRequest extends CreateOrderRequest {
     var _$hash = 0;
     _$hash = $jc(_$hash, customerId.hashCode);
     _$hash = $jc(_$hash, items.hashCode);
+    _$hash = $jc(_$hash, shippingAddress.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -48,7 +55,8 @@ class _$CreateOrderRequest extends CreateOrderRequest {
   String toString() {
     return (newBuiltValueToStringHelper(r'CreateOrderRequest')
           ..add('customerId', customerId)
-          ..add('items', items))
+          ..add('items', items)
+          ..add('shippingAddress', shippingAddress))
         .toString();
   }
 }
@@ -67,6 +75,12 @@ class CreateOrderRequestBuilder
   set items(ListBuilder<CreateOrderItemRequest>? items) =>
       _$this._items = items;
 
+  ShippingAddressBuilder? _shippingAddress;
+  ShippingAddressBuilder get shippingAddress =>
+      _$this._shippingAddress ??= ShippingAddressBuilder();
+  set shippingAddress(ShippingAddressBuilder? shippingAddress) =>
+      _$this._shippingAddress = shippingAddress;
+
   CreateOrderRequestBuilder() {
     CreateOrderRequest._defaults(this);
   }
@@ -76,6 +90,7 @@ class CreateOrderRequestBuilder
     if ($v != null) {
       _customerId = $v.customerId;
       _items = $v.items.toBuilder();
+      _shippingAddress = $v.shippingAddress.toBuilder();
       _$v = null;
     }
     return this;
@@ -106,12 +121,15 @@ class CreateOrderRequestBuilder
               'customerId',
             ),
             items: items.build(),
+            shippingAddress: shippingAddress.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'items';
         items.build();
+        _$failedField = 'shippingAddress';
+        shippingAddress.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'CreateOrderRequest',

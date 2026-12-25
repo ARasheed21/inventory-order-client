@@ -11,16 +11,12 @@ part 'register_request.g.dart';
 /// Payload for POST /auth/register. Creates an account with ROLE_CUSTOMER.
 ///
 /// Properties:
-/// * [username] - Unique username; becomes the order customerId for this user
 /// * [email] - Unique email address
 /// * [password] - Password: minimum 8 characters, must contain at least one letter and one digit
+/// * [username] - Unique username; becomes the order customerId for this user
 @BuiltValue()
 abstract class RegisterRequest
     implements Built<RegisterRequest, RegisterRequestBuilder> {
-  /// Unique username; becomes the order customerId for this user
-  @BuiltValueField(wireName: r'username')
-  String get username;
-
   /// Unique email address
   @BuiltValueField(wireName: r'email')
   String get email;
@@ -28,6 +24,10 @@ abstract class RegisterRequest
   /// Password: minimum 8 characters, must contain at least one letter and one digit
   @BuiltValueField(wireName: r'password')
   String get password;
+
+  /// Unique username; becomes the order customerId for this user
+  @BuiltValueField(wireName: r'username')
+  String get username;
 
   RegisterRequest._();
 
@@ -55,11 +55,6 @@ class _$RegisterRequestSerializer
     RegisterRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'username';
-    yield serializers.serialize(
-      object.username,
-      specifiedType: const FullType(String),
-    );
     yield r'email';
     yield serializers.serialize(
       object.email,
@@ -68,6 +63,11 @@ class _$RegisterRequestSerializer
     yield r'password';
     yield serializers.serialize(
       object.password,
+      specifiedType: const FullType(String),
+    );
+    yield r'username';
+    yield serializers.serialize(
+      object.username,
       specifiedType: const FullType(String),
     );
   }
@@ -97,15 +97,6 @@ class _$RegisterRequestSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'username':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.username = valueDes;
-          break;
         case r'email':
           final valueDes =
               serializers.deserialize(
@@ -123,6 +114,15 @@ class _$RegisterRequestSerializer
                   )
                   as String;
           result.password = valueDes;
+          break;
+        case r'username':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.username = valueDes;
           break;
         default:
           unhandled.add(key);

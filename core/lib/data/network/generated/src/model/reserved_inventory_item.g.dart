@@ -8,26 +8,26 @@ part of 'reserved_inventory_item.dart';
 
 class _$ReservedInventoryItem extends ReservedInventoryItem {
   @override
+  final String? name;
+  @override
   final String? productId;
   @override
-  final String? name;
+  final int? quantityAvailable;
   @override
   final int? quantityInStock;
   @override
   final int? quantityReserved;
-  @override
-  final int? quantityAvailable;
 
   factory _$ReservedInventoryItem([
     void Function(ReservedInventoryItemBuilder)? updates,
   ]) => (ReservedInventoryItemBuilder()..update(updates))._build();
 
   _$ReservedInventoryItem._({
-    this.productId,
     this.name,
+    this.productId,
+    this.quantityAvailable,
     this.quantityInStock,
     this.quantityReserved,
-    this.quantityAvailable,
   }) : super._();
   @override
   ReservedInventoryItem rebuild(
@@ -42,21 +42,21 @@ class _$ReservedInventoryItem extends ReservedInventoryItem {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is ReservedInventoryItem &&
-        productId == other.productId &&
         name == other.name &&
+        productId == other.productId &&
+        quantityAvailable == other.quantityAvailable &&
         quantityInStock == other.quantityInStock &&
-        quantityReserved == other.quantityReserved &&
-        quantityAvailable == other.quantityAvailable;
+        quantityReserved == other.quantityReserved;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, productId.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
+    _$hash = $jc(_$hash, productId.hashCode);
+    _$hash = $jc(_$hash, quantityAvailable.hashCode);
     _$hash = $jc(_$hash, quantityInStock.hashCode);
     _$hash = $jc(_$hash, quantityReserved.hashCode);
-    _$hash = $jc(_$hash, quantityAvailable.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -64,11 +64,11 @@ class _$ReservedInventoryItem extends ReservedInventoryItem {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'ReservedInventoryItem')
-          ..add('productId', productId)
           ..add('name', name)
+          ..add('productId', productId)
+          ..add('quantityAvailable', quantityAvailable)
           ..add('quantityInStock', quantityInStock)
-          ..add('quantityReserved', quantityReserved)
-          ..add('quantityAvailable', quantityAvailable))
+          ..add('quantityReserved', quantityReserved))
         .toString();
   }
 }
@@ -77,13 +77,18 @@ class ReservedInventoryItemBuilder
     implements Builder<ReservedInventoryItem, ReservedInventoryItemBuilder> {
   _$ReservedInventoryItem? _$v;
 
+  String? _name;
+  String? get name => _$this._name;
+  set name(String? name) => _$this._name = name;
+
   String? _productId;
   String? get productId => _$this._productId;
   set productId(String? productId) => _$this._productId = productId;
 
-  String? _name;
-  String? get name => _$this._name;
-  set name(String? name) => _$this._name = name;
+  int? _quantityAvailable;
+  int? get quantityAvailable => _$this._quantityAvailable;
+  set quantityAvailable(int? quantityAvailable) =>
+      _$this._quantityAvailable = quantityAvailable;
 
   int? _quantityInStock;
   int? get quantityInStock => _$this._quantityInStock;
@@ -95,11 +100,6 @@ class ReservedInventoryItemBuilder
   set quantityReserved(int? quantityReserved) =>
       _$this._quantityReserved = quantityReserved;
 
-  int? _quantityAvailable;
-  int? get quantityAvailable => _$this._quantityAvailable;
-  set quantityAvailable(int? quantityAvailable) =>
-      _$this._quantityAvailable = quantityAvailable;
-
   ReservedInventoryItemBuilder() {
     ReservedInventoryItem._defaults(this);
   }
@@ -107,11 +107,11 @@ class ReservedInventoryItemBuilder
   ReservedInventoryItemBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _productId = $v.productId;
       _name = $v.name;
+      _productId = $v.productId;
+      _quantityAvailable = $v.quantityAvailable;
       _quantityInStock = $v.quantityInStock;
       _quantityReserved = $v.quantityReserved;
-      _quantityAvailable = $v.quantityAvailable;
       _$v = null;
     }
     return this;
@@ -134,11 +134,11 @@ class ReservedInventoryItemBuilder
     final _$result =
         _$v ??
         _$ReservedInventoryItem._(
-          productId: productId,
           name: name,
+          productId: productId,
+          quantityAvailable: quantityAvailable,
           quantityInStock: quantityInStock,
           quantityReserved: quantityReserved,
-          quantityAvailable: quantityAvailable,
         );
     replace(_$result);
     return _$result;

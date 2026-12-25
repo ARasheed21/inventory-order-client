@@ -8,9 +8,9 @@ part of 'cart_response.dart';
 
 class _$CartResponse extends CartResponse {
   @override
-  final String? id;
-  @override
   final String? customerId;
+  @override
+  final String? id;
   @override
   final String? productId;
   @override
@@ -19,7 +19,7 @@ class _$CartResponse extends CartResponse {
   factory _$CartResponse([void Function(CartResponseBuilder)? updates]) =>
       (CartResponseBuilder()..update(updates))._build();
 
-  _$CartResponse._({this.id, this.customerId, this.productId, this.quantity})
+  _$CartResponse._({this.customerId, this.id, this.productId, this.quantity})
     : super._();
   @override
   CartResponse rebuild(void Function(CartResponseBuilder) updates) =>
@@ -32,8 +32,8 @@ class _$CartResponse extends CartResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is CartResponse &&
-        id == other.id &&
         customerId == other.customerId &&
+        id == other.id &&
         productId == other.productId &&
         quantity == other.quantity;
   }
@@ -41,8 +41,8 @@ class _$CartResponse extends CartResponse {
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, customerId.hashCode);
+    _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, productId.hashCode);
     _$hash = $jc(_$hash, quantity.hashCode);
     _$hash = $jf(_$hash);
@@ -52,8 +52,8 @@ class _$CartResponse extends CartResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'CartResponse')
-          ..add('id', id)
           ..add('customerId', customerId)
+          ..add('id', id)
           ..add('productId', productId)
           ..add('quantity', quantity))
         .toString();
@@ -64,13 +64,13 @@ class CartResponseBuilder
     implements Builder<CartResponse, CartResponseBuilder> {
   _$CartResponse? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
-
   String? _customerId;
   String? get customerId => _$this._customerId;
   set customerId(String? customerId) => _$this._customerId = customerId;
+
+  String? _id;
+  String? get id => _$this._id;
+  set id(String? id) => _$this._id = id;
 
   String? _productId;
   String? get productId => _$this._productId;
@@ -87,8 +87,8 @@ class CartResponseBuilder
   CartResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _id = $v.id;
       _customerId = $v.customerId;
+      _id = $v.id;
       _productId = $v.productId;
       _quantity = $v.quantity;
       _$v = null;
@@ -113,8 +113,8 @@ class CartResponseBuilder
     final _$result =
         _$v ??
         _$CartResponse._(
-          id: id,
           customerId: customerId,
+          id: id,
           productId: productId,
           quantity: quantity,
         );

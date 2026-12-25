@@ -8,31 +8,37 @@ part of 'product_response.dart';
 
 class _$ProductResponse extends ProductResponse {
   @override
+  final String? category;
+  @override
+  final String? currency;
+  @override
+  final String? description;
+  @override
   final String? id;
   @override
   final String? name;
   @override
-  final String? description;
-  @override
   final String? price;
   @override
-  final String? currency;
+  final int? quantityAvailable;
   @override
   final int? quantityInStock;
   @override
-  final String? category;
+  final int? version;
 
   factory _$ProductResponse([void Function(ProductResponseBuilder)? updates]) =>
       (ProductResponseBuilder()..update(updates))._build();
 
   _$ProductResponse._({
+    this.category,
+    this.currency,
+    this.description,
     this.id,
     this.name,
-    this.description,
     this.price,
-    this.currency,
+    this.quantityAvailable,
     this.quantityInStock,
-    this.category,
+    this.version,
   }) : super._();
   @override
   ProductResponse rebuild(void Function(ProductResponseBuilder) updates) =>
@@ -45,25 +51,29 @@ class _$ProductResponse extends ProductResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is ProductResponse &&
+        category == other.category &&
+        currency == other.currency &&
+        description == other.description &&
         id == other.id &&
         name == other.name &&
-        description == other.description &&
         price == other.price &&
-        currency == other.currency &&
+        quantityAvailable == other.quantityAvailable &&
         quantityInStock == other.quantityInStock &&
-        category == other.category;
+        version == other.version;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, category.hashCode);
+    _$hash = $jc(_$hash, currency.hashCode);
+    _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
-    _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, price.hashCode);
-    _$hash = $jc(_$hash, currency.hashCode);
+    _$hash = $jc(_$hash, quantityAvailable.hashCode);
     _$hash = $jc(_$hash, quantityInStock.hashCode);
-    _$hash = $jc(_$hash, category.hashCode);
+    _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -71,13 +81,15 @@ class _$ProductResponse extends ProductResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'ProductResponse')
+          ..add('category', category)
+          ..add('currency', currency)
+          ..add('description', description)
           ..add('id', id)
           ..add('name', name)
-          ..add('description', description)
           ..add('price', price)
-          ..add('currency', currency)
+          ..add('quantityAvailable', quantityAvailable)
           ..add('quantityInStock', quantityInStock)
-          ..add('category', category))
+          ..add('version', version))
         .toString();
   }
 }
@@ -85,6 +97,18 @@ class _$ProductResponse extends ProductResponse {
 class ProductResponseBuilder
     implements Builder<ProductResponse, ProductResponseBuilder> {
   _$ProductResponse? _$v;
+
+  String? _category;
+  String? get category => _$this._category;
+  set category(String? category) => _$this._category = category;
+
+  String? _currency;
+  String? get currency => _$this._currency;
+  set currency(String? currency) => _$this._currency = currency;
+
+  String? _description;
+  String? get description => _$this._description;
+  set description(String? description) => _$this._description = description;
 
   String? _id;
   String? get id => _$this._id;
@@ -94,26 +118,23 @@ class ProductResponseBuilder
   String? get name => _$this._name;
   set name(String? name) => _$this._name = name;
 
-  String? _description;
-  String? get description => _$this._description;
-  set description(String? description) => _$this._description = description;
-
   String? _price;
   String? get price => _$this._price;
   set price(String? price) => _$this._price = price;
 
-  String? _currency;
-  String? get currency => _$this._currency;
-  set currency(String? currency) => _$this._currency = currency;
+  int? _quantityAvailable;
+  int? get quantityAvailable => _$this._quantityAvailable;
+  set quantityAvailable(int? quantityAvailable) =>
+      _$this._quantityAvailable = quantityAvailable;
 
   int? _quantityInStock;
   int? get quantityInStock => _$this._quantityInStock;
   set quantityInStock(int? quantityInStock) =>
       _$this._quantityInStock = quantityInStock;
 
-  String? _category;
-  String? get category => _$this._category;
-  set category(String? category) => _$this._category = category;
+  int? _version;
+  int? get version => _$this._version;
+  set version(int? version) => _$this._version = version;
 
   ProductResponseBuilder() {
     ProductResponse._defaults(this);
@@ -122,13 +143,15 @@ class ProductResponseBuilder
   ProductResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _category = $v.category;
+      _currency = $v.currency;
+      _description = $v.description;
       _id = $v.id;
       _name = $v.name;
-      _description = $v.description;
       _price = $v.price;
-      _currency = $v.currency;
+      _quantityAvailable = $v.quantityAvailable;
       _quantityInStock = $v.quantityInStock;
-      _category = $v.category;
+      _version = $v.version;
       _$v = null;
     }
     return this;
@@ -151,13 +174,15 @@ class ProductResponseBuilder
     final _$result =
         _$v ??
         _$ProductResponse._(
+          category: category,
+          currency: currency,
+          description: description,
           id: id,
           name: name,
-          description: description,
           price: price,
-          currency: currency,
+          quantityAvailable: quantityAvailable,
           quantityInStock: quantityInStock,
-          category: category,
+          version: version,
         );
     replace(_$result);
     return _$result;

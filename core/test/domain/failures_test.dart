@@ -11,6 +11,7 @@ void main() {
         AuthorizationFailure(),
         ServerFailure(),
         ValidationFailure(),
+        RateLimitedFailure(),
         UnknownFailure(),
       ];
       for (final Failure f in failures) {
@@ -37,7 +38,9 @@ void main() {
         AuthenticationFailure() => 'auth',
         AuthorizationFailure() => 'authorization',
         ServerFailure() => 'server',
+        ConflictFailure() => 'conflict',
         ValidationFailure() => 'validation',
+        RateLimitedFailure() => 'rateLimited',
         UnknownFailure() => 'unknown',
       };
       expect(describe(const NetworkFailure()), 'network');

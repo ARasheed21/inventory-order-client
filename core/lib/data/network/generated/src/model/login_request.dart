@@ -11,18 +11,18 @@ part 'login_request.g.dart';
 /// Credentials for POST /auth/login
 ///
 /// Properties:
-/// * [username] - Username of the account
 /// * [password] - Account password
+/// * [username] - Username of the account
 @BuiltValue()
 abstract class LoginRequest
     implements Built<LoginRequest, LoginRequestBuilder> {
-  /// Username of the account
-  @BuiltValueField(wireName: r'username')
-  String get username;
-
   /// Account password
   @BuiltValueField(wireName: r'password')
   String get password;
+
+  /// Username of the account
+  @BuiltValueField(wireName: r'username')
+  String get username;
 
   LoginRequest._();
 
@@ -47,14 +47,14 @@ class _$LoginRequestSerializer implements PrimitiveSerializer<LoginRequest> {
     LoginRequest object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'username';
-    yield serializers.serialize(
-      object.username,
-      specifiedType: const FullType(String),
-    );
     yield r'password';
     yield serializers.serialize(
       object.password,
+      specifiedType: const FullType(String),
+    );
+    yield r'username';
+    yield serializers.serialize(
+      object.username,
       specifiedType: const FullType(String),
     );
   }
@@ -84,15 +84,6 @@ class _$LoginRequestSerializer implements PrimitiveSerializer<LoginRequest> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'username':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.username = valueDes;
-          break;
         case r'password':
           final valueDes =
               serializers.deserialize(
@@ -101,6 +92,15 @@ class _$LoginRequestSerializer implements PrimitiveSerializer<LoginRequest> {
                   )
                   as String;
           result.password = valueDes;
+          break;
+        case r'username':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.username = valueDes;
           break;
         default:
           unhandled.add(key);

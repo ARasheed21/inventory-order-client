@@ -21,7 +21,10 @@ Failure mapDioError(Object error, {StackTrace? stackTrace}) {
       case DioExceptionType.transformTimeout:
         return const NetworkFailure();
       case DioExceptionType.unknown:
-        return const NetworkFailure();
+        // With a response, the answer arrived but could not be read.
+        return error.response == null
+            ? const NetworkFailure()
+            : const ServerFailure();
     }
   }
   return const UnknownFailure();
@@ -30,7 +33,7 @@ Failure mapDioError(Object error, {StackTrace? stackTrace}) {
 Failure _mapResponse(DioException error) {
   final int? status = error.response?.statusCode;
   if (status == 400) {
-    return ValidationFailure(fields: _extractFields(error.response));
+    return _mapValidation(error.response);
   }
   if (status == 401) {
     return const AuthenticationFailure();
@@ -38,20 +41,71 @@ Failure _mapResponse(DioException error) {
   if (status == 403) {
     return const AuthorizationFailure();
   }
+  if (status == 409) {
+    return ConflictFailure(message: _extractMessage(error.response));
+  }
+  if (status == 429) {
+    return RateLimitedFailure(retryAfter: _parseRetryAfter(error.response));
+  }
+  if (status != null && status >= 500) {
+    return const ServerFailure();
+  }
+  if (status != null && status >= 400) {
+    return _mapValidation(error.response);
+  }
   return const ServerFailure();
 }
 
-Map<String, String> _extractFields(Response<dynamic>? response) {
-  final dynamic data = response?.data;
-  if (data is Map<String, dynamic>) {
-    final dynamic errors = data['errors'] ?? data['fieldErrors'];
-    if (errors is Map<String, dynamic>) {
-      return errors.map((key, value) => MapEntry(key, value.toString()));
-    }
-    final dynamic message = data['message'];
-    if (message is String) {
-      return <String, String>{'_': message};
+Duration? _parseRetryAfter(Response<dynamic>? response) {
+  final Map<String, List<String>> headers = response?.headers.map ?? const {};
+  String? raw;
+  for (final entry in headers.entries) {
+    if (entry.key.toLowerCase() == 'retry-after' && entry.value.isNotEmpty) {
+      raw = entry.value.first;
+      break;
     }
   }
-  return const <String, String>{};
+  if (raw == null) return const Duration(seconds: 60);
+  final String value = raw.trim();
+  final int? seconds = int.tryParse(value);
+  final Duration? wait = seconds != null
+      ? Duration(seconds: seconds)
+      : _parseHttpDate(value)?.difference(DateTime.now().toUtc());
+  if (wait == null) return const Duration(seconds: 60);
+  return wait.inSeconds < 1 ? const Duration(seconds: 1) : wait;
+}
+
+/// Reads the date form of HTTP headers, `Wed, 21 Oct 2026 07:28:00 GMT`.
+/// `HttpDate` does this too, but lives in `dart:io`, which the web lacks.
+DateTime? _parseHttpDate(String value) {
+  const List<String> months = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final RegExpMatch? m = RegExp(
+    r'^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
+  ).firstMatch(value);
+  final int month = months.indexOf(m?.group(2) ?? '') + 1;
+  if (m == null || month == 0) return null;
+  int part(int group) => int.parse(m.group(group)!);
+  return DateTime.utc(part(3), month, part(1), part(4), part(5), part(6));
+}
+
+ValidationFailure _mapValidation(Response<dynamic>? response) {
+  final dynamic data = response?.data;
+  final dynamic errors = data is Map<String, dynamic>
+      ? data['errors'] ?? data['fieldErrors']
+      : null;
+  return ValidationFailure(
+    fields: errors is Map<String, dynamic>
+        ? errors.map((String k, dynamic v) => MapEntry(k, v.toString()))
+        : const <String, String>{},
+    serverMessage: _extractMessage(response),
+  );
+}
+
+String? _extractMessage(Response<dynamic>? response) {
+  final dynamic data = response?.data;
+  final dynamic message = data is Map<String, dynamic> ? data['message'] : null;
+  return message is String && message.trim().isNotEmpty ? message : null;
 }

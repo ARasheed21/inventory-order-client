@@ -11,28 +11,28 @@ part 'reserved_inventory_item.g.dart';
 /// ReservedInventoryItem
 ///
 /// Properties:
-/// * [productId]
 /// * [name]
+/// * [productId]
+/// * [quantityAvailable]
 /// * [quantityInStock]
 /// * [quantityReserved]
-/// * [quantityAvailable]
 @BuiltValue()
 abstract class ReservedInventoryItem
     implements Built<ReservedInventoryItem, ReservedInventoryItemBuilder> {
+  @BuiltValueField(wireName: r'name')
+  String? get name;
+
   @BuiltValueField(wireName: r'productId')
   String? get productId;
 
-  @BuiltValueField(wireName: r'name')
-  String? get name;
+  @BuiltValueField(wireName: r'quantityAvailable')
+  int? get quantityAvailable;
 
   @BuiltValueField(wireName: r'quantityInStock')
   int? get quantityInStock;
 
   @BuiltValueField(wireName: r'quantityReserved')
   int? get quantityReserved;
-
-  @BuiltValueField(wireName: r'quantityAvailable')
-  int? get quantityAvailable;
 
   ReservedInventoryItem._();
 
@@ -64,6 +64,13 @@ class _$ReservedInventoryItemSerializer
     ReservedInventoryItem object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    if (object.name != null) {
+      yield r'name';
+      yield serializers.serialize(
+        object.name,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.productId != null) {
       yield r'productId';
       yield serializers.serialize(
@@ -71,11 +78,11 @@ class _$ReservedInventoryItemSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.name != null) {
-      yield r'name';
+    if (object.quantityAvailable != null) {
+      yield r'quantityAvailable';
       yield serializers.serialize(
-        object.name,
-        specifiedType: const FullType(String),
+        object.quantityAvailable,
+        specifiedType: const FullType(int),
       );
     }
     if (object.quantityInStock != null) {
@@ -89,13 +96,6 @@ class _$ReservedInventoryItemSerializer
       yield r'quantityReserved';
       yield serializers.serialize(
         object.quantityReserved,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.quantityAvailable != null) {
-      yield r'quantityAvailable';
-      yield serializers.serialize(
-        object.quantityAvailable,
         specifiedType: const FullType(int),
       );
     }
@@ -126,6 +126,16 @@ class _$ReservedInventoryItemSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'name':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.name = valueDes;
+          break;
         case r'productId':
           final valueDes =
               serializers.deserialize(
@@ -136,15 +146,15 @@ class _$ReservedInventoryItemSerializer
           if (valueDes == null) continue;
           result.productId = valueDes;
           break;
-        case r'name':
+        case r'quantityAvailable':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType.nullable(int),
                   )
-                  as String?;
+                  as int?;
           if (valueDes == null) continue;
-          result.name = valueDes;
+          result.quantityAvailable = valueDes;
           break;
         case r'quantityInStock':
           final valueDes =
@@ -165,16 +175,6 @@ class _$ReservedInventoryItemSerializer
                   as int?;
           if (valueDes == null) continue;
           result.quantityReserved = valueDes;
-          break;
-        case r'quantityAvailable':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
-          result.quantityAvailable = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -1,48 +1,42 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
 
 import 'router.dart';
 
-/// Reactive session state sourced from the auth repository (FR-005).
-final StreamProvider<AsyncValue<Session?>> sessionStreamProvider =
-    StreamProvider<AsyncValue<Session?>>((Ref ref) async* {
-      await for (final Session? s in getIt<AuthRepository>().watchSession()) {
-        yield AsyncValue<Session?>.data(s);
-      }
-    });
-
-/// Convenience provider exposing the authenticated session or `null`.
-final Provider<Session?> currentSessionProvider = Provider<Session?>((Ref ref) {
-  return ref.watch(sessionStreamProvider).valueOrNull?.valueOrNull;
-});
-
-/// Route guard backed by the live session state (Constitution VI).
+/// Decides from the current session which part of the app is open
+/// (Constitution VI): login pages, the customer app, or the staff notice.
 final class SessionAuthGate implements AuthGate {
-  const SessionAuthGate(this.isAuthenticated);
+  const SessionAuthGate(this._repository);
 
-  final bool Function() isAuthenticated;
+  final AuthRepository _repository;
 
   @override
   String? redirect(String location) {
-    final bool authed = isAuthenticated();
-    final bool onAuthRoute =
-        location.startsWith('/login') || location.startsWith('/register');
-    if (!authed && !onAuthRoute) return '/login';
-    if (authed && onAuthRoute) return '/';
-    return null;
+    final bool onAuthPage =
+        location == AppRoutes.login || location == AppRoutes.register;
+    final Session? session = _repository.current;
+    if (session == null) return onAuthPage ? null : AppRoutes.login;
+    if (session.role != Role.customer) {
+      return location == AppRoutes.staff ? null : AppRoutes.staff;
+    }
+    return onAuthPage || location == AppRoutes.staff ? AppRoutes.shop : null;
   }
 }
 
-/// Bridges a broadcast stream into go_router's [refreshListenable].
+/// Makes go_router ask the [AuthGate] again whenever the session changes.
 final class RouterRefresh extends ChangeNotifier {
-  RouterRefresh(Stream<dynamic> stream) {
-    stream.listen(
-      (dynamic _) => notifyListeners(),
-      onError: (Object _) => notifyListeners(),
-    );
+  RouterRefresh(Stream<Session?> sessions) {
+    _subscription = sessions.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<Session?> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
   }
 }

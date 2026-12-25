@@ -17,10 +17,13 @@ dependencies:
   stomp_dart_client: ^2.1.0
   crypto: ^3.0.5
   meta: ^1.15.0
+  riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
 
 dev_dependencies:
   coverage: ^1.9.0
   build_runner: ^2.4.13
   built_value_generator: '>=8.4.0 <9.0.0'
   lints: ^6.0.0
+  riverpod_generator: ^2.6.3
   test: ^1.25.0

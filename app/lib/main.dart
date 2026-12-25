@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'package:core/core.dart';
@@ -15,6 +14,7 @@ import 'config/session_gate.dart';
 import 'config/theme.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   final EnvironmentConfig config = AppEnv.load();
   final Reporter reporter = createReporter(config);
 
@@ -42,51 +42,46 @@ Future<void> main() async {
     onDioBuilt: (dio) => pinnerFromConfig(config)?.install(dio),
   );
 
-  final ProviderContainer container = ProviderContainer();
-
-  // Route guard + realtime channel follow the live session state.
-  bool authenticated = false;
-  container.listen(sessionStreamProvider, (_, next) {
-    authenticated = next.valueOrNull != null;
-    final RealtimeChannel channel = getIt<RealtimeChannel>();
-    final Session? session = next.valueOrNull is Session
-        ? next.valueOrNull as Session
-        : null;
-    if (session != null) {
-      channel.start(url: config.wsUrl, token: session.accessToken);
-    } else {
-      channel.stop();
-    }
-  }, fireImmediately: false);
-  final RouterRefresh refresh = RouterRefresh(
-    getIt<AuthRepository>().watchSession(),
-  );
-
-  runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: InventoryApp(
-        gate: SessionAuthGate(() => authenticated),
-        refresh: refresh,
-      ),
-    ),
-  );
+  // Live updates start with checkout (phase 4), so no socket is opened here.
+  runApp(const ProviderScope(child: InventoryApp()));
 }
 
-class InventoryApp extends ConsumerWidget {
-  const InventoryApp({required this.gate, required this.refresh, super.key});
-
-  final AuthGate gate;
-  final Listenable refresh;
+/// The app itself; expects `configureCore` to have run.
+class InventoryApp extends ConsumerStatefulWidget {
+  const InventoryApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return MaterialApp.router(
-      title: AppStrings.common.appName,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
-      routerConfig: buildAppRouter(gate, refreshListenable: refresh),
+  ConsumerState<InventoryApp> createState() => _InventoryAppState();
+}
+
+class _InventoryAppState extends ConsumerState<InventoryApp> {
+  late final RouterRefresh _refresh;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    final AuthRepository repository = ref.read(authRepositoryProvider);
+    _refresh = RouterRefresh(repository.watchSession());
+    _router = buildAppRouter(
+      SessionAuthGate(repository),
+      refreshListenable: _refresh,
     );
   }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _refresh.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    title: AppStrings.common.appName,
+    theme: AppTheme.light(),
+    darkTheme: AppTheme.dark(),
+    themeMode: ThemeMode.system,
+    routerConfig: _router,
+  );
 }

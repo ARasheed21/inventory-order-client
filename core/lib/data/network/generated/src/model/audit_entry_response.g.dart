@@ -8,26 +8,26 @@ part of 'audit_entry_response.dart';
 
 class _$AuditEntryResponse extends AuditEntryResponse {
   @override
-  final int? revision;
-  @override
-  final int? timestamp;
-  @override
   final String? author;
+  @override
+  final int? revision;
   @override
   final String? revisionType;
   @override
   final BuiltMap<String, JsonObject?>? snapshot;
+  @override
+  final int? timestamp;
 
   factory _$AuditEntryResponse([
     void Function(AuditEntryResponseBuilder)? updates,
   ]) => (AuditEntryResponseBuilder()..update(updates))._build();
 
   _$AuditEntryResponse._({
-    this.revision,
-    this.timestamp,
     this.author,
+    this.revision,
     this.revisionType,
     this.snapshot,
+    this.timestamp,
   }) : super._();
   @override
   AuditEntryResponse rebuild(
@@ -42,21 +42,21 @@ class _$AuditEntryResponse extends AuditEntryResponse {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is AuditEntryResponse &&
-        revision == other.revision &&
-        timestamp == other.timestamp &&
         author == other.author &&
+        revision == other.revision &&
         revisionType == other.revisionType &&
-        snapshot == other.snapshot;
+        snapshot == other.snapshot &&
+        timestamp == other.timestamp;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
-    _$hash = $jc(_$hash, revision.hashCode);
-    _$hash = $jc(_$hash, timestamp.hashCode);
     _$hash = $jc(_$hash, author.hashCode);
+    _$hash = $jc(_$hash, revision.hashCode);
     _$hash = $jc(_$hash, revisionType.hashCode);
     _$hash = $jc(_$hash, snapshot.hashCode);
+    _$hash = $jc(_$hash, timestamp.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -64,11 +64,11 @@ class _$AuditEntryResponse extends AuditEntryResponse {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'AuditEntryResponse')
-          ..add('revision', revision)
-          ..add('timestamp', timestamp)
           ..add('author', author)
+          ..add('revision', revision)
           ..add('revisionType', revisionType)
-          ..add('snapshot', snapshot))
+          ..add('snapshot', snapshot)
+          ..add('timestamp', timestamp))
         .toString();
   }
 }
@@ -77,17 +77,13 @@ class AuditEntryResponseBuilder
     implements Builder<AuditEntryResponse, AuditEntryResponseBuilder> {
   _$AuditEntryResponse? _$v;
 
-  int? _revision;
-  int? get revision => _$this._revision;
-  set revision(int? revision) => _$this._revision = revision;
-
-  int? _timestamp;
-  int? get timestamp => _$this._timestamp;
-  set timestamp(int? timestamp) => _$this._timestamp = timestamp;
-
   String? _author;
   String? get author => _$this._author;
   set author(String? author) => _$this._author = author;
+
+  int? _revision;
+  int? get revision => _$this._revision;
+  set revision(int? revision) => _$this._revision = revision;
 
   String? _revisionType;
   String? get revisionType => _$this._revisionType;
@@ -99,6 +95,10 @@ class AuditEntryResponseBuilder
   set snapshot(MapBuilder<String, JsonObject?>? snapshot) =>
       _$this._snapshot = snapshot;
 
+  int? _timestamp;
+  int? get timestamp => _$this._timestamp;
+  set timestamp(int? timestamp) => _$this._timestamp = timestamp;
+
   AuditEntryResponseBuilder() {
     AuditEntryResponse._defaults(this);
   }
@@ -106,11 +106,11 @@ class AuditEntryResponseBuilder
   AuditEntryResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _revision = $v.revision;
-      _timestamp = $v.timestamp;
       _author = $v.author;
+      _revision = $v.revision;
       _revisionType = $v.revisionType;
       _snapshot = $v.snapshot?.toBuilder();
+      _timestamp = $v.timestamp;
       _$v = null;
     }
     return this;
@@ -135,11 +135,11 @@ class AuditEntryResponseBuilder
       _$result =
           _$v ??
           _$AuditEntryResponse._(
-            revision: revision,
-            timestamp: timestamp,
             author: author,
+            revision: revision,
             revisionType: revisionType,
             snapshot: _snapshot?.build(),
+            timestamp: timestamp,
           );
     } catch (_) {
       late String _$failedField;

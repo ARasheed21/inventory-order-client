@@ -1,4 +1,3 @@
-import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -6,6 +5,7 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../cache/read_cache.dart';
 import '../network/generated/src/api/orders_api.dart';
+import '../network/generated/src/model/order_list_response.dart';
 import '../network/generated/src/model/order_response.dart';
 import '../network/generated/src/serializers.dart';
 import '../network/failure_mapper.dart';
@@ -24,10 +24,9 @@ final class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<Either<Failure, List<OrderSummary>>> listOrders() async {
     try {
-      final Response<BuiltList<OrderResponse>> response = await _api
-          .listOrders();
+      final Response<OrderListResponse> response = await _api.listOrders();
       final List<OrderSummary> orders =
-          response.data
+          response.data?.content
               ?.map(
                 (OrderResponse o) => OrderSummary(
                   id: o.id ?? '',
@@ -40,6 +39,12 @@ final class OrderRepositoryImpl implements OrderRepository {
       _cache.put<List<OrderSummary>>(OrderRepository.listKey, orders);
       return Right(orders);
     } on DioException catch (e, s) {
+      if (e.response?.statusCode == 404) {
+        // New account has no orders — backend 404 should be empty, not error.
+        const List<OrderSummary> empty = <OrderSummary>[];
+        _cache.put<List<OrderSummary>>(OrderRepository.listKey, empty);
+        return const Right(empty);
+      }
       final Failure failure = mapDioError(e, stackTrace: s);
       // Offline fallback: stale cached content with a friendly failure.
       final List<OrderSummary>? cached = _cache.get<List<OrderSummary>>(
