@@ -38,13 +38,13 @@
 - `Cart {lines, outdated}`: `totals → List<Money>`, `isTotalComplete`, `quantityOf(productId)`
 - `CartRepository`: `items()`, `add(productId, quantity)`, `setQuantity(itemId, quantity)`, `remove(itemId)`
 
-- [ ] Tests: `0.10` times 3 is `0.30`; different decimals; text that is no amount; two currencies; a gone product; the quantity steps at 1, at the limit, above the limit and sold out.
+- [x] Tests: `0.10` times 3 is `0.30`; different decimals; text that is no amount; two currencies; a gone product; the quantity steps at 1, at the limit, above the limit and sold out.
 
 ### Task 2: Repository
 
 **Files:** `core/lib/data/repositories/cart_repository_impl.dart`, `core/lib/application/injection.dart`, test beside it
 
-- [ ] Tests: each request's method, path and body; items without an id are left out; 400 and 404 are `NotFoundFailure`; other failures are mapped; removing answers with nothing.
+- [x] Tests: each request's method, path and body; items without an id are left out; 400 and 404 are `NotFoundFailure`; other failures are mapped; removing answers with nothing.
 
 ### Task 3: Providers
 
@@ -55,16 +55,16 @@
 - `cartRepositoryProvider`
 - `cartNotifierProvider`: `AsyncState<Cart>`; `refresh()`, `add(Product, int)`, `setQuantity(String itemId, int)`, `remove(String itemId)`, each `→ Future<Failure?>`
 
-- [ ] Tests for each line of the review focus, for loading, data, empty and error, sorting, a product that cannot be loaded, and the limit when adding.
+- [x] Tests for each line of the review focus, for loading, data, empty and error, sorting, a product that cannot be loaded, and the limit when adding.
 
 ### Task 4: Screens
 
 **Files:** `app/lib/features/cart/{cart_screen,add_to_cart,quantity_stepper}.dart`, `app/lib/features/catalog/product_screen.dart`, `app/lib/features/shell/customer_shell.dart`, `app/lib/config/router.dart`, `app/lib/widgets/outdated_note.dart`
 
-- [ ] Widget tests through the real router: loading, data, empty with a way to the shop, error with retry; change, limit, refusal with message, remove; gone, sold out and short items; adding with success, failure and the limit; the tab loads again when it is opened again; large text on a small phone does not overflow.
+- [x] Widget tests through the real router: loading, data, empty with a way to the shop, error with retry; change, limit, refusal with message, remove; gone, sold out and short items; adding with success, failure and the limit; the tab loads again when it is opened again; large text on a small phone does not overflow.
 
 ### Task 5: Journey and documents
 
 **Files:** `app/integration_test/cart_journey_test.dart`, this plan's boxes
 
-- [ ] Journey with a new customer against the real backend: add two products, change, remove, and find the same cart after a restart.
+- [x] Journey with a new customer against the real backend: add two products, change, remove, and find the same cart after a restart.
