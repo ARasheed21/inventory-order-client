@@ -1,16 +1,16 @@
 # Quickstart: Account and Role-Based Access — Manual Verification
 
 **Branch**: `feature/002-account-and-role-based-access` | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
-Pre-req: foundation `001` already on `main` (or at least `melos bootstrap` completed); Docker Desktop available.
+Pre-req: foundation `001` already on `main` (or at least `melos bootstrap` completed); Java 21 and Maven for the backend.
 
 ## 1. Bootstrap & Backend
 
 ```bash
 git checkout feature/002-account-and-role-based-access
 melos bootstrap          # links core/app/web, installs pub deps
-cp .env.example .env     # set API_BASE_URL=http://localhost:8080, WS_URL=ws://localhost:8080/api/ws, SENTRY_DSN=
-docker compose -f docker/docker-compose.yml up -d   # start Spring Boot backend matching openapi.yaml v0.1.0
-# wait for: curl -s http://localhost:8080/health -> 200
+cp .env.example app/config.env
+# in the backend repository: mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
+# wait for: curl -s http://localhost:8080/api/health -> 200
 ```
 
 ## 2. Generate & Verify Build
@@ -29,7 +29,7 @@ cd app && flutter run -d <emulator|device>
 ```
 
 - Unauthenticated launch → redirected to `/login` with link to `/register` (Story 3 scenario 1).
-- `/register`: try weak password `abc12` (<8, letter+digit fails) → inline "8+ chars, letter+digit" (FR-002); try invalid email `alice@` → email inline error; try username `ab` (<3) or `alice!` (char fail) → username inline per clarification Q1; submit valid `alice / alice@example.com / Secr3tPwd1` → 201, success snackbar, auto-routed to `/catalog` as `CUSTOMER` (FR-001/FR-004/SC-001).
+- `/register`: try weak password `abc12` (<8, letter+digit fails) → inline "8+ chars, letter+digit" (FR-002); try invalid email `alice@` → email inline error; try username `ab` (<3) or `alice!` (char fail) → username inline per clarification Q1; submit valid `alice / alice@example.com / Secr3tPwd1` → 201, success snackbar, auto-routed to `/shop` as `CUSTOMER` (FR-001/FR-004/SC-001).
 - Register same `alice` again → 409 banner "already registered" (FR-003).
 - Kill and relaunch app → still authenticated, `/auth/me` shows `alice / alice@example.com / CUSTOMER` on Profile page with id+roles (SC-003 / FR-010).
 - Profile → Logout → redirected to `/login`, back gesture does not restore session, relaunch requires login (FR-011/SC-007).
@@ -43,6 +43,9 @@ cd app && flutter run -d <emulator|device>
 - Invalidate `refreshToken` in storage (dev tool clear) then trigger protected call → refresh 401 → cleared, redirected to `/login` "Session expired." (FR-009).
 
 ## 5. Dashboard (Jaspr Web) — Role Guards
+
+> Set aside: the warehouse and admin screens are being decided separately. In the customer app, staff
+> accounts see one page that says the app is for customers.
 
 ```bash
 cd web && jaspr serve
@@ -58,7 +61,7 @@ cd web && jaspr serve
 ## 6. Feedback & Security Checks
 
 - Every submit shows disabled button + spinner within 200 ms, no double POST (FR-016/SC-006).
-- Network kill (docker stop) mid-login → `NetworkFailure` snackbar "No internet. Try again." with Retry that replays call (FR-015).
+- Network kill (stop the backend) mid-login → `NetworkFailure` snackbar "No internet. Try again." with Retry that replays call (FR-015).
 - Search logs/device storage for strings of `accessToken` — none (SC-007). Web inspect `localStorage` when httpOnly not used → entry encrypted, not plaintext JWT.
 - Release builds locally: `flutter build apk --obfuscate --split-debug-info=build/symbols` and `jaspr build --release` must succeed (constitution VIII).
 

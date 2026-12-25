@@ -31,11 +31,11 @@
 
 ### Task 1: Contract, generated client and address
 
-**Files:** `contracts` (pointer), `core/lib/data/network/generated/**`, `core/tool/generate_api.ps1`, `core/lib/data/repositories/order_repository_impl.dart`, `.env.example`, `web/web/env.example.json`, `README.md`
+**Files:** `contracts` (pointer), `core/lib/data/network/generated/**`, `core/tool/generate_api.dart`, `core/lib/data/repositories/order_repository_impl.dart`, `.env.example`, `web/web/env.example.json`, `README.md`
 
-- [ ] Move the submodule to `533fbc8`; generate with openapi-generator 7.25.0 (`dart-dio`) through a script, so the next phases repeat it with one command.
-- [ ] Failing test: `OrderRepositoryImpl.listOrders` calls `/orders` and reads `content` of the page. Then adapt it.
-- [ ] `API_BASE_URL` ends in `/api` everywhere, because contract paths are relative to `/api`.
+- [x] Move the submodule to `533fbc8`; generate with openapi-generator 7.25.0 (`dart-dio`) through a script, so the next phases repeat it with one command.
+- [x] Failing test: `OrderRepositoryImpl.listOrders` calls `/orders` and reads `content` of the page. Then adapt it.
+- [x] `API_BASE_URL` ends in `/api` everywhere, because contract paths are relative to `/api`.
 
 ### Task 2: Error mapping
 
@@ -43,7 +43,7 @@
 
 **Produces:** `ConflictFailure({String? message})`; `ValidationFailure.serverMessage` → `String?`.
 
-- [ ] Tests: 409 → `ConflictFailure` with the server's message, or a neutral text without one; 400 → `ValidationFailure` with the message; 429 → `RateLimitedFailure` with `Retry-After`, 60 s without the header; 401 → `AuthenticationFailure`.
+- [x] Tests: 409 → `ConflictFailure` with the server's message, or a neutral text without one; 400 → `ValidationFailure` with the message; 429 → `RateLimitedFailure` with `Retry-After`, 60 s without the header; 401 → `AuthenticationFailure`.
 
 ### Task 3: Session in the repository
 
@@ -51,7 +51,7 @@
 
 **Produces:** `AuthRepository.fetchProfile() → Future<Either<Failure, Profile>>`, `AuthRepository.sessionExpired → bool`, `watchSession()` that starts with the current session.
 
-- [ ] Tests, each failing first:
+- [x] Tests, each failing first:
   - a listener that subscribes after `restore()` gets the stored session
   - storage that throws in `restore()` gives a logged-out app
   - login reads id, username and role from `GET /auth/me`; if that call fails nothing is stored
@@ -70,25 +70,25 @@
 
 **Produces:** `authRepositoryProvider`; `authNotifierProvider` (`AuthState`; `login`, `register`, `logout`); `profileNotifierProvider` (`AsyncState<Profile>`; `reload`).
 
-- [ ] Tests with `ProviderContainer`: state order for success and failure, and no error when the screen is gone before the answer arrives.
+- [x] Tests with `ProviderContainer`: state order for success and failure, and no error when the screen is gone before the answer arrives.
 
 ### Task 5: Screens and navigation
 
 **Files:** `app/lib/config/{router,session_gate}.dart`, `app/lib/main.dart`, `app/lib/features/auth/presentation/**`, `app/lib/features/account/profile_screen.dart`, `app/lib/features/staff/staff_screen.dart`, `app/lib/features/shell/{customer_shell,coming_soon_screen}.dart`
 
-- [ ] Login: 401 text, countdown with the button off after a 429, session-expired text after a refused refresh.
-- [ ] Bottom navigation: Shop, Cart, Orders, Account. The first three say what is coming.
-- [ ] Account: loading, data, error with retry, sign out.
-- [ ] Staff and admin accounts see one page that says this app is for customers, with sign out.
-- [ ] Widget tests drive the real router: restart with a stored session opens Shop; logout opens login; staff cannot reach the tabs.
+- [x] Login: 401 text, countdown with the button off after a 429, session-expired text after a refused refresh.
+- [x] Bottom navigation: Shop, Cart, Orders, Account. The first three say what is coming.
+- [x] Account: loading, data, error with retry, sign out.
+- [x] Staff and admin accounts see one page that says this app is for customers, with sign out.
+- [x] Widget tests drive the real router: restart with a stored session opens Shop; logout opens login; staff cannot reach the tabs.
 
 ### Task 6: End to end and CI
 
 **Files:** `app/integration_test/account_journey_test.dart`, `app/tool/e2e.sh`, `.github/workflows/ci.yml`; remove `docker/` and the integration tests it served
 
-- [ ] One journey on the real app: register, restart, profile, log out, wrong password, log in, staff account.
-- [ ] CI checks out the backend, starts it on H2 with the `dev,local` profiles, and runs the journey on an emulator, for pull requests too.
+- [x] One journey on the real app: register, restart, profile, log out, wrong password, log in, staff account.
+- [x] CI checks out the backend, starts it on H2 with the `dev,local` profiles, and runs the journey on an emulator, for pull requests too.
 
 ### Task 7: Documents
 
-- [ ] `README.md`, implementation guide (`Notifier` instead of `StateNotifier`), `tasks.md` (done, moved to another phase, Jaspr set aside).
+- [x] `README.md`, implementation guide (`Notifier` instead of `StateNotifier`), `tasks.md` (done, moved to another phase, Jaspr set aside).

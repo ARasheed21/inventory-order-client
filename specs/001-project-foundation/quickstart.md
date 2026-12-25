@@ -25,22 +25,18 @@ Copy-Item .env.example app\config.env
 ## 2. Launch the local backend
 
 ```powershell
-docker compose -f docker/docker-compose.yml up -d --build --wait
-# REST auth/health -> http://localhost:8080
-# WebSocket behavior requires the real backend; it is not part of this mock.
+# In a clone of https://github.com/ARasheed21/Inventory-Management-System (Java 21, Maven):
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
 ```
 
-The service is a local mock that loads `contracts/api/openapi.yaml` at startup and
-implements the authentication operations required by the integration tests.
-
-Verify: `GET http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+Verify: `GET http://localhost:8080/api/health` answers 200.
 
 ## 3. Run the mobile client
 
 ```powershell
 cd app
 flutter run -d emulator-5554 --dart-define-from-file=config.env `
-   --dart-define=API_BASE_URL=http://10.0.2.2:8080 `
+   --dart-define=API_BASE_URL=http://10.0.2.2:8080/api `
    --dart-define=WS_URL=ws://10.0.2.2:8080/api/ws/websocket
 ```
 
@@ -57,15 +53,9 @@ jaspr serve                     # open the printed URL in a browser
 ## 5. Run the Android integration suite
 
 ```powershell
-cd ..\app
-flutter test integration_test/auth_flow_test.dart integration_test/error_recovery_test.dart `
-   -d emulator-5554 `
-   --dart-define-from-file=config.env `
-   --dart-define=API_BASE_URL=http://10.0.2.2:8080 `
-   --dart-define=WS_URL=ws://10.0.2.2:8080/api/ws/websocket
+# Git Bash, from the repository root, with the backend running
+bash app/tool/e2e.sh
 ```
-
-Expected result: all four integration tests pass.
 
 ## 6. Exercise the plumbing (Story 3 scenarios)
 

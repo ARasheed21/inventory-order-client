@@ -38,9 +38,9 @@ This guide provides the specific libraries, folder structures, and code patterns
 
 ## 2. State Management (Tools)
 - **Library**: [`Riverpod`](https://riverpod.dev/) with `riverpod_generator` for code-generation.
-- **Provider Types**: Use `Provider` (static), `FutureProvider`, `StreamProvider`, and `StateNotifierProvider`.
+- **Provider Types**: Use `Provider` (static), `FutureProvider`, `StreamProvider`, and `NotifierProvider`.
 - **UI Consumption**: Use `ref.watch` for data, `ref.listen` for side-effects, and `ref.read` for callbacks.
-- **MVVM Pattern**: Use `StateNotifier` classes to encapsulate business logic for a specific feature.
+- **MVVM Pattern**: Use `Notifier` classes (`@riverpod`) to encapsulate business logic for a specific feature.
 
 ---
 
@@ -115,7 +115,7 @@ This guide provides the specific libraries, folder structures, and code patterns
 - **Unit Tests**: `test/` folders using `package:test`.
 - **Flutter Widget Tests**: `WidgetTester` with `ProviderContainer` overrides.
 - **Jaspr Component Tests**: `jaspr_test` to verify rendered Tailwind classes.
-- **Integration**: Testcontainers for spinning up a Spring Boot test backend.
+- **Integration**: `app/integration_test/` on an Android emulator against the real Spring Boot backend, started from its repository with the `dev,local` profiles (in-memory database, demo accounts).
 - **Coverage**: Enforce ≥75% coverage for `core` (via `lcov` or `coveralls`).
 
 ---

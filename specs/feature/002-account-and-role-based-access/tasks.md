@@ -23,6 +23,31 @@
 
 ---
 
+## Status after phase 1 of the customer app
+
+The mobile half of this feature is done, see [phase-1-mobile-plan.md](phase-1-mobile-plan.md). Ticked
+tasks are done for the mobile app, some in another file than the one named below:
+
+| Tasks | State |
+|---|---|
+| T033 | `core/test/data/network/failure_mapper_test.dart` |
+| T034, T035 | `core/test/data/repositories/auth_repository_impl_test.dart`, `app/integration_test/account_journey_test.dart` |
+| T014, T046, T026, T063 | Replaced: `AuthRepositoryImpl` owns the session and calls the generated client; `session_cache.dart` and `auth_remote_datasource.dart` are gone |
+| T036, T037, T072 | `Role` is in `session.dart`; the error mapper is `failure_mapper.dart` |
+| T043 | `AuthBanner` in `app/lib/features/auth/presentation/widgets/` |
+| T048, T053 | `app/test/config/navigation_test.dart`, `app/lib/config/session_gate.dart` |
+| T060, T066 | `app/lib/features/account/profile_screen.dart` and its test |
+| T061 | `app/integration_test/account_journey_test.dart` |
+| T051, T052, T056 | Not needed in the customer app: a staff account sees one page that says so |
+| T042 | Moved to phase 4 of the customer app (live order updates) |
+| T057, T058 | Moved to phase 4; the server already limits a customer to their own orders |
+| T045, T047, T049, T050, T054, T055, T067, T071 | Set aside with the Jaspr dashboard |
+| T073, T074 | Done in `app/`; the web half is set aside |
+| T076, T077, T078 | Before the first release |
+| T080 | Replaced by the automated journey |
+
+---
+
 ## Phase 1: Setup (Shared Infrastructure)
 
 **Purpose**: Project initialization and auth scaffolding (no business logic yet)
@@ -96,22 +121,22 @@
 
 ### Tests for User Story 2
 
-- [ ] T032 [P] [US2] Unit test `Role` enum stripping `ROLE_` prefix and landing resolver priority `admin>warehouse>customer` in `core/test/domain/entities/role_test.dart`
-- [ ] T033 [P] [US2] Unit test `ErrorMapper` 429 parsing (seconds + HTTP-date, default 60s when missing) in `core/test/data/network/error_mapper_test.dart`
-- [ ] T034 [P] [US2] Unit test single-flight refresh guard (3 concurrent 401s → 1 `POST /auth/refresh`, queued retries succeed) in `core/test/data/network/auth_interceptor_test.dart`
-- [ ] T035 [P] [US2] Integration test `register→login→persist→force 401→single-flight refresh→success` and `refresh 401→logout` against local backend in `core/test/integration/auth_session_test.dart`
+- [X] T032 [P] [US2] Unit test `Role` enum stripping `ROLE_` prefix and landing resolver priority `admin>warehouse>customer` in `core/test/domain/entities/role_test.dart`
+- [X] T033 [P] [US2] Unit test `ErrorMapper` 429 parsing (seconds + HTTP-date, default 60s when missing) in `core/test/data/network/error_mapper_test.dart`
+- [X] T034 [P] [US2] Unit test single-flight refresh guard (3 concurrent 401s → 1 `POST /auth/refresh`, queued retries succeed) in `core/test/data/network/auth_interceptor_test.dart`
+- [X] T035 [P] [US2] Integration test `register→login→persist→force 401→single-flight refresh→success` and `refresh 401→logout` against local backend in `core/test/integration/auth_session_test.dart`
 
 ### Implementation for User Story 2
 
-- [ ] T036 [P] [US2] Create `Role` sealed enum with `fromWire(String)` and `canView(RouteId)` helper in `core/lib/domain/entities/role.dart`
-- [ ] T037 [US2] Extend `ErrorMapper` to parse `Retry-After` header into `RateLimitedFailure.retryAfter` per research R6 in `core/lib/data/network/error_mapper.dart`
-- [ ] T038 [US2] Implement single-flight `AuthInterceptor` queued refresh (Completer guard, retry original via `dio.fetch`, clear on refresh-401, re-auth STOMP) in `core/lib/data/network/auth_interceptor.dart`
-- [ ] T039 [US2] Extend `AuthRepository` with `login(username,password)` and `refresh(refreshToken)` in `core/lib/domain/repositories/auth_repository.dart`
-- [ ] T040 [US2] Implement `Session` entity with `SecretString` tokens, `expiresIn`, `issuedAt`, derived `roles` set in `core/lib/domain/entities/session.dart`
-- [ ] T041 [US2] Implement `AuthNotifier.login`, `tryRestoreSession` (cold-start hydration before router resolves), and `clear OnRefreshFailure` logic in `core/lib/application/providers/auth_provider.dart`
+- [X] T036 [P] [US2] Create `Role` sealed enum with `fromWire(String)` and `canView(RouteId)` helper in `core/lib/domain/entities/role.dart`
+- [X] T037 [US2] Extend `ErrorMapper` to parse `Retry-After` header into `RateLimitedFailure.retryAfter` per research R6 in `core/lib/data/network/error_mapper.dart`
+- [X] T038 [US2] Implement single-flight `AuthInterceptor` queued refresh (Completer guard, retry original via `dio.fetch`, clear on refresh-401, re-auth STOMP) in `core/lib/data/network/auth_interceptor.dart`
+- [X] T039 [US2] Extend `AuthRepository` with `login(username,password)` and `refresh(refreshToken)` in `core/lib/domain/repositories/auth_repository.dart`
+- [X] T040 [US2] Implement `Session` entity with `SecretString` tokens, `expiresIn`, `issuedAt`, derived `roles` set in `core/lib/domain/entities/session.dart`
+- [X] T041 [US2] Implement `AuthNotifier.login`, `tryRestoreSession` (cold-start hydration before router resolves), and `clear OnRefreshFailure` logic in `core/lib/application/providers/auth_provider.dart`
 - [ ] T042 [US2] Implement `AuthRealtimeAdapter` that re-connects STOMP with new accessToken after renewal in `core/lib/data/realtime/auth_realtime_adapter.dart`
-- [ ] T043 [P] [US2] Create `RateLimitBanner` with live per-second countdown and disabled submit in `app/lib/features/auth/presentation/widgets/rate_limit_banner.dart`
-- [ ] T044 [US2] Implement `LoginScreen` labeled "Username" (not email), shows 401 vs 429 (countdown) distinct banners, disabled submit while `authenticating` in `app/lib/features/auth/presentation/screens/login_screen.dart`
+- [X] T043 [P] [US2] Create `RateLimitBanner` with live per-second countdown and disabled submit in `app/lib/features/auth/presentation/widgets/rate_limit_banner.dart`
+- [X] T044 [US2] Implement `LoginScreen` labeled "Username" (not email), shows 401 vs 429 (countdown) distinct banners, disabled submit while `authenticating` in `app/lib/features/auth/presentation/screens/login_screen.dart`
 - [ ] T045 [US2] Implement web `LoginForm` with rate-limit countdown in `web/lib/components/auth/login_form.dart`
 - [ ] T046 [US2] Update `core/lib/data/cache/session_cache.dart` to persist/restore session via `CredentialStorage` and expose `isStale` for profile
 
@@ -128,7 +153,7 @@
 ### Tests for User Story 3
 
 - [ ] T047 [P] [US3] Unit test `Role.canView` matrix and `LandingResolver` priority per clarification Q3 in `core/test/application/landing_resolver_test.dart`
-- [ ] T048 [P] [US3] Widget test `app` nav shell hides admin items for CUSTOMER and hides product create/audit for WAREHOUSE in `app/test/config/router_test.dart`
+- [X] T048 [P] [US3] Widget test `app` nav shell hides admin items for CUSTOMER and hides product create/audit for WAREHOUSE in `app/test/config/router_test.dart`
 - [ ] T049 [P] [US3] Component test `UnauthorizedPage` renders friendly denial with back link (not crash) in `web/test/pages/unauthorized_page_test.dart`
 - [ ] T050 [P] [US3] Integration test per-role guard journeys (CUSTOMER blocked from `/admin/*`, WAREHOUSE sees queue not audit, ADMIN sees all) in `core/test/integration/rbac_guard_test.dart`
 
@@ -136,7 +161,7 @@
 
 - [ ] T051 [US3] Implement landing resolver utility `resolvePostLoginRoute({requested, roles})` with priority `admin>warehouse>customer` in `core/lib/application/landing_resolver.dart`
 - [ ] T052 [US3] Implement `AuthGuard` and `RoleGuard` helpers reading `authProvider` state in `core/lib/application/guards/role_guard.dart`
-- [ ] T053 [US3] Wire `go_router` with `AuthGuard`/`RoleGuard` + `?redirect` preservation and landing resolver in `app/lib/config/router.dart`
+- [X] T053 [US3] Wire `go_router` with `AuthGuard`/`RoleGuard` + `?redirect` preservation and landing resolver in `app/lib/config/router.dart`
 - [ ] T054 [US3] Wire `jaspr_router` with equivalent guards + ADMIN/WAREHOUSE checks and landing resolver in `web/lib/routes/router.dart`
 - [ ] T055 [US3] Create `UnauthorizedPage` shared friendly denial component (token styling, back navigation) in `web/lib/pages/unauthorized_page.dart`
 - [ ] T056 [US3] Add `canView` helper consumption to `app` bottom nav shell and `web` sidebar so nav items hide per role in `app/lib/features/auth/application/auth_ui_state.dart` and `web/lib/components/nav/sidebar.dart`
@@ -155,19 +180,19 @@
 
 ### Tests for User Story 4
 
-- [ ] T059 [P] [US4] Unit test `Profile` mapping from `/auth/me` `ROLE_` stripping in `core/test/domain/entities/profile_test.dart`
-- [ ] T060 [P] [US4] Widget test `ProfileScreen` loading skeleton vs `AsyncState.Error` retry vs `Data` display in `app/test/features/auth/profile_screen_test.dart`
-- [ ] T061 [P] [US4] Integration test `login→profile→logout→protected route blocked` journey in `core/test/integration/profile_logout_test.dart`
+- [X] T059 [P] [US4] Unit test `Profile` mapping from `/auth/me` `ROLE_` stripping in `core/test/domain/entities/profile_test.dart`
+- [X] T060 [P] [US4] Widget test `ProfileScreen` loading skeleton vs `AsyncState.Error` retry vs `Data` display in `app/test/features/auth/profile_screen_test.dart`
+- [X] T061 [P] [US4] Integration test `login→profile→logout→protected route blocked` journey in `core/test/integration/profile_logout_test.dart`
 
 ### Implementation for User Story 4
 
-- [ ] T062 [US4] Extend `AuthRepository` with `fetchProfile()` and `logout()` (clear storage+cache, close WS) in `core/lib/domain/repositories/auth_repository.dart`
+- [X] T062 [US4] Extend `AuthRepository` with `fetchProfile()` and `logout()` (clear storage+cache, close WS) in `core/lib/domain/repositories/auth_repository.dart`
 - [ ] T063 [US4] Implement `AuthRemoteDataSource.fetchProfile` (`GET /auth/me`) and `logout` cleanup in `core/lib/data/datasources/auth_remote_datasource.dart`
-- [ ] T064 [US4] Implement `AuthRepositoryImpl.fetchProfile/logout` with `AsyncState<Profile>` caching in `core/lib/data/repositories/auth_repository_impl.dart`
-- [ ] T065 [US4] Add `ProfileNotifier` / extend `AuthNotifier` to expose `AsyncState<Profile>` with fetch+retry in `core/lib/application/providers/profile_provider.dart`
-- [ ] T066 [US4] Implement `ProfileScreen` (mobile) showing id/username/email/roles with loading/error states per `AsyncState` in `app/lib/features/auth/presentation/screens/profile_screen.dart`
+- [X] T064 [US4] Implement `AuthRepositoryImpl.fetchProfile/logout` with `AsyncState<Profile>` caching in `core/lib/data/repositories/auth_repository_impl.dart`
+- [X] T065 [US4] Add `ProfileNotifier` / extend `AuthNotifier` to expose `AsyncState<Profile>` with fetch+retry in `core/lib/application/providers/profile_provider.dart`
+- [X] T066 [US4] Implement `ProfileScreen` (mobile) showing id/username/email/roles with loading/error states per `AsyncState` in `app/lib/features/auth/presentation/screens/profile_screen.dart`
 - [ ] T067 [US4] Implement `ProfilePage` (web) with same states in `web/lib/pages/profile_page.dart`
-- [ ] T068 [US4] Ensure logout clears `CredentialStorage` + `SessionCache` + closes STOMP channel and emits `loggedOut` without token leakage in `core/lib/application/providers/auth_provider.dart`
+- [X] T068 [US4] Ensure logout clears `CredentialStorage` + `SessionCache` + closes STOMP channel and emits `loggedOut` without token leakage in `core/lib/application/providers/auth_provider.dart`
 
 **Checkpoint**: At this point, User Stories 1-4 should all work; profile+logout lifecycle closed
 
@@ -181,13 +206,13 @@
 
 ### Tests for User Story 5
 
-- [ ] T069 [P] [US5] Widget test auth forms show disabled submit + spinner within 200 ms in `authenticating`, prevent double submit, and assert error/banner appears within 1 s of 401/429 response in `app/test/features/auth/auth_feedback_test.dart` (use `fakeAsync` or `pump` duration assert)
-- [ ] T070 [P] [US5] Widget test failure mapping renders correct friendly messages (network/server/validation/rate-limit/auth) in `app/test/features/auth/error_banner_test.dart`
+- [X] T069 [P] [US5] Widget test auth forms show disabled submit + spinner within 200 ms in `authenticating`, prevent double submit, and assert error/banner appears within 1 s of 401/429 response in `app/test/features/auth/auth_feedback_test.dart` (use `fakeAsync` or `pump` duration assert)
+- [X] T070 [P] [US5] Widget test failure mapping renders correct friendly messages (network/server/validation/rate-limit/auth) in `app/test/features/auth/error_banner_test.dart`
 - [ ] T071 [P] [US5] Component test validation inline messages and submit blocking in `web/test/components/auth/auth_feedback_test.dart`
 
 ### Implementation for User Story 5
 
-- [ ] T072 [US5] Harden `ErrorMapper` to ensure zero raw-`DioException` escapes (wrap all parse branches) and centralize `strings.dart` keys per message variant in `core/lib/data/network/error_mapper.dart`
+- [X] T072 [US5] Harden `ErrorMapper` to ensure zero raw-`DioException` escapes (wrap all parse branches) and centralize `strings.dart` keys per message variant in `core/lib/data/network/error_mapper.dart`
 - [ ] T073 [US5] Ensure every auth screen/form consumes `AsyncState`/`RateLimitedFailure` to render disabled submit + spinner within 200 ms and success snackbar vs categorized error banner in `app/lib/features/auth/presentation/screens/*` and `web/lib/components/auth/*`
 - [ ] T074 [US5] Add `Semantics(liveRegion:true)` and token-styling error visuals via `AppColors`/`AppSpacing` to all auth banners/fields in `app/lib/features/auth/presentation/widgets/auth_form_field.dart` and `web/lib/components/auth/rate_limit_countdown.dart`
 
@@ -199,11 +224,11 @@
 
 **Purpose**: Improvements that affect multiple user stories and final validation
 
-- [ ] T075 Run `melos run analyze` and `melos run format --set-exit-if-changed` and fix all strict analyzer lints (constitution X)
+- [X] T075 Run `melos run analyze` and `melos run format --set-exit-if-changed` and fix all strict analyzer lints (constitution X)
 - [ ] T076 [P] Sanitize inputs at `Username/Email/Password` construction (trim, strip controls, length guard before regex to avoid ReDoS) audit in `core/lib/domain/value_objects/*`
 - [ ] T077 [P] Verify certificate validation/pinning toggles on release vs debug (`dio_client.dart` per implementation-guide §7) and that `localhost` docker backend still connects in debug
 - [ ] T078 Verify `flutter build apk --obfuscate --split-debug-info=build/symbols` and `jaspr build --release` succeed (constitution VIII)
-- [ ] T079 Run `melos run test` and `melos run flutter_test` and ensure `core` coverage ≥75% and all auth unit/widget/integration tests pass
+- [X] T079 Run `melos run test` and `melos run flutter_test` and ensure `core` coverage ≥75% and all auth unit/widget/integration tests pass
 - [ ] T080 Execute `quickstart.md` end-to-end (bootstrap→register→409→persist→401→refresh single-flight→429 countdown→per-role guards→logout→network failure) and capture results in `specs/feature/002-account-and-role-based-access/quickstart-results.md`
 - [ ] T081 [P] Remove legacy orphan directory `specs/002-account-and-role-based-access/` after confirming canonical `specs/feature/002-account-and-role-based-access/` is sole source (or keep sync and document canonical path in plan.md:Project Structure)
 
