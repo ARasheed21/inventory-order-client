@@ -38,19 +38,12 @@ Future<void> main() async {
     reporter: reporter,
   );
 
-  // Realtime channel + auth flag follow the live session state.
-  // Session subscription drives the route guard + realtime channel:
+  // The auth flag of the route guard follows the live session state.
   // ignore: unused_local_variable
   final StreamSubscription<Session?> sub = getIt<AuthRepository>()
       .watchSession()
       .listen((session) {
         authenticated = session != null;
-        final channel = getIt<RealtimeChannel>();
-        if (session != null) {
-          channel.start(url: config.wsUrl, token: session.accessToken);
-        } else {
-          channel.stop();
-        }
       });
 
   // Attaches the routed app component to the <body> of the page.

@@ -9,11 +9,14 @@ import 'router.dart';
 /// Decides from the current session which part of the app is open
 /// (Constitution VI): login pages, the customer app, or the staff notice.
 final class SessionAuthGate implements AuthGate {
-  const SessionAuthGate(this._repository);
+  SessionAuthGate(this._repository);
 
   final AuthRepository _repository;
 
   static const String _from = 'from';
+
+  /// Whose pages were open last.
+  String? _customer;
 
   @override
   String? redirect(Uri uri) {
@@ -25,12 +28,19 @@ final class SessionAuthGate implements AuthGate {
     if (session.role != Role.customer) {
       return location == AppRoutes.staff ? null : AppRoutes.staff;
     }
-    if (onAuthPage) return uri.queryParameters[_from] ?? AppRoutes.shop;
+    if (onAuthPage) {
+      final String? from = uri.queryParameters[_from];
+      // The open page may show something that belongs to one customer.
+      return from == null || session.userId != _customer
+          ? AppRoutes.shop
+          : from;
+    }
+    _customer = session.userId;
     return location == AppRoutes.staff ? AppRoutes.shop : null;
   }
 
-  /// Remembers the open page when the login expired, so that the customer
-  /// can go on there. Signing out forgets it.
+  /// Remembers the open page when the login expired, so that the same
+  /// customer can go on there. Signing out forgets it.
   String _login(Uri page) =>
       _repository.sessionExpired && page.path != AppRoutes.shop
       ? Uri(

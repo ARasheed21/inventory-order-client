@@ -92,4 +92,41 @@ void main() {
     expect(of(1).isShort, isTrue);
     expect(of(2).isShort, isFalse);
   });
+
+  group('what keeps a cart from being ordered', () {
+    CheckoutObstacle? obstacle(List<CartLine> lines) =>
+        Cart(lines: lines).obstacle;
+
+    test('nothing', () {
+      expect(obstacle(<CartLine>[line(1, 5, product: productOf(1))]), isNull);
+    });
+
+    test('nothing to order', () {
+      expect(obstacle(<CartLine>[]), CheckoutObstacle.empty);
+    });
+
+    test('a product that is gone, sold out, short or without a price', () {
+      for (final CartLine unavailable in <CartLine>[
+        line(2, 1),
+        line(2, 1, product: productOf(2, available: 0)),
+        line(2, 3, product: productOf(2, available: 2)),
+        line(2, 1, product: priced(2, '', 'USD')),
+      ]) {
+        expect(
+          obstacle(<CartLine>[line(1, 1, product: productOf(1)), unavailable]),
+          CheckoutObstacle.unavailable,
+        );
+      }
+    });
+
+    test('two currencies', () {
+      expect(
+        obstacle(<CartLine>[
+          line(1, 1, product: priced(1, '1.00', 'USD')),
+          line(2, 1, product: priced(2, '2.00', 'EUR')),
+        ]),
+        CheckoutObstacle.currencies,
+      );
+    });
+  });
 }

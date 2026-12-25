@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
 
+import '../../widgets/button_spinner.dart';
 import 'cart_feedback.dart';
 import 'quantity_stepper.dart';
 
@@ -97,13 +98,7 @@ class _AddButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton.icon(
     onPressed: isAdding ? null : onPressed,
     icon: isAdding
-        ? SizedBox.square(
-            dimension: AppSpacing.md,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              semanticsLabel: AppStrings.common.loading,
-            ),
-          )
+        ? const ButtonSpinner()
         : const Icon(Icons.add_shopping_cart),
     label: Text(AppStrings.cart.add),
   );

@@ -31,6 +31,17 @@ void main() {
     }
   });
 
+  test('shows an amount that came as a number with its cents', () {
+    String shown(num amount) => Money.fromNumber(amount, 'USD')!.amount;
+    expect(shown(108.9), '108.90');
+    expect(shown(230), '230.00');
+    expect(shown(230.0), '230.00');
+    expect(shown(0.05), '0.05');
+    expect(shown(1.255), '1.255');
+    expect(Money.fromNumber(-1, 'USD'), isNull);
+    expect(Money.fromNumber(double.nan, 'USD'), isNull);
+  });
+
   test('refuses to add two currencies', () {
     expect(
       () => usd('1.00') + Money.tryParse('1.00', 'EUR')!,

@@ -6,6 +6,7 @@ import 'package:inventory_app/main.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_cart_repository.dart';
+import 'fake_order_repository.dart';
 import 'fake_product_repository.dart';
 
 final Finder usernameField = find.byKey(const Key('usernameField'));
@@ -23,6 +24,8 @@ Future<void> pumpApp(
   FakeAuthRepository repository, {
   FakeProductRepository? products,
   FakeCartRepository? cart,
+  FakeOrderRepository? orders,
+  FakeOrderFeed? feed,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -32,11 +35,25 @@ Future<void> pumpApp(
           products ?? FakeProductRepository(),
         ),
         cartRepositoryProvider.overrideWithValue(cart ?? FakeCartRepository()),
+        orderRepositoryProvider.overrideWithValue(
+          orders ?? FakeOrderRepository(),
+        ),
+        orderFeedProvider.overrideWithValue(feed ?? FakeOrderFeed()),
       ],
       child: const InventoryApp(),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// A phone of 320 by 560 with text twice as large.
+void useSmallPhone(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(320, 560)
+    ..devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = 2;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
 /// Opens a tab of the bottom navigation.
@@ -48,6 +65,10 @@ Future<void> openTab(WidgetTester tester, String tab) async {
 }
 
 String bannerText(WidgetTester tester) => tester.widget<Text>(banner).data!;
+
+/// Whether [button], which is a button itself, can be tapped.
+bool isOn(WidgetTester tester, Finder button) =>
+    tester.widget<ButtonStyleButton>(button).onPressed != null;
 
 /// Whether the submit button inside [button] can be tapped.
 bool isEnabled(WidgetTester tester, Finder button) =>

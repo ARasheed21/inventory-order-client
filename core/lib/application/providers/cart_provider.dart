@@ -1,19 +1,23 @@
 import 'dart:async';
 
-import 'package:fpdart/fpdart.dart';
+import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../constants/strings.dart';
+import '../../domain/entities/address.dart';
 import '../../domain/entities/cart.dart';
+import '../../domain/entities/order.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/failures.dart';
 import '../../domain/repositories/cart_repository.dart';
+import '../../domain/repositories/order_repository.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../async_state.dart';
 import '../injection.dart';
 import 'auth_provider.dart';
 import 'catalog_provider.dart';
+import 'order_provider.dart';
 
 part 'cart_provider.g.dart';
 
@@ -178,15 +182,107 @@ class CartNotifier extends _$CartNotifier {
     return done ? null : failure;
   }
 
+  /// Orders what the customer sees in the cart, once every change before it
+  /// has arrived. Trying again after a failure never orders twice.
+  Future<Either<Failure, Order>> checkOut(Address address) {
+    const Either<Failure, Order> dropped = Left<Failure, Order>(
+      AuthenticationFailure(),
+    );
+    final Map<String, int> seen =
+        state.dataOrNull?.units ?? const <String, int>{};
+    return _enqueueOr(dropped, (bool Function() isCurrent) async {
+      if (_whyNot(seen) case final Failure failure) return Left(failure);
+      final OrderRepository orders = ref.read(orderRepositoryProvider);
+      final Either<Failure, Order> result = await orders.checkOut(address);
+      if (!isCurrent()) return dropped;
+      if (result case Left<Failure, Order>(value: final Failure failure)) {
+        return _afterFailedCheckout(failure, seen, isCurrent, dropped);
+      }
+      _emptied();
+      return result;
+    });
+  }
+
+  /// The order may have been made although its reply was lost. The server
+  /// empties the cart with it, so the cart tells.
+  Future<Either<Failure, Order>> _afterFailedCheckout(
+    Failure failure,
+    Map<String, int> seen,
+    bool Function() isCurrent,
+    Either<Failure, Order> dropped,
+  ) async {
+    final Either<Failure, List<CartItem>> items = await ref
+        .read(cartRepositoryProvider)
+        .items();
+    if (!isCurrent()) return dropped;
+    // The cart stays on screen, so that trying again comes back here.
+    if (items.isLeft()) return Left(failure);
+    if (items.getOrElse((_) => const <CartItem>[]).isEmpty) {
+      final Either<Failure, Order?> newest = await ref
+          .read(orderRepositoryProvider)
+          .newestUnpaid();
+      if (!isCurrent()) return dropped;
+      if (newest.isLeft()) return Left(failure);
+      final Order? order = newest.toNullable();
+      if (order != null && _sameUnits(order.units, seen)) {
+        _emptied();
+        return Right(order);
+      }
+    }
+    final Failure? unread = await _load(isCurrent);
+    if (!isCurrent()) return dropped;
+    final Failure? reason = unread == null ? _whyNot(seen) : null;
+    // The server's own words name products by their ids.
+    final bool isAboutProducts =
+        failure is ConflictFailure ||
+        (failure is ValidationFailure && unread != null);
+    return Left(
+      reason ?? (isAboutProducts ? const ConflictFailure() : failure),
+    );
+  }
+
+  /// Why the confirmed cart cannot be ordered as the customer has [seen] it.
+  Failure? _whyNot(Map<String, int> seen) {
+    final Cart cart = Cart(lines: _confirmed ?? const <CartLine>[]);
+    return switch (cart.obstacle) {
+      null when _sameUnits(cart.units, seen) => null,
+      final CheckoutObstacle obstacle when obstacle != CheckoutObstacle.empty =>
+        ConflictFailure(message: AppStrings.checkout.reason(obstacle)),
+      null => ConflictFailure(message: AppStrings.checkout.cartChanged),
+      _ => ConflictFailure(message: AppStrings.checkout.cartEmptied),
+    };
+  }
+
+  static bool _sameUnits(Map<String, int> a, Map<String, int> b) =>
+      a.length == b.length &&
+      a.entries.every((MapEntry<String, int> e) => b[e.key] == e.value);
+
+  void _emptied() {
+    _confirmed = <CartLine>[];
+    _outdated = false;
+    _wanted.clear();
+    _unknownAdd = null;
+    _show();
+    if (ref.exists(unpaidOrderProvider)) {
+      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
+    }
+  }
+
   /// Runs [request] after all earlier ones, unless the login changed. After
   /// each wait it asks `isCurrent` whether its answer still counts.
   Future<Failure?> _enqueue(
     Future<Failure?> Function(bool Function() isCurrent) request,
+  ) => _enqueueOr(null, request);
+
+  /// Like [_enqueue], with the answer for a login that changed.
+  Future<T> _enqueueOr<T>(
+    T dropped,
+    Future<T> Function(bool Function() isCurrent) request,
   ) {
     final Object? login = _login;
     bool isCurrent() => login != null && identical(_login, login);
-    final Future<Failure?> result = _lastRequest.then(
-      (_) => isCurrent() ? request(isCurrent) : Future<Failure?>.value(),
+    final Future<T> result = _lastRequest.then(
+      (_) => isCurrent() ? request(isCurrent) : dropped,
     );
     _lastRequest = result.then<void>((_) {}, onError: (_) {});
     return result;

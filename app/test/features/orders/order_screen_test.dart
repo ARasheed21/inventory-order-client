@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:core/core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:inventory_app/config/router.dart';
+
+import '../../support/fake_auth_repository.dart';
+import '../../support/fake_order_repository.dart';
+import '../../support/pump_app.dart';
+
+void main() {
+  late FakeAuthRepository login;
+  late FakeOrderRepository orders;
+  late FakeOrderFeed feed;
+
+  setUp(() {
+    login = FakeAuthRepository(stored: sessionOf('alice'));
+    orders = FakeOrderRepository()..stored = orderOf(<int, int>{1: 3, 2: 2});
+    feed = FakeOrderFeed();
+  });
+
+  final Finder pay = find.byKey(const Key('payOrder'));
+  final Finder cancel = find.byKey(const Key('cancelOrder'));
+  final Finder explanation = find.byKey(const Key('orderExplanation'));
+
+  String text(WidgetTester tester, Finder finder) =>
+      tester.widget<Text>(finder).data!;
+  String status(WidgetTester tester) =>
+      text(tester, find.byKey(const Key('orderStatus')));
+
+  Future<void> openOrder(WidgetTester tester, [String id = 'o-1']) async {
+    await pumpApp(tester, login, orders: orders, feed: feed);
+    GoRouter.of(tester.element(productSearch)).go(AppRoutes.order(id));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows the order and the time left', (WidgetTester tester) async {
+    await openOrder(tester);
+    expect(status(tester), 'Waiting for payment');
+    expect(text(tester, find.byKey(const Key('timeLeft'))), '15:00');
+    expect(find.text('3 × Product 1'), findsOneWidget);
+    expect(find.text('USD 3.00'), findsOneWidget);
+    expect(find.text('USD 7.00'), findsOneWidget);
+    expect(find.text('Tahrir 1'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 61));
+    expect(text(tester, find.byKey(const Key('timeLeft'))), '13:59');
+    expect(
+      find.bySemanticsLabel(AppStrings.orders.spokenTimeLeft(839)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('copies the order number', (WidgetTester tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await openOrder(tester);
+    await tester.tap(find.byTooltip(AppStrings.orders.copyNumber));
+    await tester.pumpAndSettle();
+    expect(copied, 'o-1');
+    expect(find.text(AppStrings.orders.numberCopied), findsOneWidget);
+  });
+
+  testWidgets('pays only once the server says so', (WidgetTester tester) async {
+    orders.gate = Completer<void>();
+    await openOrder(tester);
+    await tester.tap(pay);
+    await tester.pump();
+    expect(isEnabled(tester, pay), isFalse);
+    expect(status(tester), 'Waiting for payment');
+
+    orders.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(status(tester), 'Paid');
+    expect(text(tester, explanation), AppStrings.orders.thanks);
+    expect(pay, findsNothing);
+    expect(cancel, findsNothing);
+  });
+
+  testWidgets('explains a failed payment and offers it again', (
+    WidgetTester tester,
+  ) async {
+    orders.changeRefusal = const ServerFailure();
+    await openOrder(tester);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(text(tester, explanation), AppStrings.orders.paymentFailed);
+    expect(isEnabled(tester, pay), isTrue);
+  });
+
+  testWidgets('asks before it cancels', (WidgetTester tester) async {
+    await openOrder(tester);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.orders.keep));
+    await tester.pumpAndSettle();
+    expect(orders.calls, isNot(contains('cancel')));
+
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmCancel')));
+    await tester.pumpAndSettle();
+    expect(status(tester), 'Cancelled');
+    expect(text(tester, explanation), AppStrings.orders.cancelled);
+    expect(pay, findsNothing);
+  });
+
+  testWidgets('turns off payment when the time is over, and says why', (
+    WidgetTester tester,
+  ) async {
+    orders.stored = orderOf(<int, int>{1: 1}, secondsToPay: 2);
+    await openOrder(tester);
+    expect(pay, findsOneWidget);
+    orders.become(OrderStatus.cancelled);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(pay, findsNothing);
+    expect(cancel, findsNothing);
+    expect(text(tester, explanation), AppStrings.orders.timeIsOver);
+  });
+
+  testWidgets('follows live messages while it is open', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester);
+    expect(feed.isWatched, isTrue);
+    orders.become(OrderStatus.paid);
+    feed.hint(OrderEvent.paid);
+    await tester.pumpAndSettle();
+    expect(status(tester), 'Paid');
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(feed.isWatched, isFalse);
+  });
+
+  testWidgets('an unpaid order can be opened again, a paid one cannot', (
+    WidgetTester tester,
+  ) async {
+    final Finder link = find.byKey(const Key('openUnpaidOrder'));
+    await openOrder(tester);
+    expect(find.text('Pay USD 7.00'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.shell.ordersComing), findsOneWidget);
+    expect(link, findsNothing);
+  });
+
+  testWidgets('an empty cart leads to the order that was not paid yet', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, login, orders: orders, feed: feed);
+    await openTab(tester, AppStrings.shell.cart);
+    await tester.tap(find.byKey(const Key('openUnpaidOrder')));
+    await tester.pumpAndSettle();
+    expect(find.text('o-1'), findsOneWidget);
+  });
+
+  testWidgets('loads again when the app comes back', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester);
+    orders.become(OrderStatus.paid);
+    for (final AppLifecycleState state in <AppLifecycleState>[
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(status(tester), 'Paid');
+  });
+
+  testWidgets('keeps the order when loading it again fails', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester);
+    orders.refusal = const NetworkFailure();
+    await tester.fling(find.byType(Divider), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.common.staleData), findsOneWidget);
+    expect(find.text('o-1'), findsOneWidget);
+  });
+
+  testWidgets('an order of someone else is not shown', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester, 'o-2');
+    expect(find.text(StringsError.notFound), findsOneWidget);
+    expect(feed.isWatched, isFalse);
+  });
+
+  testWidgets('an open question closes with the login', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    login.expire();
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.orders.cancelQuestion), findsNothing);
+    expect(loginButton, findsOneWidget);
+  });
+
+  testWidgets('fits a small phone with large text', (
+    WidgetTester tester,
+  ) async {
+    useSmallPhone(tester);
+    await openOrder(tester);
+    expect(tester.takeException(), isNull);
+    await tester.dragUntilVisible(
+      cancel,
+      find.byType(ListView).last,
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:core/core.dart';
 
-/// Reusable auth text field with design-token styling (Constitution VII).
+/// Text field of the forms, with design-token styling (Constitution VII).
 ///
 /// Uses [AppColors], [AppSpacing], [AppRadius] — no raw color literals
-/// (FR-004). All labels come from [AppStrings.auth] so future `.arb`
+/// (FR-004). All labels come from [AppStrings] so future `.arb`
 /// extraction is mechanical.
-class AuthFormField extends StatelessWidget {
-  const AuthFormField({
+class AppFormField extends StatelessWidget {
+  const AppFormField({
     super.key,
     required this.controller,
     required this.label,

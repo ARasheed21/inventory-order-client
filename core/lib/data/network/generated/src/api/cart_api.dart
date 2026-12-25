@@ -10,8 +10,11 @@ import 'package:dio/dio.dart';
 
 import 'package:built_collection/built_collection.dart';
 import 'package:core/data/network/generated/src/api_util.dart';
+import 'package:core/data/network/generated/src/model/api_error.dart';
 import 'package:core/data/network/generated/src/model/cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/cart_response.dart';
+import 'package:core/data/network/generated/src/model/checkout_request.dart';
+import 'package:core/data/network/generated/src/model/order_response.dart';
 import 'package:core/data/network/generated/src/model/update_cart_item_request.dart';
 
 class CartApi {
@@ -103,6 +106,99 @@ class CartApi {
     }
 
     return Response<CartResponse>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Order the whole cart
+  /// Creates a pending order from everything in the cart, reserves its units for 15 minutes and empties the cart, or changes nothing. Safe to send again after a lost reply: the cart is empty then, which returns 409 instead of a second order.
+  ///
+  /// Parameters:
+  /// * [checkoutRequest]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [OrderResponse] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<OrderResponse>> checkOut({
+    required CheckoutRequest checkoutRequest,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/cart/checkout';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {'type': 'http', 'scheme': 'bearer', 'name': 'bearerAuth'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CheckoutRequest);
+      _bodyData = _serializers.serialize(checkoutRequest, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    OrderResponse? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(OrderResponse),
+                )
+                as OrderResponse;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OrderResponse>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

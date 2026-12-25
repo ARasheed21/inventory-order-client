@@ -52,6 +52,17 @@ void main() {
     expect(cart.loads, 2, reason: 'other products may have changed');
   });
 
+  testWidgets('its message does not cover the way to check out', (
+    WidgetTester tester,
+  ) async {
+    await openProduct1(tester);
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    await openTab(tester, AppStrings.shell.cart);
+    expect(find.byKey(const Key('checkOut')).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('adds once while the server has not answered', (
     WidgetTester tester,
   ) async {
@@ -128,6 +139,25 @@ void main() {
     cart.gate!.complete();
     await tester.pumpAndSettle();
     expect(loginButton, findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('says nothing when the customer logged in again meanwhile', (
+    WidgetTester tester,
+  ) async {
+    cart.gate = Completer<void>();
+    await openProduct1(tester);
+    await tester.tap(addButton);
+    await tester.pump();
+    await login.logout();
+    await tester.pumpAndSettle();
+    await tester.enterText(usernameField, 'alice');
+    await tester.enterText(passwordField, 'pw');
+    await tester.tap(loginButton);
+    await tester.pumpAndSettle();
+    expect(productSearch, findsOneWidget);
+    cart.gate!.complete();
+    await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
   });
 

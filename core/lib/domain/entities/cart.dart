@@ -65,6 +65,17 @@ final class CartLine {
       CartLine(item: item.withQuantity(quantity), product: product);
 }
 
+/// Why a cart cannot be ordered as it is.
+enum CheckoutObstacle {
+  empty,
+
+  /// A product is gone, sold out or short, or its price is not known.
+  unavailable,
+
+  /// An order has one currency.
+  currencies,
+}
+
 /// What the customer is about to buy.
 @immutable
 final class Cart {
@@ -95,6 +106,21 @@ final class Cart {
   /// Whether every line has a price and is part of [totals].
   bool get isTotalComplete =>
       lines.every((CartLine line) => line.total != null);
+
+  /// `null` when everything can be ordered.
+  CheckoutObstacle? get obstacle {
+    if (lines.isEmpty) return CheckoutObstacle.empty;
+    if (!isTotalComplete || lines.any((CartLine line) => line.isShort)) {
+      return CheckoutObstacle.unavailable;
+    }
+    return totals.length > 1 ? CheckoutObstacle.currencies : null;
+  }
+
+  /// Units by product id.
+  Map<String, int> get units => <String, int>{
+    for (final CartLine line in lines)
+      line.item.productId: quantityOf(line.item.productId),
+  };
 
   /// How many units of a product are in the cart.
   int quantityOf(String productId) => lines

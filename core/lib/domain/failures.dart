@@ -14,6 +14,10 @@ sealed class Failure {
   /// Friendly, localized message safe to render directly in the UI.
   final String userMessage;
 
+  /// Says more than [userMessage] where a form does not show each reason
+  /// beside its field.
+  String get details => userMessage;
+
   @override
   String toString() => '$runtimeType($userMessage)';
 }
@@ -61,6 +65,10 @@ final class ValidationFailure extends Failure {
   ///
   /// Treat as read-only; mutation by callers is a contract violation.
   final Map<String, String> fields;
+
+  @override
+  String get details =>
+      fields.values.firstOrNull ?? serverMessage ?? userMessage;
 }
 
 final class RateLimitedFailure extends Failure {

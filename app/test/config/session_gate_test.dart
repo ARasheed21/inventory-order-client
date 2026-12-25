@@ -14,18 +14,23 @@ void main() {
   });
 
   /// Where [page] leads after its login expired and a customer logged in.
-  Future<String?> returnTo(Uri page) async {
+  Future<String?> returnTo(Uri page, {String as = 'alice'}) async {
+    gate.redirect(page);
     login.expire();
     final String toLogin = gate.redirect(page)!;
     expect(Uri.parse(toLogin).path, AppRoutes.login);
     expect(gate.redirect(Uri.parse(toLogin)), isNull);
-    await login.login('alice', 'pw');
+    await login.login(as, 'pw');
     return gate.redirect(Uri.parse(toLogin));
   }
 
   test('returns to a page whose address needs encoding', () async {
     final Uri page = Uri(path: '/products/a b&c=d?e');
     expect(await returnTo(page), '$page');
+  });
+
+  test('someone else starts in the shop', () async {
+    expect(await returnTo(Uri.parse('/orders/o-1'), as: 'bob'), AppRoutes.shop);
   });
 
   test('a customer who logs in on the staff notice gets to the shop', () async {
