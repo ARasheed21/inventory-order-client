@@ -24,6 +24,11 @@ class CatalogFilter extends _$CatalogFilter {
   @override
   ProductFilter build() => const ProductFilter();
 
+  /// The same search and category again keeps the list that is loaded.
+  @override
+  bool updateShouldNotify(ProductFilter previous, ProductFilter next) =>
+      previous != next;
+
   void search(String text) =>
       state = ProductFilter(search: text.trim(), category: state.category);
 
@@ -57,8 +62,7 @@ class CatalogNotifier extends _$CatalogNotifier {
   AsyncState<Catalog> build() {
     ref.watch(catalogFilterProvider);
     final Object first = _running = Object();
-    _refreshing = null;
-    ref.onDispose(() => _running = null);
+    ref.onDispose(() => _running = _refreshing = null);
     scheduleMicrotask(() {
       if (identical(_running, first)) unawaited(refresh());
     });
@@ -100,7 +104,10 @@ class CatalogNotifier extends _$CatalogNotifier {
 
   /// Adds the next page, if there is one and it is not loading already.
   Future<void> loadMore() async {
-    await _refreshing;
+    // A new filter or refresh may have started while this one was waiting.
+    while (_refreshing != null) {
+      await _refreshing;
+    }
     if (_running == null) return;
     final Catalog? shown = state.dataOrNull;
     if (shown == null ||
@@ -114,22 +121,33 @@ class CatalogNotifier extends _$CatalogNotifier {
         .read(productRepositoryProvider)
         .list(ref.read(catalogFilterProvider), page: _nextPage);
     if (!identical(_running, load)) return;
+    // The product page may have changed the list in the meantime.
+    final List<Product> products = state.dataOrNull!.products;
     result.fold(
-      (Failure failure) =>
-          _show(shown.products, AsyncState<bool>.error(failure)),
+      (Failure failure) => _show(products, AsyncState<bool>.error(failure)),
       (ProductPage page) {
         _nextPage++;
         // A product added in the meantime pushes others to the next page.
         final Set<String> ids = <String>{
-          for (final Product p in shown.products) p.id,
+          for (final Product p in products) p.id,
         };
         _show(<Product>[
-          ...shown.products,
+          ...products,
           for (final Product p in page.products)
             if (ids.add(p.id)) p,
         ], AsyncState<bool>.data(page.hasMore));
       },
     );
+  }
+
+  /// Shows the [current] state of one product, or drops it when it is gone.
+  void update(String id, Product? current) {
+    final Catalog? shown = state.dataOrNull;
+    if (shown == null) return;
+    _show(<Product>[
+      for (final Product p in shown.products)
+        if (p.id != id) p else ?current,
+    ], shown.more);
   }
 
   void _show(List<Product> products, AsyncState<bool> more) =>

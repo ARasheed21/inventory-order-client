@@ -129,6 +129,71 @@ void main() {
     expect(find.text(AppStrings.shop.nothingFound), findsOneWidget);
   });
 
+  testWidgets('searching for the same again keeps the list', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    await tester.enterText(productSearch, 'product 1');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(shop.listed, hasLength(2));
+
+    shop.failure = const NetworkFailure();
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(shop.listed, hasLength(2));
+    expect(find.text('Product 1'), findsOneWidget);
+  });
+
+  testWidgets('coming back from a product leaves the keyboard closed', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    await tester.enterText(productSearch, 'product');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Product 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(productSearch, findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('fits a small phone on its side with the keyboard open', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester);
+    expect(find.byType(ChoiceChip), findsWidgets);
+
+    await tester.showKeyboard(productSearch);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.enterText(productSearch, 'product 2');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.text('Product 2'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader names the search field, also when filled', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await open(tester);
+    await tester.enterText(productSearch, 'lamp');
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(
+      tester.getSemantics(find.byType(EditableText)),
+      containsSemantics(
+        isTextField: true,
+        value: 'lamp',
+        label: AppStrings.shop.searchHint,
+      ),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('says when the shop is empty', (WidgetTester tester) async {
     shop.products = <Product>[];
     await open(tester);

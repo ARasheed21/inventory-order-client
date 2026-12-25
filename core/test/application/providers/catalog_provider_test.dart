@@ -189,25 +189,97 @@ void main() {
       await pumpEventQueue();
       expect(repository.requests, hasLength(before + 1));
     });
+
+    test('the same search and category again changes nothing', () async {
+      await repository.requests.single.answer(pageOf(1, 2));
+      container.read(catalogFilterProvider.notifier)
+        ..search(' ')
+        ..category(null);
+      await pumpEventQueue();
+      expect(repository.requests, hasLength(1));
+      expect(shown(), <String>['1', '2']);
+    });
+
+    test('a next page waits for the newest refresh', () async {
+      await repository.requests.single.answer(pageOf(1, 2, hasMore: true));
+      unawaited(notifier.refresh());
+      unawaited(notifier.loadMore());
+      final PageRequest slow = repository.requests.last;
+
+      container.read(catalogFilterProvider.notifier).search('x');
+      await pumpEventQueue();
+      await repository.requests.last.answer(pageOf(5, 6, hasMore: true));
+      final Future<Failure?> refresh = notifier.refresh();
+      final PageRequest newest = repository.requests.last;
+      await slow.answer(pageOf(1, 2, hasMore: true));
+      expect(repository.requests.last, same(newest));
+
+      await newest.answer(pageOf(7, 8));
+      await refresh;
+      expect(shown(), <String>['7', '8']);
+      final int before = repository.requests.length;
+      unawaited(notifier.refresh());
+      expect(repository.requests, hasLength(before + 1));
+    });
+
+    test('takes over what the product page found out', () async {
+      await repository.requests.single.answer(pageOf(1, 3, hasMore: true));
+      unawaited(notifier.loadMore());
+      await pumpEventQueue();
+
+      repository.onFetch = (String id) async => id == 'p-1'
+          ? Right(productOf(1, available: 0))
+          : const Left(NotFoundFailure());
+      container
+        ..listen(productNotifierProvider('p-1'), (_, _) {})
+        ..listen(productNotifierProvider('p-2'), (_, _) {});
+      await pumpEventQueue();
+      expect(shown(), <String>['1', '3']);
+      expect(state().dataOrNull!.products.first.isOutOfStock, isTrue);
+
+      await repository.requests.last.answer(pageOf(4, 4));
+      expect(shown(), <String>['1', '3', '4']);
+      expect(state().dataOrNull!.products.first.isOutOfStock, isTrue);
+    });
   });
 
-  test('answers after the page closed are ignored', () async {
+  test('a next page that arrives after closing is dropped', () async {
     final ProviderSubscription<AsyncState<Catalog>> page = container.listen(
       catalogNotifierProvider,
       (_, _) {},
     );
-    final CatalogNotifier notifier = container.read(
-      catalogNotifierProvider.notifier,
-    );
     await pumpEventQueue();
-    unawaited(notifier.refresh());
-    unawaited(notifier.loadMore());
+    await repository.requests.single.answer(pageOf(1, 2, hasMore: true));
+    unawaited(container.read(catalogNotifierProvider.notifier).loadMore());
+    await pumpEventQueue();
+    expect(repository.requests.last.page, 1);
+
     page.close();
     await container.pump();
-    for (final PageRequest request in repository.requests) {
-      await request.answer(pageOf(1, 1));
-    }
+    await repository.requests.last.answer(pageOf(3, 4, hasMore: true));
     await pumpEventQueue();
+    expect(repository.requests, hasLength(2));
+
+    container.listen(catalogNotifierProvider, (_, _) {});
+    expect(container.read(catalogNotifierProvider).isLoading, isTrue);
+    await pumpEventQueue();
+    expect(repository.requests.last.page, 0);
+  });
+
+  test('closing while the first page loads ends a waiting next page', () async {
+    final ProviderSubscription<AsyncState<Catalog>> page = container.listen(
+      catalogNotifierProvider,
+      (_, _) {},
+    );
+    await pumpEventQueue();
+    final Future<void> more = container
+        .read(catalogNotifierProvider.notifier)
+        .loadMore();
+    page.close();
+    await container.pump();
+    await repository.requests.single.answer(pageOf(1, 2, hasMore: true));
+    await more;
+    expect(repository.requests, hasLength(1));
   });
 
   test('search and category are kept together', () {
@@ -288,6 +360,14 @@ void main() {
         state(),
         const AsyncState<ProductDetails>.error(NotFoundFailure()),
       );
+    });
+
+    test('a product opened without the shop does not load the list', () async {
+      repository.onFetch = (_) async => Right(productOf(1));
+      container.listen(productNotifierProvider('p-1'), (_, _) {});
+      await pumpEventQueue();
+      expect(state().dataOrNull!.product.name, 'Product 1');
+      expect(repository.requests, isEmpty);
     });
 
     test('an unknown product loads, and can be tried again', () async {

@@ -52,6 +52,9 @@ class ProductNotifier extends _$ProductNotifier {
         .read(productRepositoryProvider)
         .fetch(id);
     if (!identical(_running, load)) return;
+    result.fold((Failure failure) {
+      if (failure is NotFoundFailure) _updateList(null);
+    }, _updateList);
     state = result.fold((Failure failure) {
       final Product? shown = state.dataOrNull?.product;
       return shown == null || failure is NotFoundFailure
@@ -60,5 +63,12 @@ class ProductNotifier extends _$ProductNotifier {
               ProductDetails(shown, outdated: true),
             );
     }, (Product p) => AsyncState<ProductDetails>.data(ProductDetails(p)));
+  }
+
+  /// Keeps an open product list in step with this page.
+  void _updateList(Product? current) {
+    if (ref.exists(catalogNotifierProvider)) {
+      ref.read(catalogNotifierProvider.notifier).update(id, current);
+    }
   }
 }

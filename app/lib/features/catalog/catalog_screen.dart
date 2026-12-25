@@ -16,6 +16,8 @@ import 'stock_text.dart';
 class CatalogScreen extends ConsumerWidget {
   const CatalogScreen({super.key});
 
+  static const double _roomForCategories = 200;
+
   Future<void> _refresh(BuildContext context, WidgetRef ref) async {
     unawaited(ref.read(categoriesNotifierProvider.notifier).reload());
     final Failure? failure = await ref
@@ -35,29 +37,39 @@ class CatalogScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: Text(AppStrings.shell.shop)),
-    body: Column(
-      children: <Widget>[
-        const CatalogFilterBar(),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => _refresh(context, ref),
-            child: ref
-                .watch(catalogNotifierProvider)
-                .when(
-                  loading: () => const _Message(Loading()),
-                  data: (Catalog catalog) => catalog.products.isEmpty
-                      ? _Message(_Empty(ref.watch(catalogFilterProvider)))
-                      : _ProductList(catalog),
-                  error: (Failure failure) => _Message(
-                    LoadError(
-                      message: failure.userMessage,
-                      onRetry: () => _refresh(context, ref),
+    body: LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints space) => Column(
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: space.maxHeight),
+            child: SingleChildScrollView(
+              // A phone on its side has little room above the keyboard.
+              child: CatalogFilterBar(
+                showCategories: space.maxHeight >= _roomForCategories,
+              ),
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => _refresh(context, ref),
+              child: ref
+                  .watch(catalogNotifierProvider)
+                  .when(
+                    loading: () => const _Message(Loading()),
+                    data: (Catalog catalog) => catalog.products.isEmpty
+                        ? _Message(_Empty(ref.watch(catalogFilterProvider)))
+                        : _ProductList(catalog),
+                    error: (Failure failure) => _Message(
+                      LoadError(
+                        message: failure.userMessage,
+                        onRetry: () => _refresh(context, ref),
+                      ),
                     ),
                   ),
-                ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -151,7 +163,11 @@ class _ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    onTap: () => context.go(AppRoutes.product(product.id)),
+    onTap: () {
+      // Otherwise the keyboard opens again when coming back.
+      FocusManager.instance.primaryFocus?.unfocus();
+      context.go(AppRoutes.product(product.id));
+    },
     title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
     subtitle: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -62,6 +62,10 @@ void main() {
     await tester.tap(find.text('Product 1'));
     await tester.pumpAndSettle();
     expect(onPage(AppStrings.shop.outOfStock), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.shop.outOfStock), findsOneWidget);
   });
 
   testWidgets('without a connection it shows what the list knew', (

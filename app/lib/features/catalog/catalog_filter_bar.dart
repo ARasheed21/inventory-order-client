@@ -7,12 +7,17 @@ import 'package:core/core.dart';
 
 /// Search field and category chips above the product list.
 class CatalogFilterBar extends StatelessWidget {
-  const CatalogFilterBar({super.key});
+  const CatalogFilterBar({this.showCategories = true, super.key});
+
+  final bool showCategories;
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: <Widget>[_SearchField(), _CategoryChips()],
+    children: <Widget>[
+      const _SearchField(),
+      if (showCategories) const _CategoryChips(),
+    ],
   );
 }
 
@@ -69,7 +74,8 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
         onSubmitted: (_) => _searchNow(),
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: AppStrings.shop.searchHint,
+          // A label, because screen readers lose a hint once there is text.
+          labelText: AppStrings.shop.searchHint,
           prefixIcon: const Icon(Icons.search),
           suffixIcon: _text.text.isEmpty
               ? null
