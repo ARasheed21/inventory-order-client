@@ -25,6 +25,24 @@ final authRepositoryProvider = Provider<AuthRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef AuthRepositoryRef = ProviderRef<AuthRepository>;
+String _$loginWaitHash() => r'4ad6a08e3cc15c88b8acba42ab4fda496de7960a';
+
+/// Counts down until the server accepts a login again. Kept outside the login
+/// page, because leaving the page does not end the wait. `null`: no wait.
+///
+/// Copied from [LoginWait].
+@ProviderFor(LoginWait)
+final loginWaitProvider = NotifierProvider<LoginWait, LoginWaitTime?>.internal(
+  LoginWait.new,
+  name: r'loginWaitProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$loginWaitHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+typedef _$LoginWait = Notifier<LoginWaitTime?>;
 String _$authNotifierHash() => r'296da48f17c470dd7f212a1dc8c9b1376fa35d02';
 
 /// Login, registration and logout for the screens.

@@ -50,6 +50,7 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
       StreamController<Session?>.broadcast();
   Session? _current;
   bool _sessionExpired = false;
+  int _loginNumber = 0;
 
   /// The running refresh and the refresh token it was started for.
   (String, Future<Session?>)? _refreshing;
@@ -62,6 +63,9 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
 
   @override
   String? get accessToken => _current?.accessToken;
+
+  @override
+  int get loginNumber => _loginNumber;
 
   @override
   Stream<Session?> watchSession() =>
@@ -292,6 +296,7 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
       _current?.refreshToken == session.refreshToken;
 
   Future<void> _start(Session session) {
+    _loginNumber++;
     _sessionExpired = false;
     _readCache.clear();
     return _keep(session);
@@ -308,6 +313,7 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
   }
 
   Future<void> _end({bool expired = false}) {
+    _loginNumber++;
     _sessionExpired = expired;
     _readCache.clear();
     _announce(null);

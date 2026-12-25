@@ -25,8 +25,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _username = TextEditingController();
   final TextEditingController _password = TextEditingController();
   String? _message;
-  Timer? _countdown;
-  int _secondsLeft = 0;
 
   @override
   void initState() {
@@ -38,7 +36,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
-    _countdown?.cancel();
     _username.dispose();
     _password.dispose();
     super.dispose();
@@ -48,28 +45,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (next is! AuthFailure) return;
     final Failure failure = next.failure;
     if (failure is RateLimitedFailure) {
-      _startCountdown(failure.retryAfter ?? const Duration(seconds: 60));
+      ref
+          .read(loginWaitProvider.notifier)
+          .start(failure.retryAfter ?? const Duration(seconds: 60));
     } else {
       setState(() => _message = failure.userMessage);
     }
   }
 
-  void _startCountdown(Duration wait) {
-    _countdown?.cancel();
-    setState(() {
-      _message = null;
-      _secondsLeft = wait.inSeconds;
-    });
-    // `tick` also counts the seconds that passed while the app was paused.
-    _countdown = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      final int left = wait.inSeconds - timer.tick;
-      if (left <= 0) timer.cancel();
-      setState(() => _secondsLeft = left > 0 ? left : 0);
-    });
-  }
-
   void _submit() {
-    if (_secondsLeft > 0 || !_form.currentState!.validate()) return;
+    if (ref.read(loginWaitProvider) != null ||
+        !_form.currentState!.validate()) {
+      return;
+    }
     setState(() => _message = null);
     unawaited(
       ref
@@ -86,9 +74,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     ref.listen(authNotifierProvider, _onState);
     final bool loading = ref.watch(authNotifierProvider) is AuthAuthenticating;
-    final String? message = _secondsLeft > 0
-        ? AppStrings.auth.rateLimited(_secondsLeft)
-        : _message;
+    final LoginWaitTime? wait = ref.watch(loginWaitProvider);
+    final String? message = _message;
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.auth.loginTitle)),
       body: Form(
@@ -96,7 +83,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: <Widget>[
-            if (message != null) AuthBanner(message),
+            if (wait != null)
+              AuthBanner(
+                AppStrings.auth.rateLimited(wait.left),
+                // Constant, so that a screen reader says it only once.
+                spoken: AppStrings.auth.rateLimited(wait.total),
+              )
+            else if (message != null)
+              AuthBanner(message),
             AuthFormField(
               key: const Key('usernameField'),
               controller: _username,
@@ -119,7 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               key: const Key('loginButton'),
               label: AppStrings.auth.signInAction,
               loading: loading,
-              onPressed: _secondsLeft > 0 ? null : _submit,
+              onPressed: wait != null ? null : _submit,
             ),
             TextButton(
               onPressed: loading ? null : () => context.go(AppRoutes.register),

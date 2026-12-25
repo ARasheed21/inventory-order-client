@@ -142,6 +142,31 @@ void main() {
     });
   });
 
+  test('a late profile of the last login is not shown to the next', () async {
+    final Completer<Either<Failure, Profile>> late =
+        Completer<Either<Failure, Profile>>();
+    repository.onProfile = () => late.future;
+    final ProviderSubscription<AsyncState<Profile>> firstPage = container
+        .listen(profileNotifierProvider, (_, _) {});
+    await pumpEventQueue();
+    firstPage.close();
+    await container.pump();
+
+    const Profile bob = Profile(
+      id: 'u-2',
+      username: 'bob',
+      email: 'bob@example.com',
+      roles: <Role>{Role.customer},
+    );
+    repository.onProfile = () async => const Right(bob);
+    container.listen(profileNotifierProvider, (_, _) {});
+    await pumpEventQueue();
+    late.complete(const Right(_profile));
+    await pumpEventQueue();
+
+    expect(container.read(profileNotifierProvider).dataOrNull, bob);
+  });
+
   test('a profile names the highest role', () {
     Role roleOf(List<String> roles) =>
         Profile.fromJson(<String, dynamic>{'roles': roles}).role;

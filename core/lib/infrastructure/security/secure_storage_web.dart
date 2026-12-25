@@ -5,7 +5,7 @@ import 'credential_storage.dart';
 ///
 /// Preferred path (requires backend `Set-Cookie`):
 /// - Refresh token in server-set `httpOnly` `Secure` `SameSite=Strict` cookie.
-/// - Access token kept only in memory (`SessionCache`), never persisted.
+/// - Access token kept only in memory, never persisted.
 ///
 /// Fallback when httpOnly is infeasible (e.g., local dev without cookie support):
 /// - Encrypted `localStorage` entry via Web Crypto AES-GCM with a per-install

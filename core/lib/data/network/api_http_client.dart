@@ -9,6 +9,10 @@ abstract interface class SessionCredentials {
   /// Current access token, or `null` when logged out.
   String? get accessToken;
 
+  /// Changes with every login and logout, but not with a renewal, so that a
+  /// request can tell whether it still belongs to the current login.
+  int get loginNumber;
+
   /// Performs a silent refresh (FR-010). Returns the new access token, or
   /// `null` when the login is over. Throws a [DioException] when the server
   /// could not answer.
@@ -43,6 +47,7 @@ Dio buildDio({
     AuthInterceptor(
       dio: dio,
       getAccessToken: () => credentials.accessToken,
+      getLoginNumber: () => credentials.loginNumber,
       renewAccessToken: () => credentials.renewAccessToken(),
     ),
   );

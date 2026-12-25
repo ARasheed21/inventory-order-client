@@ -6,7 +6,7 @@ part of 'profile_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$profileNotifierHash() => r'37a4f8756c1be95eb40f5e3536d4c2b7e986a4cd';
+String _$profileNotifierHash() => r'400e92855e905d93fed10d4d8c2caa5016d05808';
 
 /// Who is logged in, as the server sees it (FR-010).
 ///

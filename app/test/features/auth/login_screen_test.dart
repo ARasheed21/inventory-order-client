@@ -95,8 +95,23 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     expect(repository.submitted, hasLength(1));
 
-    await tester.pump(const Duration(seconds: 2));
+    // A screen reader hears the wait once, not every second.
+    final Finder announced = find.bySemanticsLabel(
+      AppStrings.auth.rateLimited(3),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(bannerText(tester), AppStrings.auth.rateLimited(2));
+    expect(announced, findsOneWidget);
+
+    // Leaving the page does not end the wait.
+    await tester.tap(find.text(AppStrings.auth.goToRegister));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(AppStrings.auth.goToLogin));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(bannerText(tester), AppStrings.auth.rateLimited(1));
+    expect(isEnabled(tester, loginButton), isFalse);
 
     await tester.pump(const Duration(seconds: 1));
     expect(banner, findsNothing);

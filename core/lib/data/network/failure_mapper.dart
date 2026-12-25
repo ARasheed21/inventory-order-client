@@ -68,14 +68,27 @@ Duration? _parseRetryAfter(Response<dynamic>? response) {
   if (raw == null) return const Duration(seconds: 60);
   final String value = raw.trim();
   final int? seconds = int.tryParse(value);
-  if (seconds != null) return Duration(seconds: seconds);
-  try {
-    final DateTime date = DateTime.parse(value).toUtc();
-    final Duration diff = date.difference(DateTime.now().toUtc());
-    return diff.isNegative ? const Duration(seconds: 60) : diff;
-  } catch (_) {
-    return const Duration(seconds: 60);
-  }
+  final Duration? wait = seconds != null
+      ? Duration(seconds: seconds)
+      : _parseHttpDate(value)?.difference(DateTime.now().toUtc());
+  if (wait == null) return const Duration(seconds: 60);
+  return wait.inSeconds < 1 ? const Duration(seconds: 1) : wait;
+}
+
+/// Reads the date form of HTTP headers, `Wed, 21 Oct 2026 07:28:00 GMT`.
+/// `HttpDate` does this too, but lives in `dart:io`, which the web lacks.
+DateTime? _parseHttpDate(String value) {
+  const List<String> months = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final RegExpMatch? m = RegExp(
+    r'^\w{3}, (\d{2}) (\w{3}) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$',
+  ).firstMatch(value);
+  final int month = months.indexOf(m?.group(2) ?? '') + 1;
+  if (m == null || month == 0) return null;
+  int part(int group) => int.parse(m.group(group)!);
+  return DateTime.utc(part(3), month, part(1), part(4), part(5), part(6));
 }
 
 ValidationFailure _mapValidation(Response<dynamic>? response) {

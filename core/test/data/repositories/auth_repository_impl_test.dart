@@ -73,6 +73,9 @@ final class _Harness implements SessionCredentials {
   String? get accessToken => repository.accessToken;
 
   @override
+  int get loginNumber => repository.loginNumber;
+
+  @override
   Future<String?> renewAccessToken() => repository.renewAccessToken();
 
   Future<void> loggedIn() async {

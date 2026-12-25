@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:meta/meta.dart';
 import 'package:riverpod/riverpod.dart';
@@ -39,6 +41,34 @@ final class AuthFailure extends AuthState {
 /// The repository registered by `configureCore`; tests override it.
 @Riverpod(keepAlive: true)
 AuthRepository authRepository(Ref ref) => getIt<AuthRepository>();
+
+/// The wait after too many attempts, in whole seconds.
+typedef LoginWaitTime = ({int total, int left});
+
+/// Counts down until the server accepts a login again. Kept outside the login
+/// page, because leaving the page does not end the wait. `null`: no wait.
+@Riverpod(keepAlive: true)
+class LoginWait extends _$LoginWait {
+  Timer? _timer;
+
+  @override
+  LoginWaitTime? build() {
+    ref.onDispose(() => _timer?.cancel());
+    return null;
+  }
+
+  void start(Duration wait) {
+    _timer?.cancel();
+    final int total = wait.inSeconds;
+    state = (total: total, left: total);
+    // `tick` also counts the seconds that passed while the app was paused.
+    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      final int left = total - timer.tick;
+      if (left <= 0) timer.cancel();
+      state = left > 0 ? (total: total, left: left) : null;
+    });
+  }
+}
 
 /// Login, registration and logout for the screens.
 ///

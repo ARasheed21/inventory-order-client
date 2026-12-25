@@ -47,6 +47,33 @@ void main() {
     expect((f as RateLimitedFailure).retryAfter, const Duration(seconds: 17));
   });
 
+  test('reads the wait as a date, and never shows a wait of zero', () {
+    Duration? wait(String header) =>
+        (_map(
+                  429,
+                  headers: {
+                    'retry-after': [header],
+                  },
+                )
+                as RateLimitedFailure)
+            .retryAfter;
+    final DateTime now = DateTime.now().toUtc();
+    final DateTime end = now.add(const Duration(seconds: 90));
+    String two(int n) => '$n'.padLeft(2, '0');
+    const List<String> months = <String>[
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final String date =
+        'Mon, ${two(end.day)} ${months[end.month - 1]} ${end.year} '
+        '${two(end.hour)}:${two(end.minute)}:${two(end.second)} GMT';
+
+    expect(wait(date)!.inSeconds, inInclusiveRange(85, 90));
+    expect(wait('Wed, 21 Oct 2015 07:28:00 GMT'), const Duration(seconds: 1));
+    expect(wait('0'), const Duration(seconds: 1));
+    expect(wait('soon'), const Duration(seconds: 60));
+  });
+
   test('too many attempts waits 60 seconds when the server says nothing', () {
     expect(
       (_map(429) as RateLimitedFailure).retryAfter,

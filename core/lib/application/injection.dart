@@ -82,6 +82,9 @@ final class _LazyCredentials implements SessionCredentials {
   String? get accessToken => _delegate?.accessToken;
 
   @override
+  int get loginNumber => _delegate?.loginNumber ?? 0;
+
+  @override
   Future<String?> renewAccessToken() =>
       _delegate?.renewAccessToken() ?? Future<String?>.value(null);
 }
