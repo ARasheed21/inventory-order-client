@@ -11,6 +11,7 @@ import '../features/catalog/catalog_screen.dart';
 import '../features/catalog/product_screen.dart';
 import '../features/checkout/checkout_screen.dart';
 import '../features/orders/order_screen.dart';
+import '../features/orders/unpaid_order_link.dart';
 import '../features/shell/coming_soon_screen.dart';
 import '../features/shell/customer_shell.dart';
 import '../features/staff/staff_screen.dart';
@@ -76,6 +77,7 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
                 title: AppStrings.shell.orders,
                 body: AppStrings.shell.ordersComing,
                 icon: Icons.receipt_long_outlined,
+                action: const UnpaidOrderLink(),
               ),
               routes: <RouteBase>[
                 GoRoute(

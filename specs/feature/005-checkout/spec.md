@@ -60,8 +60,8 @@ Phase 4 of the customer app, as approved in
 
 ## Not in this phase
 
-The list of orders, its live updates and the timeline (phase 5). Until then an unpaid order can be
-opened again from the Orders tab only as long as the app stays open. Saved addresses, real payments.
+The list of orders, its live updates and the timeline (phase 5). Until then the
+Orders tab and an empty cart lead to the newest order that can still be paid. Saved addresses, real payments.
 
 ## Contract
 

@@ -13,6 +13,7 @@ import '../../widgets/form_banner.dart';
 import '../../widgets/load_error.dart';
 import '../../widgets/loading.dart';
 import '../../widgets/submit_button.dart';
+import '../orders/unpaid_order_link.dart';
 
 /// Asks for the delivery address and orders the cart (PRD stories 21, 22).
 /// The order page opens only after the server has made the order.
@@ -124,6 +125,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               else
                 FormBanner(failure.details),
               const _BackToCart(),
+              if (obstacle == CheckoutObstacle.empty) const UnpaidOrderLink(),
             ] else ...<Widget>[
               ..._fields(),
               for (final Money total in cart.totals)

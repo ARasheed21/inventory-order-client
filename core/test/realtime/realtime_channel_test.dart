@@ -70,8 +70,8 @@ final class _StompServer {
     });
   }
 
-  static Future<_StompServer> start() async =>
-      _StompServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
+  static Future<_StompServer> start({int port = 0}) async =>
+      _StompServer._(await HttpServer.bind(InternetAddress.loopbackIPv4, port));
 
   final HttpServer _http;
   final List<String> tokens = <String>[];
@@ -236,10 +236,12 @@ void main() {
       reporter: reporter,
       retryDelay: const Duration(milliseconds: 10),
     );
-    final StreamSubscription<OrderSignal> watcher = watch('o-1');
+    watch('o-1');
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(channel.isConnected, isFalse);
-    await watcher.cancel();
+    server = await _StompServer.start(port: url.port);
+    await until(() => seen.isNotEmpty);
+    expect(seen, <String>['connected']);
   });
 
   test('a broken message is reported and the next one still arrives', () async {

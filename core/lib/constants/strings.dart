@@ -213,8 +213,12 @@ final class CheckoutStrings {
   String get placeOrder => 'Place order';
 
   String get cartChanged =>
-      'Your cart has changed, and nothing was ordered. '
-      'Please look at it again.';
+      'Your cart has changed. Please look at it again before you order.';
+
+  /// The cart may be empty because an order was made whose reply was lost.
+  String get cartEmptied =>
+      'Your cart is empty now. If you have ordered already, you find your '
+      'order under Orders.';
 
   String get backToCart => 'Back to the cart';
 }
@@ -256,7 +260,11 @@ final class OrderStrings {
 
   String get checkingTime => 'Checking the time left…';
 
-  String get pay => 'Pay';
+  String pay(String? price) => price == null ? 'Pay' : 'Pay $price';
+
+  String get unpaid => 'An order is waiting for your payment.';
+
+  String get openUnpaid => 'Open the order';
 
   String get cancel => 'Cancel order';
 
@@ -273,7 +281,7 @@ final class OrderStrings {
 
   String get timeIsOver =>
       'The 15 minutes to pay are over, so this order cannot be paid any more '
-      'and its products went back to the shop. Nothing was paid. You can '
+      'and its products go back to the shop. Nothing was paid. You can '
       'order them again.';
 
   String get paymentFailed =>
@@ -283,6 +291,12 @@ final class OrderStrings {
   String get paymentUnknown =>
       'We could not find out whether the payment went through. Check your '
       'connection and try again. You will not pay twice.';
+
+  /// Like [paymentUnknown] when it is too late to try again.
+  String get paymentUnknownLate =>
+      'The time to pay is over, and we could not find out whether your '
+      'payment went through. Check your connection and pull down to look '
+      'again.';
 
   String get cancelFailed =>
       'The order could not be cancelled. Please try again.';

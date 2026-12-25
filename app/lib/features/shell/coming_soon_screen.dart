@@ -8,6 +8,7 @@ class ComingSoonScreen extends StatelessWidget {
     required this.title,
     required this.body,
     required this.icon,
+    this.action,
     super.key,
   });
 
@@ -15,13 +16,16 @@ class ComingSoonScreen extends StatelessWidget {
   final String body;
   final IconData icon;
 
+  /// Shown below the text.
+  final Widget? action;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,6 +46,7 @@ class ComingSoonScreen extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
+              ?action,
             ],
           ),
         ),

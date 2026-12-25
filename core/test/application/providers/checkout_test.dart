@@ -152,6 +152,17 @@ void main() {
     expect(cart().lines, isEmpty);
   });
 
+  test('a lost order can be found after the cart was loaded again', () async {
+    orders.losesConnection = true;
+    await checkOut();
+    server.refusal = null;
+    await notifier().refresh();
+    expect(cart().lines, isEmpty);
+    container.listen(unpaidOrderProvider, (_, _) {});
+    await pumpEventQueue();
+    expect(container.read(unpaidOrderProvider).dataOrNull?.id, 'o-1');
+  });
+
   test('can still find the order when only that failed', () async {
     orders
       ..losesReplies = true
@@ -167,7 +178,7 @@ void main() {
     server.stored = <CartItem>[];
     expect(
       refused(await checkOut()).userMessage,
-      AppStrings.checkout.cartChanged,
+      AppStrings.checkout.cartEmptied,
     );
     expect(cart().lines, isEmpty);
   });

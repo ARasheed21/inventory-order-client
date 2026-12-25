@@ -12,6 +12,7 @@ class CustomerShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
+  static const int _shop = 0;
   static const int _cart = 1;
 
   void _open(BuildContext context, int index, WidgetRef ref) {
@@ -20,6 +21,9 @@ class CustomerShell extends ConsumerWidget {
     // Prices and stock may have changed since the cart was loaded.
     if (index == _cart && ref.exists(cartNotifierProvider)) {
       unawaited(ref.read(cartNotifierProvider.notifier).refresh());
+    }
+    if (index != _shop && ref.exists(unpaidOrderProvider)) {
+      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
     }
     // Tapping the open tab again goes back to its first page. The Cart tab
     // always starts there: a form to check out may be left from an older cart.

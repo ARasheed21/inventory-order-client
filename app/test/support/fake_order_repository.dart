@@ -99,7 +99,8 @@ final class FakeOrderRepository implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Order?>> newestUnpaid() async => Right(stored);
+  Future<Either<Failure, Order?>> newestUnpaid() async =>
+      Right(stored?.status == OrderStatus.pending ? stored : null);
 
   @override
   Order? known(String id) => null;

@@ -23,6 +23,42 @@ OrderRepository orderRepository(Ref ref) => getIt<OrderRepository>();
 @Riverpod(keepAlive: true)
 OrderFeed orderFeed(Ref ref) => getIt<OrderFeed>();
 
+/// The newest order that can still be paid, or `null`. Leads back to an order
+/// whose page was left, or whose reply was lost.
+@riverpod
+class UnpaidOrder extends _$UnpaidOrder {
+  /// The running load; only its answer counts.
+  Object? _running;
+
+  @override
+  AsyncState<Order?> build() {
+    final String? user = ref.watch(currentUserProvider);
+    ref.onDispose(() => _running = null);
+    if (user != null) {
+      final Object first = _running = Object();
+      scheduleMicrotask(() {
+        if (identical(_running, first)) unawaited(refresh());
+      });
+    }
+    return const AsyncState<Order?>.loading();
+  }
+
+  Future<void> refresh() async {
+    if (_running == null) return;
+    final Object load = _running = Object();
+    final Either<Failure, Order?> result = await ref
+        .read(orderRepositoryProvider)
+        .newestUnpaid();
+    if (!identical(_running, load)) return;
+    state = result.fold(
+      AsyncState<Order?>.error,
+      (Order? order) => AsyncState<Order?>.data(
+        order != null && order.secondsToPay > 0 ? order : null,
+      ),
+    );
+  }
+}
+
 /// What the customer asked for and the server has not answered yet.
 enum OrderAction { paying, cancelling }
 
@@ -223,6 +259,8 @@ class OrderNotifier extends _$OrderNotifier {
     } else {
       _outdated = true;
       _show();
+      // Loads the order as soon as there is a connection.
+      _listen();
     }
   }
 
@@ -234,16 +272,23 @@ class OrderNotifier extends _$OrderNotifier {
     } else if (_problem == OrderProblem.cancelUnknown) {
       _problem = _problemAfter(OrderAction.cancelling, order);
     }
+    final bool isNews = order.status != _order?.status;
     _order = order;
     _outdated = false;
     _countDown(order);
     _show();
-    // Only now, as the server refuses to report about foreign orders.
-    _messages ??= ref
-        .read(orderFeedProvider)
-        .watch(orderId: id)
-        .listen(_received);
+    _listen();
+    if (isNews && ref.exists(unpaidOrderProvider)) {
+      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
+    }
   }
+
+  /// Only for an order that is the customer's own, as the server refuses to
+  /// report about others.
+  void _listen() => _messages ??= ref
+      .read(orderFeedProvider)
+      .watch(orderId: id)
+      .listen(_received);
 
   void _countDown(Order order) {
     _countdown?.cancel();
@@ -302,8 +347,10 @@ class OrderNotifier extends _$OrderNotifier {
         secondsLeft: _secondsLeft,
         action: _action,
         problem: _problem,
+        // While an action runs, nobody can say what became of the order.
         timeIsOver:
             _ranOut &&
+            _action == null &&
             (order.status == OrderStatus.pending ||
                 order.status == OrderStatus.cancelled),
         outdated: _outdated,

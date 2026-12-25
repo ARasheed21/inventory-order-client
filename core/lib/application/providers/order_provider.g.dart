@@ -44,7 +44,26 @@ final orderFeedProvider = Provider<OrderFeed>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef OrderFeedRef = ProviderRef<OrderFeed>;
-String _$orderNotifierHash() => r'f897bb5ec775cc955f18181c41ccb01a4e8d70f1';
+String _$unpaidOrderHash() => r'0457dddde23d3dfa6c4898e9ec3a70936df0017a';
+
+/// The newest order that can still be paid, or `null`. Leads back to an order
+/// whose page was left, or whose reply was lost.
+///
+/// Copied from [UnpaidOrder].
+@ProviderFor(UnpaidOrder)
+final unpaidOrderProvider =
+    AutoDisposeNotifierProvider<UnpaidOrder, AsyncState<Order?>>.internal(
+      UnpaidOrder.new,
+      name: r'unpaidOrderProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$unpaidOrderHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
+
+typedef _$UnpaidOrder = AutoDisposeNotifier<AsyncState<Order?>>;
+String _$orderNotifierHash() => r'4e7985a63e9f16f82ea8f90d9bacca49931e4cf8';
 
 /// Copied from Dart SDK
 class _SystemHash {

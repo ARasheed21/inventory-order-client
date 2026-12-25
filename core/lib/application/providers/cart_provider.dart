@@ -233,9 +233,11 @@ class CartNotifier extends _$CartNotifier {
     if (!isCurrent()) return dropped;
     final Failure? reason = unread == null ? _whyNot(seen) : null;
     // The server's own words name products by their ids.
+    final bool isAboutProducts =
+        failure is ConflictFailure ||
+        (failure is ValidationFailure && unread != null);
     return Left(
-      reason ??
-          (failure is ConflictFailure ? const ConflictFailure() : failure),
+      reason ?? (isAboutProducts ? const ConflictFailure() : failure),
     );
   }
 
@@ -246,7 +248,8 @@ class CartNotifier extends _$CartNotifier {
       null when _sameUnits(cart.units, seen) => null,
       final CheckoutObstacle obstacle when obstacle != CheckoutObstacle.empty =>
         ConflictFailure(message: AppStrings.checkout.reason(obstacle)),
-      _ => ConflictFailure(message: AppStrings.checkout.cartChanged),
+      null => ConflictFailure(message: AppStrings.checkout.cartChanged),
+      _ => ConflictFailure(message: AppStrings.checkout.cartEmptied),
     };
   }
 
@@ -260,6 +263,9 @@ class CartNotifier extends _$CartNotifier {
     _wanted.clear();
     _unknownAdd = null;
     _show();
+    if (ref.exists(unpaidOrderProvider)) {
+      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
+    }
   }
 
   /// Runs [request] after all earlier ones, unless the login changed. After

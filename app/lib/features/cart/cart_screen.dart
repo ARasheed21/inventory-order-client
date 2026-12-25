@@ -11,6 +11,7 @@ import '../../widgets/load_error.dart';
 import '../../widgets/loading.dart';
 import '../../widgets/outdated_note.dart';
 import '../catalog/stock_text.dart';
+import '../orders/unpaid_order_link.dart';
 import 'cart_feedback.dart';
 import 'quantity_stepper.dart';
 
@@ -93,6 +94,7 @@ class _Empty extends StatelessWidget {
           onPressed: () => context.go(AppRoutes.shop),
           child: Text(AppStrings.cart.goToShop),
         ),
+        const UnpaidOrderLink(),
       ],
     ),
   );

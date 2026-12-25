@@ -95,7 +95,10 @@ class _Status extends StatelessWidget {
 
   static String? _explain(OrderView view) => switch (view.problem) {
     // Unknown comes first: nobody can say yet that nothing was paid.
-    OrderProblem.paymentUnknown => AppStrings.orders.paymentUnknown,
+    OrderProblem.paymentUnknown =>
+      view.canPay
+          ? AppStrings.orders.paymentUnknown
+          : AppStrings.orders.paymentUnknownLate,
     OrderProblem.cancelUnknown => AppStrings.orders.cancelUnknown,
     _ when view.timeIsOver => AppStrings.orders.timeIsOver,
     OrderProblem.paymentFailed => AppStrings.orders.paymentFailed,
@@ -218,7 +221,13 @@ class _Actions extends ConsumerWidget {
     children: <Widget>[
       SubmitButton(
         key: const Key('payOrder'),
-        label: AppStrings.orders.pay,
+        label: AppStrings.orders.pay(switch (view.order.total) {
+          final Money total => AppStrings.shop.price(
+            total.amount,
+            total.currency,
+          ),
+          null => null,
+        }),
         loading: view.action == OrderAction.paying,
         onPressed: view.canPay
             ? () => unawaited(ref.read(provider.notifier).pay())

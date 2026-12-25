@@ -25,7 +25,7 @@ final cartRepositoryProvider = Provider<CartRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef CartRepositoryRef = ProviderRef<CartRepository>;
-String _$cartNotifierHash() => r'78e7c95b05c9a1e1fca3f6850a58df9d3e55a5db';
+String _$cartNotifierHash() => r'9c2f60516845bf4362404f003a46c81094f7c9b9';
 
 /// The cart of the logged-in customer (PRD stories 15 to 20).
 ///

@@ -151,6 +151,34 @@ void main() {
     expect(feed.isWatched, isFalse);
   });
 
+  testWidgets('an unpaid order can be opened again, a paid one cannot', (
+    WidgetTester tester,
+  ) async {
+    final Finder link = find.byKey(const Key('openUnpaidOrder'));
+    await openOrder(tester);
+    expect(find.text('Pay USD 7.00'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.shell.ordersComing), findsOneWidget);
+    expect(link, findsNothing);
+  });
+
+  testWidgets('an empty cart leads to the order that was not paid yet', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, login, orders: orders, feed: feed);
+    await openTab(tester, AppStrings.shell.cart);
+    await tester.tap(find.byKey(const Key('openUnpaidOrder')));
+    await tester.pumpAndSettle();
+    expect(find.text('o-1'), findsOneWidget);
+  });
+
   testWidgets('loads again when the app comes back', (
     WidgetTester tester,
   ) async {

@@ -120,6 +120,20 @@ void main() {
       });
     });
 
+    test('recovers by itself when the first load failed', () {
+      timed((FakeTime time) {
+        open(time, known: pending());
+        lose(time);
+        expect(view().outdated, isTrue);
+        expect(feed.watched, <String>['o-1']);
+        feed.send(const OrderFeedConnected());
+        time.elapse(Duration.zero);
+        reply(time, pending(700));
+        expect(view().secondsLeft, 700);
+        expect(view().outdated, isFalse);
+      });
+    });
+
     test('an order of someone else is an error and is not listened to', () {
       timed((FakeTime time) {
         open(time);
@@ -380,13 +394,33 @@ void main() {
       });
     });
 
+    test('does not call the time over while the answer is on its way', () {
+      timed((FakeTime time) {
+        open(time, answer: pending(2));
+        notifier().pay();
+        time.elapse(const Duration(seconds: 5));
+        expect(view().timeIsOver, isFalse);
+        expect(view().action, OrderAction.paying);
+        expect(server.last.call, 'pay o-1');
+        lose(time);
+        lose(time);
+        expect(view().problem, OrderProblem.paymentUnknown);
+        expect(view().timeIsOver, isTrue);
+        expect(view().canPay, isFalse);
+      });
+    });
+
     test('goes on when the page is closed', () {
       timed((FakeTime time) {
         open(time, answer: pending());
         notifier().pay();
         page.close();
         time.elapse(Duration.zero);
+        page = container.listen(orderNotifierProvider('o-1'), (_, _) {});
+        time.elapse(Duration.zero);
+        expect(view().action, OrderAction.paying);
         reply(time, having(OrderStatus.paid));
+        expect(view().order.status, OrderStatus.paid);
         expect(server.requests, hasLength(2));
       });
     });
