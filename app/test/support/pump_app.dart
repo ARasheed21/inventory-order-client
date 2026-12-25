@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/main.dart';
 
 import 'fake_auth_repository.dart';
+import 'fake_product_repository.dart';
 
 final Finder usernameField = find.byKey(const Key('usernameField'));
 final Finder emailField = find.byKey(const Key('emailField'));
@@ -12,14 +13,22 @@ final Finder passwordField = find.byKey(const Key('passwordField'));
 final Finder loginButton = find.byKey(const Key('loginButton'));
 final Finder registerButton = find.byKey(const Key('registerButton'));
 final Finder signOutButton = find.byKey(const Key('signOutButton'));
+final Finder productSearch = find.byKey(const Key('productSearch'));
 final Finder banner = find.byKey(const Key('banner'));
 
 /// Starts the whole app, with its real router and guards.
-Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repository) async {
+Future<void> pumpApp(
+  WidgetTester tester,
+  FakeAuthRepository repository, {
+  FakeProductRepository? products,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
         authRepositoryProvider.overrideWithValue(repository),
+        productRepositoryProvider.overrideWithValue(
+          products ?? FakeProductRepository(),
+        ),
       ],
       child: const InventoryApp(),
     ),

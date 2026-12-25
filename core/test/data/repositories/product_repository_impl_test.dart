@@ -1,0 +1,158 @@
+import 'package:core/data/cache/read_cache.dart';
+import 'package:core/data/repositories/product_repository_impl.dart';
+import 'package:core/domain/entities/product.dart';
+import 'package:core/domain/failures.dart';
+import 'package:core/domain/repositories/product_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:test/test.dart';
+
+import '../../support/fake_backend.dart';
+
+const Map<String, Object?> _lamp = <String, Object?>{
+  'id': 'p-1',
+  'name': 'Lamp',
+  'description': 'Desk lamp',
+  'price': '45.00',
+  'currency': 'USD',
+  'category': 'Lighting',
+  'quantityInStock': 25,
+  'quantityAvailable': 22,
+};
+
+Reply _page(List<Object?> content, {int total = 1, int page = 0}) =>
+    Reply(200, <String, Object?>{
+      'content': content,
+      'total': total,
+      'page': page,
+      'size': ProductRepository.pageSize,
+    });
+
+T _right<T>(Either<Failure, T> result) =>
+    result.getOrElse((Failure f) => fail('expected an answer, got $f'));
+
+void main() {
+  late FakeBackend backend;
+  late ReadCache cache;
+  late ProductRepositoryImpl products;
+
+  setUp(() {
+    backend = FakeBackend();
+    cache = InMemoryReadCache();
+    products = ProductRepositoryImpl(
+      dio: Dio(BaseOptions(baseUrl: 'http://test/api'))
+        ..httpClientAdapter = backend,
+      cache: cache,
+    );
+  });
+
+  test('reads a product, with the units that can still be ordered', () async {
+    backend.on('GET /api/products', (_) => _page(<Object?>[_lamp]));
+
+    final Product lamp = _right(
+      await products.list(const ProductFilter()),
+    ).products.single;
+
+    expect(lamp.id, 'p-1');
+    expect(lamp.name, 'Lamp');
+    expect(lamp.description, 'Desk lamp');
+    expect(lamp.price, '45.00');
+    expect(lamp.currency, 'USD');
+    expect(lamp.category, 'Lighting');
+    expect(lamp.available, 22);
+    expect(lamp.isOutOfStock, isFalse);
+  });
+
+  test('a product that is completely reserved is out of stock', () async {
+    backend.on(
+      'GET /api/products/p-1',
+      (_) => Reply(200, <String, Object?>{..._lamp, 'quantityAvailable': 0}),
+    );
+    expect(_right(await products.fetch('p-1')).isOutOfStock, isTrue);
+  });
+
+  test('sends the search, the category and the page', () async {
+    backend.on('GET /api/products', (_) => _page(const <Object?>[]));
+
+    await products.list(
+      const ProductFilter(search: 'desk & lamp', category: 'Home office'),
+      page: 2,
+    );
+
+    expect(backend.requests.single.query, <String, String>{
+      'search': 'desk & lamp',
+      'category': 'Home office',
+      'page': '2',
+      'size': '20',
+    });
+  });
+
+  test('sends no search and category when there is no filter', () async {
+    backend.on('GET /api/products', (_) => _page(const <Object?>[]));
+    await products.list(const ProductFilter());
+    expect(backend.requests.single.query.keys, <String>['page', 'size']);
+  });
+
+  test('knows when the last page is reached', () async {
+    Future<bool> hasMore(int total, int page, {bool empty = false}) async {
+      backend.on(
+        'GET /api/products',
+        (_) => _page(<Object?>[if (!empty) _lamp], total: total, page: page),
+      );
+      return _right(
+        await products.list(const ProductFilter(), page: page),
+      ).hasMore;
+    }
+
+    expect(await hasMore(21, 0), isTrue);
+    expect(await hasMore(20, 0), isFalse);
+    expect(await hasMore(41, 1), isTrue);
+    expect(await hasMore(40, 1), isFalse);
+    // Products were removed since: an empty page never leads to another one.
+    expect(await hasMore(100, 1, empty: true), isFalse);
+  });
+
+  test('remembers listed products until the login ends', () async {
+    backend.on('GET /api/products', (_) => _page(<Object?>[_lamp]));
+    expect(products.known('p-1'), isNull);
+
+    await products.list(const ProductFilter());
+    expect(products.known('p-1')?.name, 'Lamp');
+
+    cache.clear();
+    expect(products.known('p-1'), isNull);
+  });
+
+  test('forgets a product that is gone', () async {
+    backend.on('GET /api/products', (_) => _page(<Object?>[_lamp]));
+    backend.on(
+      'GET /api/products/p-1',
+      (_) => apiError(404, 'Product not found: p-1'),
+    );
+    await products.list(const ProductFilter());
+
+    final Either<Failure, Product> result = await products.fetch('p-1');
+
+    expect(result.getLeft().toNullable(), isA<NotFoundFailure>());
+    expect(products.known('p-1'), isNull);
+  });
+
+  test('lists the categories', () async {
+    backend.on(
+      'GET /api/products/categories',
+      (_) => const Reply(200, <String>['Audio', 'Lighting']),
+    );
+    expect(_right(await products.categories()), <String>['Audio', 'Lighting']);
+  });
+
+  test('a lost connection is a failure, not an exception', () async {
+    for (final String path in <String>['', '/p-1', '/categories']) {
+      backend.on('GET /api/products$path', (_) => offline());
+    }
+    expect(<Failure?>[
+      (await products.list(const ProductFilter())).getLeft().toNullable(),
+      (await products.fetch('p-1')).getLeft().toNullable(),
+      (await products.categories()).getLeft().toNullable(),
+    ], everyElement(isA<NetworkFailure>()));
+  });
+}

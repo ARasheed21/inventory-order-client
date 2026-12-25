@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.submitted, <String>['alice']);
-    expect(find.text(AppStrings.shell.shopComing), findsOneWidget);
+    expect(productSearch, findsOneWidget);
   });
 
   testWidgets('empty fields are not sent', (WidgetTester tester) async {

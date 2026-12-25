@@ -36,7 +36,7 @@ tasks are done for the mobile app, some in another file than the one named below
 | T036, T037, T072 | `Role` is in `session.dart`; the error mapper is `failure_mapper.dart` |
 | T043 | `AuthBanner` in `app/lib/features/auth/presentation/widgets/` |
 | T048, T053 | `app/test/config/navigation_test.dart`, `app/lib/config/session_gate.dart` |
-| T053 (`?redirect`) | Not built: the app has no deep links yet, so a login opens Shop. Comes with the first link into the app |
+| T053 (`?redirect`) | Done with feature 003, catalog: after an expired login the customer returns to the open page |
 | T060, T066 | `app/lib/features/account/profile_screen.dart` and its test |
 | T061 | `app/integration_test/account_journey_test.dart` |
 | T051, T052, T056 | Not needed in the customer app: a staff account sees one page that says so |

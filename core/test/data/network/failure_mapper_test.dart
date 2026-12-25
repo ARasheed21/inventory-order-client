@@ -32,6 +32,12 @@ void main() {
     expect(f.userMessage, StringsError.conflict);
   });
 
+  test('something that does not exist is not a mistake in a form', () {
+    final Failure f = _map(404, body: {'message': 'Product not found: x'});
+    expect(f, isA<NotFoundFailure>());
+    expect(f.userMessage, StringsError.notFound);
+  });
+
   test('a refused form keeps the reason from the server', () {
     final Failure f = _map(400, body: {'message': 'must not be blank'});
     expect((f as ValidationFailure).serverMessage, 'must not be blank');

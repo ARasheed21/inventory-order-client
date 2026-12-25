@@ -41,6 +41,9 @@ Failure _mapResponse(DioException error) {
   if (status == 403) {
     return const AuthorizationFailure();
   }
+  if (status == 404) {
+    return const NotFoundFailure();
+  }
   if (status == 409) {
     return ConflictFailure(message: _extractMessage(error.response));
   }
