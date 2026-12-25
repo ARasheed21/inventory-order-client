@@ -118,7 +118,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 40884668dd2a82aaf41fb74a872580921da46574
+          ref: efe120a0b14cea30a52f25a0f7fc246a0289c4c4
           path: backend
 
       - name: Set up Java
