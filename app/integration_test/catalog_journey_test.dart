@@ -7,6 +7,8 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:inventory_app/features/catalog/widgets/product_gallery.dart';
+import 'package:inventory_app/features/catalog/widgets/product_tile.dart';
 
 import 'support/journey.dart';
 
@@ -22,14 +24,15 @@ void main() {
     await logIn(tester, 'customer', 'customer');
 
     // Stories 8 and 9: the last product is on a later page.
-    await waitFor(tester, find.byType(ListTile));
+    await waitFor(tester, find.byType(ProductTile));
+    await waitFor(tester, _loadedPhoto);
     expect(find.text('Wool Blanket'), findsNothing);
     await _scrollTo(tester, find.text('Wool Blanket'));
 
     // Stories 10 and 13: found by a word of its description, and sold out.
     await tester.enterText(productSearch, 'vinyl');
     await waitFor(tester, find.text('Record Player'));
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(ProductTile), findsOneWidget);
     expect(find.text(AppStrings.shop.outOfStock), findsOneWidget);
     await tap(tester, find.byTooltip(AppStrings.shop.clearSearch));
 
@@ -45,8 +48,19 @@ void main() {
     await waitFor(tester, find.text('USD 45.00'));
     expect(find.textContaining('available'), findsOneWidget);
     expect(find.text(AppStrings.common.staleData), findsNothing);
+
+    // Its photos: the first one comes from the server, and there are more.
+    final Finder gallery = find.byType(ProductGallery);
+    await waitFor(tester, find.descendant(of: gallery, matching: _loadedPhoto));
+    await waitFor(tester, find.text('1 / 3'));
+    await tester.drag(gallery, Offset(-0.7 * tester.getSize(gallery).width, 0));
+    await waitFor(tester, find.text('2 / 3'));
   });
 }
+
+final Finder _loadedPhoto = find.byWidgetPredicate(
+  (Widget widget) => widget is RawImage && widget.image != null,
+);
 
 /// Drags the product list up until [target] is on screen.
 Future<void> _scrollTo(WidgetTester tester, Finder target) async {

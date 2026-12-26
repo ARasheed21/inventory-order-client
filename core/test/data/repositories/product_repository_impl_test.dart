@@ -42,10 +42,10 @@ void main() {
   late SavedDatabase phone;
 
   /// As after a start of the app: only what is on the phone is left.
-  void start() {
+  void start({String slash = ''}) {
     cache = InMemoryReadCache();
     products = ProductRepositoryImpl(
-      dio: Dio(BaseOptions(baseUrl: 'http://test/api'))
+      dio: Dio(BaseOptions(baseUrl: 'http://test/api$slash'))
         ..httpClientAdapter = backend,
       cache: cache,
       saved: SavedData(phone, owner: () => 'alice'),
@@ -77,6 +77,72 @@ void main() {
     expect(lamp.category, 'Lighting');
     expect(lamp.available, 22);
     expect(lamp.isOutOfStock, isFalse);
+  });
+
+  group('photos', () {
+    Future<List<ProductImage>> read(Object? images, {String base = ''}) async {
+      backend.on(
+        'GET /api/products/p-1',
+        (_) => Reply(200, <String, Object?>{..._lamp, 'images': ?images}),
+      );
+      start(slash: base);
+      return _right(await products.fetch('p-1')).images;
+    }
+
+    Map<String, String?> urls(String? small, String? large) =>
+        <String, String?>{'id': 'a', 'smallUrl': small, 'largeUrl': large};
+
+    test('get complete addresses, in the order of the server', () async {
+      final List<ProductImage> images = await read(<Object?>[
+        urls('/images/b/small', '/images/b/large'),
+        urls('https://cdn.test/a-s.jpg', 'https://cdn.test/a-l.jpg?v=1'),
+      ]);
+      expect(images, const <ProductImage>[
+        ProductImage(
+          small: 'http://test/api/images/b/small',
+          large: 'http://test/api/images/b/large',
+        ),
+        ProductImage(
+          small: 'https://cdn.test/a-s.jpg',
+          large: 'https://cdn.test/a-l.jpg?v=1',
+        ),
+      ]);
+    });
+
+    test('also when the API address ends with a slash', () async {
+      final List<ProductImage> images = await read(<Object?>[
+        urls('/images/b/small', '/images/b/large'),
+      ], base: '/');
+      expect(images.single.small, 'http://test/api/images/b/small');
+    });
+
+    test('with another kind of address are left out', () async {
+      expect(
+        await read(<Object?>[
+          urls('http://cdn.test/s.jpg', 'http://cdn.test/l.jpg'),
+          urls('images/b/small', 'images/b/large'),
+          urls('//cdn.test/s.jpg', '//cdn.test/l.jpg'),
+          urls('/images/b/small', null),
+          urls('', ''),
+          urls('https://', 'https://'),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('are missing when an older server sends none', () async {
+      expect(await read(null), isEmpty);
+    });
+
+    test('are there after a restart', () async {
+      final List<ProductImage> images = await read(<Object?>[
+        urls('/images/b/small', '/images/b/large'),
+      ]);
+      await pumpEventQueue();
+      start();
+      final List<Product> saved = await products.saved(const ProductFilter());
+      expect(saved.single.images, images);
+    });
   });
 
   test('a product that is completely reserved is out of stock', () async {

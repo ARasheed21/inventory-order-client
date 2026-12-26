@@ -1,18 +1,17 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:core/core.dart';
 
-import '../../../config/router.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
 import '../../../widgets/outdated_note.dart';
 import '../../../widgets/page_end.dart';
 import '../widgets/catalog_filter_bar.dart';
-import '../widgets/stock_text.dart';
+import '../widgets/product_tile.dart';
 
 /// The Shop tab: products to scroll, search and filter (PRD stories 8 to 14).
 class CatalogScreen extends ConsumerWidget {
@@ -106,52 +105,73 @@ class _Empty extends StatelessWidget {
   );
 }
 
+/// A grid of products, or a list when the text is so large that it would not
+/// fit into a column.
 class _ProductList extends ConsumerWidget {
   const _ProductList(this.catalog);
 
   final Catalog catalog;
 
+  static const double _columnWidth = 200;
+  static const double _largestTextInGrid = 1.5;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => CustomScrollView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-    slivers: <Widget>[
-      if (catalog.outdated) const SliverOutdatedNote(),
-      SliverList.builder(
-        itemCount: catalog.products.length + 1,
-        itemBuilder: (BuildContext context, int index) =>
-            index < catalog.products.length
-            ? _ProductTile(catalog.products[index])
-            : PageEnd(
-                more: catalog.more,
-                count: catalog.products.length,
-                onMore: ref.read(catalogNotifierProvider.notifier).loadMore,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<Product> products = catalog.products;
+    final bool asList =
+        MediaQuery.textScalerOf(context).scale(1) > _largestTextInGrid;
+    // Outside the scroll view, so that scrolling does not build the tiles again.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints space) {
+        final double screen = space.maxWidth;
+        final double width = screen - 2 * AppSpacing.md;
+        final int columns = asList ? 1 : max(2, screen ~/ _columnWidth);
+        final double column = (width - (columns - 1) * AppSpacing.md) / columns;
+        final int rows = (products.length / columns).ceil();
+        return CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: <Widget>[
+            if (catalog.outdated) const SliverOutdatedNote(),
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              sliver: SliverList.builder(
+                itemCount: rows + 1,
+                itemBuilder: (BuildContext context, int row) {
+                  if (row == rows) {
+                    return PageEnd(
+                      more: catalog.more,
+                      count: products.length,
+                      onMore: ref
+                          .read(catalogNotifierProvider.notifier)
+                          .loadMore,
+                    );
+                  }
+                  final Iterable<Product> inRow = products
+                      .skip(row * columns)
+                      .take(columns);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: asList
+                        ? ProductTile.inList(inRow.single)
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: AppSpacing.md,
+                            children: <Widget>[
+                              for (final Product product in inRow)
+                                SizedBox(
+                                  width: column,
+                                  child: ProductTile(product, width: column),
+                                ),
+                            ],
+                          ),
+                  );
+                },
               ),
-      ),
-    ],
-  );
-}
-
-class _ProductTile extends StatelessWidget {
-  const _ProductTile(this.product);
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    onTap: () {
-      // Otherwise the keyboard opens again when coming back.
-      FocusManager.instance.primaryFocus?.unfocus();
-      context.go(AppRoutes.product(product.id));
-    },
-    title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-    subtitle: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(AppStrings.shop.price(product.price, product.currency)),
-        StockText(product),
-      ],
-    ),
-    trailing: const Icon(Icons.chevron_right),
-  );
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

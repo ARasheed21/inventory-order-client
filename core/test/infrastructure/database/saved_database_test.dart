@@ -1,6 +1,7 @@
 import 'package:core/core.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 import '../../support/saved.dart';
@@ -24,6 +25,31 @@ void main() {
       await store.saveProducts('alice', <Product>[lamp(available: 0)]);
 
       expect(await store.products('alice'), <Product>[lamp(available: 0)]);
+    });
+
+    test('keep their photos in order', () async {
+      final Product withPhotos = lamp(
+        images: <ProductImage>[photo('b'), photo('a')],
+      );
+      await store.saveProducts('alice', <Product>[withPhotos]);
+
+      expect(await store.products('alice'), <Product>[withPhotos]);
+      expect(withPhotos, isNot(lamp(images: <ProductImage>[photo('b')])));
+    });
+
+    test('appear without photos that cannot be read', () async {
+      await store.saveProducts('alice', <Product>[lamp()]);
+      for (final String images in <String>[
+        '',
+        'odd',
+        '{}',
+        '[1, {"small": "x"}, null]',
+      ]) {
+        await store
+            .update(store.savedProducts)
+            .write(SavedProductsCompanion(images: Value<String>(images)));
+        expect(await store.products('alice'), <Product>[lamp()]);
+      }
     });
 
     test('can be forgotten one by one', () async {
@@ -125,6 +151,34 @@ void main() {
 
       expect((await store.orders('alice')).single.id, 'o-1');
     });
+  });
+
+  test('a phone with the first version keeps its data', () async {
+    final Database file = sqlite3.openInMemory();
+    addTearDown(file.dispose);
+    file.execute('''
+      CREATE TABLE saved_products (owner TEXT NOT NULL, id TEXT NOT NULL,
+        name TEXT NOT NULL, description TEXT NOT NULL, price TEXT NOT NULL,
+        currency TEXT NOT NULL, category TEXT NULL, available INTEGER NOT NULL,
+        PRIMARY KEY (owner, id));
+      CREATE TABLE saved_orders (owner TEXT NOT NULL, id TEXT NOT NULL,
+        placed_at INTEGER NULL, body TEXT NOT NULL, PRIMARY KEY (owner, id));
+      INSERT INTO saved_products VALUES ('alice', 'p-1', 'Desk Lamp',
+        'With "quotes", 100% wool_', '45.00', 'USD', 'Lighting', 5);
+      PRAGMA user_version = 1;
+    ''');
+    final SavedDatabase upgraded = SavedDatabase(
+      NativeDatabase.opened(file, closeUnderlyingOnClose: false),
+    );
+    addTearDown(upgraded.close);
+
+    expect(await upgraded.products('alice'), <Product>[lamp()]);
+
+    final Product now = lamp(images: <ProductImage>[photo('a')]);
+    await upgraded.saveProducts('alice', <Product>[now]);
+    await upgraded.saveOrders('alice', <Order>[orderPlaced(null)]);
+    expect(await upgraded.products('alice'), <Product>[now]);
+    expect(await upgraded.orders('alice'), hasLength(1));
   });
 
   test('clear deletes the data of every owner', () async {

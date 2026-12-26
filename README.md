@@ -35,7 +35,7 @@ Copy-Item .env.example app\config.env
 # In a clone of https://github.com/ARasheed21/Inventory-Management-System (Java 21, Maven):
 mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
 
-# Optional: add sample products (from /core). The in-memory database loses them on a restart.
+# Optional: add sample products with photos (from /core). The in-memory database loses them on a restart.
 cd core
 dart run tool/add_sample_products.dart
 cd ..

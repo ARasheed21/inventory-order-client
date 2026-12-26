@@ -7,6 +7,7 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:inventory_app/features/catalog/widgets/product_tile.dart';
 
 import 'support/journey.dart';
 
@@ -73,7 +74,7 @@ Future<void> _open(WidgetTester tester, String product) async {
   // `enterText` alone does not focus a field again that it used before.
   await tap(tester, productSearch);
   await tester.enterText(productSearch, product);
-  final Finder tile = find.widgetWithText(ListTile, product);
+  final Finder tile = find.widgetWithText(ProductTile, product);
   await waitFor(tester, tile);
   await tap(tester, tile);
   await waitFor(tester, _addButton);

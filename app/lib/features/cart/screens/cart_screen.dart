@@ -10,6 +10,7 @@ import '../../../config/router.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
 import '../../../widgets/outdated_note.dart';
+import '../../../widgets/product_photo.dart';
 import '../../catalog/widgets/stock_text.dart';
 import '../../orders/widgets/unpaid_order_link.dart';
 import '../widgets/cart_feedback.dart';
@@ -105,6 +106,8 @@ class _Line extends ConsumerWidget {
 
   final CartLine line;
 
+  static const double _photo = 56;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final TextTheme text = Theme.of(context).textTheme;
@@ -114,50 +117,65 @@ class _Line extends ConsumerWidget {
     CartNotifier cart() => ref.read(cartNotifierProvider.notifier);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.md,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: Text(name, style: text.titleMedium)),
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: AppStrings.cart.remove(name),
-                onPressed: () => unawaited(
-                  reportCartChange(context, cart().remove(line.id)),
-                ),
-              ),
-            ],
-          ),
-          if (product != null)
-            Text(
-              AppStrings.cart.each(
-                AppStrings.shop.price(product.price, product.currency),
-              ),
+          SizedBox.square(
+            dimension: _photo,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: ProductPhoto(product?.images.firstOrNull, side: _photo),
             ),
-          if (product != null && line.isShort) _Shortage(product),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              QuantityStepper(
-                product: name,
-                quantity: line.quantity,
-                lower: line.lower,
-                higher: line.higher,
-                onChanged: (int quantity) => unawaited(
-                  reportCartChange(
-                    context,
-                    cart().setQuantity(line.id, quantity),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Expanded(child: Text(name, style: text.titleMedium)),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: AppStrings.cart.remove(name),
+                      onPressed: () => unawaited(
+                        reportCartChange(context, cart().remove(line.id)),
+                      ),
+                    ),
+                  ],
+                ),
+                if (product != null)
+                  Text(
+                    AppStrings.cart.each(
+                      AppStrings.shop.price(product.price, product.currency),
+                    ),
                   ),
+                if (product != null && line.isShort) _Shortage(product),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    QuantityStepper(
+                      product: name,
+                      quantity: line.quantity,
+                      lower: line.lower,
+                      higher: line.higher,
+                      onChanged: (int quantity) => unawaited(
+                        reportCartChange(
+                          context,
+                          cart().setQuantity(line.id, quantity),
+                        ),
+                      ),
+                    ),
+                    if (total != null)
+                      Text(
+                        AppStrings.shop.price(total.amount, total.currency),
+                        style: text.titleMedium,
+                      ),
+                  ],
                 ),
-              ),
-              if (total != null)
-                Text(
-                  AppStrings.shop.price(total.amount, total.currency),
-                  style: text.titleMedium,
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

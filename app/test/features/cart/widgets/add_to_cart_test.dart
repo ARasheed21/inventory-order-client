@@ -26,6 +26,11 @@ void main() {
     await pumpApp(tester, login, products: shop, cart: cart);
     await tester.tap(find.text('Product 1'));
     await tester.pumpAndSettle();
+    // The photo takes up to half of the screen.
+    if (addButton.evaluate().isNotEmpty) {
+      await tester.ensureVisible(addButton);
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> more(WidgetTester tester) async {

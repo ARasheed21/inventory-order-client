@@ -1,16 +1,28 @@
 import 'package:core/core.dart';
 import 'package:fpdart/fpdart.dart';
 
-Product productOf(int n, {int available = 5, String category = 'Lighting'}) =>
-    Product(
-      id: 'p-$n',
-      name: 'Product $n',
-      description: 'About product $n',
-      price: '$n.00',
-      currency: 'USD',
-      category: category,
-      available: available,
-    );
+/// The [n]th photo in tests.
+ProductImage photoOf(int n) => ProductImage(
+  small: 'https://shop/$n/small',
+  large: 'https://shop/$n/large',
+);
+
+/// A product with the photos [images].
+Product productOf(
+  int n, {
+  int available = 5,
+  String category = 'Lighting',
+  List<int> images = const <int>[],
+}) => Product(
+  id: 'p-$n',
+  name: 'Product $n',
+  description: 'About product $n',
+  price: '$n.00',
+  currency: 'USD',
+  category: category,
+  available: available,
+  images: images.map(photoOf).toList(),
+);
 
 /// A shop in memory that filters and pages like the server.
 final class FakeProductRepository implements ProductRepository {

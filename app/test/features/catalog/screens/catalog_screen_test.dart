@@ -1,20 +1,29 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventory_app/features/catalog/widgets/product_tile.dart';
+import 'package:inventory_app/widgets/product_photo.dart';
 
 import '../../../support/fake_auth_repository.dart';
+import '../../../support/fake_photo_cache.dart';
 import '../../../support/fake_product_repository.dart';
 import '../../../support/pump_app.dart';
 
 void main() {
   late FakeProductRepository shop;
 
-  setUp(() => shop = FakeProductRepository());
+  late FakePhotoCache photos;
+
+  setUp(() {
+    shop = FakeProductRepository();
+    photos = FakePhotoCache();
+  });
 
   Future<void> open(WidgetTester tester) => pumpApp(
     tester,
     FakeAuthRepository(stored: sessionOf('alice')),
     products: shop,
+    photos: photos,
   );
 
   List<Product> many(int count) => <Product>[
@@ -40,6 +49,147 @@ void main() {
     expect(find.text('USD 1.00'), findsOneWidget);
     expect(find.text('5 available'), findsOneWidget);
     expect(find.text(AppStrings.shop.outOfStock), findsOneWidget);
+  });
+
+  void useScreen(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  /// How many products are next to each other at the top.
+  int columns(WidgetTester tester) {
+    final Iterable<Element> tiles = find.byType(ProductTile).evaluate();
+    final List<double> tops = <double>[
+      for (final Element tile in tiles)
+        (tile.renderObject! as RenderBox).localToGlobal(Offset.zero).dy,
+    ];
+    return tops.where((double top) => top == tops.first).length;
+  }
+
+  testWidgets('is a grid with more columns on a wide screen', (
+    WidgetTester tester,
+  ) async {
+    shop.products = many(12);
+    useScreen(tester, const Size(360, 640));
+    await open(tester);
+    expect(columns(tester), 2);
+
+    tester.view.physicalSize = const Size(800, 640);
+    await tester.pumpAndSettle();
+    expect(columns(tester), 4);
+  });
+
+  testWidgets('shows the first photo of each product', (
+    WidgetTester tester,
+  ) async {
+    photos.add(2);
+    shop.products = <Product>[
+      productOf(1, images: <int>[1, 2]),
+      productOf(2),
+    ];
+    await open(tester);
+    await loadPhotos(tester);
+    expect(photos.asked, <String>['https://shop/1/small']);
+    expect(photoWidths(tester), hasLength(1));
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+  });
+
+  testWidgets('pulling down loads the photos that failed', (
+    WidgetTester tester,
+  ) async {
+    shop
+      ..products = <Product>[
+        productOf(1, images: <int>[1]),
+      ]
+      ..onPhone = <Product>[
+        productOf(1, images: <int>[1]),
+      ]
+      ..failure = const NetworkFailure();
+    await open(tester);
+    await loadPhotos(tester);
+    expect(photoWidths(tester), isEmpty);
+
+    shop.failure = null;
+    photos.add(1);
+    await pullDown(tester);
+    await loadPhotos(tester);
+    expect(photoWidths(tester), hasLength(1));
+  });
+
+  testWidgets('scrolling does not ask for failed photos again', (
+    WidgetTester tester,
+  ) async {
+    shop.products = <Product>[
+      for (int n = 1; n <= 12; n++) productOf(n, images: <int>[n]),
+    ];
+    await open(tester);
+    await loadPhotos(tester);
+
+    final TestGesture finger = await tester.startGesture(
+      tester.getCenter(find.byType(RefreshIndicator)),
+    );
+    for (int i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(photos.asked.toSet(), hasLength(photos.asked.length));
+  });
+
+  testWidgets('is a list when the text is large', (WidgetTester tester) async {
+    useSmallPhone(tester);
+    shop.products = <Product>[
+      const Product(
+        id: 'long',
+        category: 'Lighting',
+        name: 'Extraordinarily adjustable desk lamp',
+        description: '',
+        price: '1234567.00',
+        currency: 'USD',
+        available: 12345,
+      ),
+      ...many(3),
+    ];
+    await open(tester);
+    expect(columns(tester), 1);
+    expect(
+      tester.getTopLeft(find.byType(ProductPhoto).first).dy,
+      closeTo(
+        tester.getTopLeft(find.textContaining('Extraordinarily')).dy,
+        AppSpacing.md,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fits a phone that is dark', (WidgetTester tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    useScreen(tester, const Size(320, 560));
+    shop.products = many(4);
+    await open(tester);
+    final BuildContext tile = tester.element(find.byType(ProductTile).first);
+    expect(Theme.of(tile).brightness, Brightness.dark);
+    expect(columns(tester), 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a screen reader hears one button per product', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await open(tester);
+    expect(
+      tester.getSemantics(find.byType(ProductTile).first),
+      containsSemantics(
+        label: 'Product 1\nUSD 1.00\n5 available',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
   });
 
   testWidgets('loads the next products while scrolling, up to the last', (

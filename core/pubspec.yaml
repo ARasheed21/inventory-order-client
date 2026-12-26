@@ -28,4 +28,5 @@ dev_dependencies:
   drift_dev: ^2.28.0
   lints: ^6.0.0
   riverpod_generator: ^2.6.3
+  sqlite3: ^2.4.0
   test: ^1.25.0

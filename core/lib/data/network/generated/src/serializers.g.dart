@@ -23,11 +23,13 @@ Serializers _$serializers =
           ..add(OrderListResponse.serializer)
           ..add(OrderResponse.serializer)
           ..add(OrderTimelineEntry.serializer)
+          ..add(ProductImageResponse.serializer)
           ..add(ProductListResponse.serializer)
           ..add(ProductResponse.serializer)
           ..add(RefreshRequest.serializer)
           ..add(RegisterRequest.serializer)
           ..add(RegisterResponse.serializer)
+          ..add(ReorderProductImagesRequest.serializer)
           ..add(ReservedInventoryItem.serializer)
           ..add(ShippingAddress.serializer)
           ..add(UpdateCartItemRequest.serializer)
@@ -49,8 +51,18 @@ Serializers _$serializers =
             () => ListBuilder<OrderResponse>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltList, const [
+              const FullType(ProductImageResponse),
+            ]),
+            () => ListBuilder<ProductImageResponse>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(ProductResponse)]),
             () => ListBuilder<ProductResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(String)]),
+            () => ListBuilder<String>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [

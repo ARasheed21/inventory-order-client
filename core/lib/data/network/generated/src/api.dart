@@ -17,6 +17,7 @@ import 'package:core/data/network/generated/src/api/cart_api.dart';
 import 'package:core/data/network/generated/src/api/health_controller_api.dart';
 import 'package:core/data/network/generated/src/api/inventory_api.dart';
 import 'package:core/data/network/generated/src/api/orders_api.dart';
+import 'package:core/data/network/generated/src/api/product_photos_api.dart';
 
 class Core {
   static const String basePath = r'http://localhost:8080/api';
@@ -191,5 +192,11 @@ class Core {
   /// by doing that all interceptors will not be executed
   OrdersApi getOrdersApi() {
     return OrdersApi(dio, serializers);
+  }
+
+  /// Get ProductPhotosApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  ProductPhotosApi getProductPhotosApi() {
+    return ProductPhotosApi(dio, serializers);
   }
 }

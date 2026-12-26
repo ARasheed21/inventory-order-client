@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventory_app/widgets/product_photo.dart';
 
 import '../../../support/fake_auth_repository.dart';
 import '../../../support/fake_cart_repository.dart';
+import '../../../support/fake_photo_cache.dart';
 import '../../../support/fake_product_repository.dart';
 import '../../../support/pump_app.dart';
 
@@ -13,15 +15,17 @@ void main() {
   late FakeProductRepository shop;
   late FakeCartRepository cart;
   late FakeAuthRepository login;
+  late FakePhotoCache photos;
 
   setUp(() {
     shop = FakeProductRepository();
     cart = FakeCartRepository();
+    photos = FakePhotoCache();
     login = FakeAuthRepository(stored: sessionOf('alice'));
   });
 
   Future<void> openCart(WidgetTester tester) async {
-    await pumpApp(tester, login, products: shop, cart: cart);
+    await pumpApp(tester, login, products: shop, cart: cart, photos: photos);
     await openTab(tester, AppStrings.shell.cart);
   }
 
@@ -69,6 +73,34 @@ void main() {
     expect(inLine(2, find.text('USD 4.00')), findsOneWidget);
     expect(total('USD 7.00'), findsOneWidget);
     expect(find.text(AppStrings.cart.totalIncomplete), findsNothing);
+  });
+
+  testWidgets('shows the small photo of each product', (
+    WidgetTester tester,
+  ) async {
+    photos.add(1);
+    shop.products = <Product>[
+      productOf(1, images: <int>[1]),
+    ];
+    cart.units.addAll(<int, int>{1: 1, 9: 1});
+    await openCart(tester);
+    await loadPhotos(tester);
+    expect(photos.asked, everyElement('https://shop/1/small'));
+    expect(photoWidths(tester, inLine(1, find.byType(ProductPhoto))), <int>[
+      (56 * tester.view.devicePixelRatio).ceil(),
+    ]);
+    // The product that is gone
+    expect(inLine(9, find.byIcon(Icons.image_outlined)), findsOneWidget);
+  });
+
+  testWidgets('fits a small phone with large text', (
+    WidgetTester tester,
+  ) async {
+    useSmallPhone(tester);
+    cart.units.addAll(<int, int>{1: 12, 2: 1});
+    await openCart(tester);
+    expect(inLine(1, find.byType(ProductPhoto)), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('an empty cart leads to the shop', (WidgetTester tester) async {
