@@ -7,19 +7,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/app_env.dart';
 import 'package:inventory_app/config/credential_store.dart';
+import 'package:inventory_app/config/saved_data.dart';
 import 'package:inventory_app/main.dart';
 
 const String password = 'Secr3tPwd1';
 
 final CredentialStore storage = FlutterSecureCredentialStore();
 
-/// Starts the app as after a cold start: only the secure storage is left.
-Future<void> startApp(WidgetTester tester) async {
+SavedDatabase? _saved;
+
+/// Starts the app as after a cold start: only the secure storage and the
+/// database are left. When [offline], nothing answers at the server's address.
+Future<void> startApp(WidgetTester tester, {bool offline = false}) async {
   await tester.pumpWidget(const SizedBox());
   await getIt.reset();
-  await configureCore(config: AppEnv.load(), credentialStore: storage);
+  await _saved?.close();
+  await configureCore(
+    config: offline ? _nobodyThere() : AppEnv.load(),
+    credentialStore: storage,
+    savedData: _saved = openSavedData(),
+  );
   await tester.pumpWidget(const ProviderScope(child: InventoryApp()));
 }
+
+EnvironmentConfig _nobodyThere() => EnvironmentConfig.fromEnvironment(
+  lookup: const <String, String>{
+    'API_BASE_URL': 'http://127.0.0.1:1/api',
+    'WS_URL': 'ws://127.0.0.1:1/api/ws/websocket',
+    'APP_ENV': 'dev',
+  },
+);
 
 final Finder productSearch = find.byKey(const Key('productSearch'));
 final Finder usernameField = find.byKey(const Key('usernameField'));
