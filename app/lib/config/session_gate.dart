@@ -15,7 +15,8 @@ final class SessionAuthGate implements AuthGate {
 
   static const String _from = 'from';
 
-  /// Whose pages were open last.
+  /// Whose pages were open last. The name, because the server does not tell the
+  /// id after a registration.
   String? _customer;
 
   @override
@@ -31,11 +32,11 @@ final class SessionAuthGate implements AuthGate {
     if (onAuthPage) {
       final String? from = uri.queryParameters[_from];
       // The open page may show something that belongs to one customer.
-      return from == null || session.userId != _customer
+      return from == null || session.username != _customer
           ? AppRoutes.shop
           : from;
     }
-    _customer = session.userId;
+    _customer = session.username;
     return location == AppRoutes.staff ? AppRoutes.shop : null;
   }
 

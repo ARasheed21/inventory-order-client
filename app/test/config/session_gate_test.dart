@@ -29,6 +29,17 @@ void main() {
     expect(await returnTo(page), '$page');
   });
 
+  test(
+    'returns after a login ran out that began with a registration',
+    () async {
+      login = FakeAuthRepository(
+        stored: sessionOf('alice').copyWith(userId: 'alice'),
+      );
+      gate = SessionAuthGate(login);
+      expect(await returnTo(Uri.parse('/orders/o-1')), '/orders/o-1');
+    },
+  );
+
   test('someone else starts in the shop', () async {
     expect(await returnTo(Uri.parse('/orders/o-1'), as: 'bob'), AppRoutes.shop);
   });
