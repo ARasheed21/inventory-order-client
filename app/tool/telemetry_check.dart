@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:inventory_app/config/app_env.dart';
 import 'package:inventory_app/config/observability.dart';
 
-/// Sends one handled and one uncaught test error to the app's Firebase project.
+/// Sends one screen, one event, one handled and one uncaught test error to the
+/// app's Firebase project.
 /// Another start file, so that no release has a hidden way to crash:
 ///
 ///     flutter run --release -t tool/telemetry_check.dart --dart-define=...
@@ -18,6 +19,9 @@ Future<void> main() async {
     ),
   );
   await Future<void>.delayed(const Duration(seconds: 3));
+  telemetry
+    ..screen('/telemetry_check')
+    ..track(const _TestEvent());
   telemetry.log(AppLogLevel.info, 'telemetry_check.started');
   try {
     throw StateError('Telemetry check: a handled test error');
@@ -26,4 +30,9 @@ Future<void> main() async {
   }
   await telemetry.idle;
   throw StateError('Telemetry check: an uncaught test error');
+}
+
+/// Not a [ShopEvent], so that it is in no funnel.
+final class _TestEvent extends AnalyticsEvent {
+  const _TestEvent() : super('telemetry_check');
 }
