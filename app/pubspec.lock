@@ -37,8 +37,8 @@ packages:
     dependency: "direct main"
     description:
       path: app_push_firebase
-      ref: "474c29312623cb4c9a3806c26a110be6fdc1c35c"
-      resolved-ref: "474c29312623cb4c9a3806c26a110be6fdc1c35c"
+      ref: "v0.2.0"
+      resolved-ref: a5fc2a06b56d93d59263aab710a34f512eb496c0
       url: "https://github.com/ARasheed21/flutter-app-telemetry"
     source: git
     version: "0.2.0"
