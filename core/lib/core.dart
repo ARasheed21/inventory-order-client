@@ -7,7 +7,6 @@ library;
 
 // Application primitives.
 export 'application/async_state.dart';
-export 'application/env_config.dart';
 export 'application/injection.dart';
 export 'application/providers/auth_provider.dart';
 export 'application/providers/cart_provider.dart';
@@ -51,6 +50,7 @@ export 'domain/repositories/product_repository.dart';
 export 'domain/resource_key.dart';
 
 // Infrastructure facades.
+export 'infrastructure/config/env_config.dart';
 export 'infrastructure/observability/reporter.dart';
 export 'infrastructure/observability/auth_logging.dart';
 export 'infrastructure/security/credential_storage.dart';

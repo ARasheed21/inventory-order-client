@@ -31,4 +31,5 @@ Dart 3 (null-safe); Flutter stable channel (`app/`), Jaspr current stable (`web/
 - 001-project-foundation: Added Dart 3 (null-safe); Flutter stable channel (`app/`), Jaspr current stable (`web/`) + Melos (workspace), Riverpod + riverpod_generator (state),
 
 <!-- MANUAL ADDITIONS START -->
+Folder layout of every package: `docs/implementation-guide.md` §1. Follow it for new files.
 <!-- MANUAL ADDITIONS END -->

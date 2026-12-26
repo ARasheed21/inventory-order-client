@@ -14,25 +14,51 @@ This guide provides the specific libraries, folder structures, and code patterns
   - `core/` - Shared logic.
   - `app/` - Flutter mobile application.
   - `web/` - Jaspr web application.
-- **`core` Package Layout**:
+- **`core` Package Layout** (by layer):
   ```
   lib/
   ├── core.dart (Public API export)
   ├── domain/
   │   ├── entities/
-  │   └── repositories/ (Interfaces)
+  │   ├── repositories/ (Interfaces)
+  │   └── value_objects/
   ├── application/
+  │   ├── injection.dart (get_it registrations)
   │   └── providers/ (Riverpod providers)
   ├── data/
-  │   ├── repositories/ (Implementations)
-  │   ├── network/ (API clients, DTOs)
-  │   └── datasources/
-  └── infrastructure/
-      ├── database/ (Drift files)
-      └── websocket/
+  │   ├── cache/
+  │   ├── network/ (HTTP client, generated API client)
+  │   ├── realtime/ (STOMP channel)
+  │   └── repositories/ (Implementations)
+  ├── infrastructure/
+  │   ├── config/ (Environment)
+  │   ├── observability/
+  │   └── security/ (Credential storage)
+  ├── constants/ (User-visible strings)
+  └── design/ (Design tokens)
   ```
-- **`app` Package Layout**: `lib/features/` (feature-first), `lib/config/`, `main.dart`.
-- **`web` Package Layout**: `lib/components/`, `lib/pages/`, `lib/layouts/`, `lib/routes/`, `main.dart`.
+  A file stays directly in `domain/` or `application/` only when several folders or
+  layers share it (`failures.dart`, `resource_key.dart`, `async_state.dart`). `infrastructure/database/` (Drift)
+  is added with the first feature that needs it.
+- **`app` Package Layout** (by feature):
+  ```
+  lib/
+  ├── main.dart
+  ├── config/ (App setup: router, session gate, theme, environment)
+  ├── widgets/ (Widgets that belong to no feature)
+  └── features/
+      └── <feature>/
+          ├── screens/ (What the router opens)
+          └── widgets/ (The feature's other widgets and UI helpers)
+  ```
+  - Every feature uses these two folders and nothing beside them. A folder is left out while it
+    would be empty.
+  - There is no `presentation/` folder: the whole `app` package is presentation. The other
+    layers of a feature are in `core`.
+  - A feature may use another feature's `widgets/`, but not its `screens/`.
+- **Tests** in `core/test/` and `app/test/features/` use the same folders as `lib/`.
+- **`web` Package Layout**: `lib/config/`, `lib/pages/`, `lib/routes/`, `main.client.dart`. Shared parts go
+  into `lib/components/` and `lib/layouts/` once there are any.
 
 ---
 

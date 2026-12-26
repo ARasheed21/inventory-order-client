@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 
-import '../../application/env_config.dart';
+import '../../infrastructure/config/env_config.dart';
 import '../../infrastructure/observability/reporter.dart';
 import 'auth_interceptor.dart';
 
