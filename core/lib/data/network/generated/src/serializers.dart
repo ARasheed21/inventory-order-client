@@ -29,11 +29,13 @@ import 'package:core/data/network/generated/src/model/order_item_response.dart';
 import 'package:core/data/network/generated/src/model/order_list_response.dart';
 import 'package:core/data/network/generated/src/model/order_response.dart';
 import 'package:core/data/network/generated/src/model/order_timeline_entry.dart';
+import 'package:core/data/network/generated/src/model/product_image_response.dart';
 import 'package:core/data/network/generated/src/model/product_list_response.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
 import 'package:core/data/network/generated/src/model/refresh_request.dart';
 import 'package:core/data/network/generated/src/model/register_request.dart';
 import 'package:core/data/network/generated/src/model/register_response.dart';
+import 'package:core/data/network/generated/src/model/reorder_product_images_request.dart';
 import 'package:core/data/network/generated/src/model/reserved_inventory_item.dart';
 import 'package:core/data/network/generated/src/model/shipping_address.dart';
 import 'package:core/data/network/generated/src/model/update_cart_item_request.dart';
@@ -57,11 +59,13 @@ part 'serializers.g.dart';
   OrderListResponse,
   OrderResponse,
   OrderTimelineEntry,
+  ProductImageResponse,
   ProductListResponse,
   ProductResponse,
   RefreshRequest,
   RegisterRequest,
   RegisterResponse,
+  ReorderProductImagesRequest,
   ReservedInventoryItem,
   ShippingAddress,
   UpdateCartItemRequest,
@@ -76,6 +80,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(CartResponse)]),
             () => ListBuilder<CartResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(ProductImageResponse)]),
+            () => ListBuilder<ProductImageResponse>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(CreateOrderItemRequest)]),

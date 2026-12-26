@@ -89,6 +89,16 @@ class $SavedProductsTable extends SavedProducts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _imagesMeta = const VerificationMeta('images');
+  @override
+  late final GeneratedColumn<String> images = GeneratedColumn<String>(
+    'images',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant<String>('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     owner,
@@ -99,6 +109,7 @@ class $SavedProductsTable extends SavedProducts
     currency,
     category,
     available,
+    images,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -174,6 +185,12 @@ class $SavedProductsTable extends SavedProducts
     } else if (isInserting) {
       context.missing(_availableMeta);
     }
+    if (data.containsKey('images')) {
+      context.handle(
+        _imagesMeta,
+        images.isAcceptableOrUnknown(data['images']!, _imagesMeta),
+      );
+    }
     return context;
   }
 
@@ -215,6 +232,10 @@ class $SavedProductsTable extends SavedProducts
         DriftSqlType.int,
         data['${effectivePrefix}available'],
       )!,
+      images: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}images'],
+      )!,
     );
   }
 
@@ -233,6 +254,9 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
   final String currency;
   final String? category;
   final int available;
+
+  /// See `product_images_json.dart`. Since version 2.
+  final String images;
   const SavedProduct({
     required this.owner,
     required this.id,
@@ -242,6 +266,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
     required this.currency,
     this.category,
     required this.available,
+    required this.images,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -256,6 +281,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
       map['category'] = Variable<String>(category);
     }
     map['available'] = Variable<int>(available);
+    map['images'] = Variable<String>(images);
     return map;
   }
 
@@ -271,6 +297,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
           ? const Value.absent()
           : Value(category),
       available: Value(available),
+      images: Value(images),
     );
   }
 
@@ -288,6 +315,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
       currency: serializer.fromJson<String>(json['currency']),
       category: serializer.fromJson<String?>(json['category']),
       available: serializer.fromJson<int>(json['available']),
+      images: serializer.fromJson<String>(json['images']),
     );
   }
   @override
@@ -302,6 +330,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
       'currency': serializer.toJson<String>(currency),
       'category': serializer.toJson<String?>(category),
       'available': serializer.toJson<int>(available),
+      'images': serializer.toJson<String>(images),
     };
   }
 
@@ -314,6 +343,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
     String? currency,
     Value<String?> category = const Value.absent(),
     int? available,
+    String? images,
   }) => SavedProduct(
     owner: owner ?? this.owner,
     id: id ?? this.id,
@@ -323,6 +353,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
     currency: currency ?? this.currency,
     category: category.present ? category.value : this.category,
     available: available ?? this.available,
+    images: images ?? this.images,
   );
   SavedProduct copyWithCompanion(SavedProductsCompanion data) {
     return SavedProduct(
@@ -336,6 +367,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
       currency: data.currency.present ? data.currency.value : this.currency,
       category: data.category.present ? data.category.value : this.category,
       available: data.available.present ? data.available.value : this.available,
+      images: data.images.present ? data.images.value : this.images,
     );
   }
 
@@ -349,7 +381,8 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
           ..write('price: $price, ')
           ..write('currency: $currency, ')
           ..write('category: $category, ')
-          ..write('available: $available')
+          ..write('available: $available, ')
+          ..write('images: $images')
           ..write(')'))
         .toString();
   }
@@ -364,6 +397,7 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
     currency,
     category,
     available,
+    images,
   );
   @override
   bool operator ==(Object other) =>
@@ -376,7 +410,8 @@ class SavedProduct extends DataClass implements Insertable<SavedProduct> {
           other.price == this.price &&
           other.currency == this.currency &&
           other.category == this.category &&
-          other.available == this.available);
+          other.available == this.available &&
+          other.images == this.images);
 }
 
 class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
@@ -388,6 +423,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
   final Value<String> currency;
   final Value<String?> category;
   final Value<int> available;
+  final Value<String> images;
   final Value<int> rowid;
   const SavedProductsCompanion({
     this.owner = const Value.absent(),
@@ -398,6 +434,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
     this.currency = const Value.absent(),
     this.category = const Value.absent(),
     this.available = const Value.absent(),
+    this.images = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SavedProductsCompanion.insert({
@@ -409,6 +446,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
     required String currency,
     this.category = const Value.absent(),
     required int available,
+    this.images = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : owner = Value(owner),
        id = Value(id),
@@ -426,6 +464,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
     Expression<String>? currency,
     Expression<String>? category,
     Expression<int>? available,
+    Expression<String>? images,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -437,6 +476,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
       if (currency != null) 'currency': currency,
       if (category != null) 'category': category,
       if (available != null) 'available': available,
+      if (images != null) 'images': images,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -450,6 +490,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
     Value<String>? currency,
     Value<String?>? category,
     Value<int>? available,
+    Value<String>? images,
     Value<int>? rowid,
   }) {
     return SavedProductsCompanion(
@@ -461,6 +502,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
       currency: currency ?? this.currency,
       category: category ?? this.category,
       available: available ?? this.available,
+      images: images ?? this.images,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -492,6 +534,9 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
     if (available.present) {
       map['available'] = Variable<int>(available.value);
     }
+    if (images.present) {
+      map['images'] = Variable<String>(images.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -509,6 +554,7 @@ class SavedProductsCompanion extends UpdateCompanion<SavedProduct> {
           ..write('currency: $currency, ')
           ..write('category: $category, ')
           ..write('available: $available, ')
+          ..write('images: $images, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -851,6 +897,7 @@ typedef $$SavedProductsTableCreateCompanionBuilder =
       required String currency,
       Value<String?> category,
       required int available,
+      Value<String> images,
       Value<int> rowid,
     });
 typedef $$SavedProductsTableUpdateCompanionBuilder =
@@ -863,6 +910,7 @@ typedef $$SavedProductsTableUpdateCompanionBuilder =
       Value<String> currency,
       Value<String?> category,
       Value<int> available,
+      Value<String> images,
       Value<int> rowid,
     });
 
@@ -912,6 +960,11 @@ class $$SavedProductsTableFilterComposer
 
   ColumnFilters<int> get available => $composableBuilder(
     column: $table.available,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get images => $composableBuilder(
+    column: $table.images,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -964,6 +1017,11 @@ class $$SavedProductsTableOrderingComposer
     column: $table.available,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get images => $composableBuilder(
+    column: $table.images,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SavedProductsTableAnnotationComposer
@@ -1000,6 +1058,9 @@ class $$SavedProductsTableAnnotationComposer
 
   GeneratedColumn<int> get available =>
       $composableBuilder(column: $table.available, builder: (column) => column);
+
+  GeneratedColumn<String> get images =>
+      $composableBuilder(column: $table.images, builder: (column) => column);
 }
 
 class $$SavedProductsTableTableManager
@@ -1043,6 +1104,7 @@ class $$SavedProductsTableTableManager
                 Value<String> currency = const Value.absent(),
                 Value<String?> category = const Value.absent(),
                 Value<int> available = const Value.absent(),
+                Value<String> images = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedProductsCompanion(
                 owner: owner,
@@ -1053,6 +1115,7 @@ class $$SavedProductsTableTableManager
                 currency: currency,
                 category: category,
                 available: available,
+                images: images,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1065,6 +1128,7 @@ class $$SavedProductsTableTableManager
                 required String currency,
                 Value<String?> category = const Value.absent(),
                 required int available,
+                Value<String> images = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedProductsCompanion.insert(
                 owner: owner,
@@ -1075,6 +1139,7 @@ class $$SavedProductsTableTableManager
                 currency: currency,
                 category: category,
                 available: available,
+                images: images,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

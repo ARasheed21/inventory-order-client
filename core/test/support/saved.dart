@@ -6,6 +6,7 @@ Product lamp({
   String name = 'Desk Lamp',
   String? category = 'Lighting',
   int available = 5,
+  List<ProductImage> images = const <ProductImage>[],
 }) => Product(
   id: id,
   name: name,
@@ -14,6 +15,12 @@ Product lamp({
   currency: 'USD',
   category: category,
   available: available,
+  images: images,
+);
+
+ProductImage photo(String id) => ProductImage(
+  small: 'http://test/api/images/$id/small',
+  large: 'http://test/api/images/$id/large',
 );
 
 Order orderPlaced(

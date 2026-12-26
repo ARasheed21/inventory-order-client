@@ -4,6 +4,7 @@ import '../../data/cache/saved_data.dart';
 import '../../domain/entities/order.dart';
 import '../../domain/entities/product.dart';
 import 'order_json.dart';
+import 'product_images_json.dart';
 
 part 'saved_database.g.dart';
 
@@ -17,6 +18,9 @@ class SavedProducts extends Table {
   TextColumn get currency => text()();
   TextColumn get category => text().nullable()();
   IntColumn get available => integer()();
+
+  /// See `product_images_json.dart`. Since version 2.
+  TextColumn get images => text().withDefault(const Constant<String>('[]'))();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{owner, id};
@@ -44,7 +48,14 @@ final class SavedDatabase extends _$SavedDatabase implements SavedDataStore {
   SavedDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) await m.addColumn(savedProducts, savedProducts.images);
+    },
+  );
 
   @override
   Future<List<Product>> products(String owner) =>
@@ -63,6 +74,7 @@ final class SavedDatabase extends _$SavedDatabase implements SavedDataStore {
               currency: p.currency,
               category: p.category,
               available: p.available,
+              images: decodeImages(p.images),
             ),
           )
           .get();
@@ -81,6 +93,7 @@ final class SavedDatabase extends _$SavedDatabase implements SavedDataStore {
               currency: p.currency,
               category: p.category,
               available: p.available,
+              images: encodeImages(p.images),
             ),
         ]),
   );

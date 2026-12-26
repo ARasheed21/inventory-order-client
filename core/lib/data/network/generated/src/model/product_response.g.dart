@@ -16,6 +16,8 @@ class _$ProductResponse extends ProductResponse {
   @override
   final String? id;
   @override
+  final BuiltList<ProductImageResponse>? images;
+  @override
   final String? name;
   @override
   final String? price;
@@ -34,6 +36,7 @@ class _$ProductResponse extends ProductResponse {
     this.currency,
     this.description,
     this.id,
+    this.images,
     this.name,
     this.price,
     this.quantityAvailable,
@@ -55,6 +58,7 @@ class _$ProductResponse extends ProductResponse {
         currency == other.currency &&
         description == other.description &&
         id == other.id &&
+        images == other.images &&
         name == other.name &&
         price == other.price &&
         quantityAvailable == other.quantityAvailable &&
@@ -69,6 +73,7 @@ class _$ProductResponse extends ProductResponse {
     _$hash = $jc(_$hash, currency.hashCode);
     _$hash = $jc(_$hash, description.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
+    _$hash = $jc(_$hash, images.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, price.hashCode);
     _$hash = $jc(_$hash, quantityAvailable.hashCode);
@@ -85,6 +90,7 @@ class _$ProductResponse extends ProductResponse {
           ..add('currency', currency)
           ..add('description', description)
           ..add('id', id)
+          ..add('images', images)
           ..add('name', name)
           ..add('price', price)
           ..add('quantityAvailable', quantityAvailable)
@@ -113,6 +119,12 @@ class ProductResponseBuilder
   String? _id;
   String? get id => _$this._id;
   set id(String? id) => _$this._id = id;
+
+  ListBuilder<ProductImageResponse>? _images;
+  ListBuilder<ProductImageResponse> get images =>
+      _$this._images ??= ListBuilder<ProductImageResponse>();
+  set images(ListBuilder<ProductImageResponse>? images) =>
+      _$this._images = images;
 
   String? _name;
   String? get name => _$this._name;
@@ -147,6 +159,7 @@ class ProductResponseBuilder
       _currency = $v.currency;
       _description = $v.description;
       _id = $v.id;
+      _images = $v.images?.toBuilder();
       _name = $v.name;
       _price = $v.price;
       _quantityAvailable = $v.quantityAvailable;
@@ -171,19 +184,36 @@ class ProductResponseBuilder
   ProductResponse build() => _build();
 
   _$ProductResponse _build() {
-    final _$result =
-        _$v ??
-        _$ProductResponse._(
-          category: category,
-          currency: currency,
-          description: description,
-          id: id,
-          name: name,
-          price: price,
-          quantityAvailable: quantityAvailable,
-          quantityInStock: quantityInStock,
-          version: version,
+    _$ProductResponse _$result;
+    try {
+      _$result =
+          _$v ??
+          _$ProductResponse._(
+            category: category,
+            currency: currency,
+            description: description,
+            id: id,
+            images: _images?.build(),
+            name: name,
+            price: price,
+            quantityAvailable: quantityAvailable,
+            quantityInStock: quantityInStock,
+            version: version,
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'images';
+        _images?.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+          r'ProductResponse',
+          _$failedField,
+          e.toString(),
         );
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

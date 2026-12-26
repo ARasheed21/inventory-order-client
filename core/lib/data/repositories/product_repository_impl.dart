@@ -12,6 +12,7 @@ import '../cache/read_cache.dart';
 import '../cache/saved_data.dart';
 import '../network/failure_mapper.dart';
 import '../network/generated/src/api/inventory_api.dart';
+import '../network/generated/src/model/product_image_response.dart';
 import '../network/generated/src/model/product_list_response.dart';
 import '../network/generated/src/model/product_response.dart';
 import '../network/generated/src/serializers.dart';
@@ -25,10 +26,14 @@ final class ProductRepositoryImpl implements ProductRepository {
     required ReadCache cache,
     required SavedData saved,
   }) : _api = InventoryApi(dio, standardSerializers),
+       _baseUrl = dio.options.baseUrl.replaceFirst(RegExp(r'/+$'), ''),
        _cache = cache,
        _saved = saved;
 
   final InventoryApi _api;
+
+  /// Where the addresses of photos continue.
+  final String _baseUrl;
   final ReadCache _cache;
   final SavedData _saved;
 
@@ -128,7 +133,7 @@ final class ProductRepositoryImpl implements ProductRepository {
   static ResourceKey _key(String id) => ResourceKey('product', id);
 
   /// `null` for a product without an id, which could not be opened.
-  static Product? _toDomain(ProductResponse p) {
+  Product? _toDomain(ProductResponse p) {
     final String id = p.id ?? '';
     if (id.isEmpty) return null;
     return Product(
@@ -139,6 +144,28 @@ final class ProductRepositoryImpl implements ProductRepository {
       currency: p.currency ?? '',
       category: p.category,
       available: p.quantityAvailable ?? 0,
+      images: <ProductImage>[
+        for (final ProductImageResponse i
+            in p.images ?? <ProductImageResponse>[])
+          if ((_complete(i.smallUrl), _complete(i.largeUrl)) case (
+            final String small,
+            final String large,
+          ))
+            ProductImage(small: small, large: large),
+      ],
     );
+  }
+
+  /// The contract knows two kinds of address: one that continues the API
+  /// address, and a complete https address. `null` for anything else.
+  String? _complete(String? address) {
+    if (address == null) return null;
+    if (address.startsWith('/') && !address.startsWith('//')) {
+      return '$_baseUrl$address';
+    }
+    final Uri? uri = Uri.tryParse(address);
+    return uri != null && uri.isScheme('https') && uri.host.isNotEmpty
+        ? address
+        : null;
   }
 }

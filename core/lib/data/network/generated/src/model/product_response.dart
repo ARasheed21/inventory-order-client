@@ -3,6 +3,8 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
+import 'package:core/data/network/generated/src/model/product_image_response.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,6 +17,7 @@ part 'product_response.g.dart';
 /// * [currency] - Currency code
 /// * [description] - Product description
 /// * [id] - Product identifier
+/// * [images] - Photos in display order, at most 5. The first one is the cover. Empty for a product without photos
 /// * [name] - Product name
 /// * [price] - Unit price
 /// * [quantityAvailable] - Units a customer can still order: on the shelf minus reserved
@@ -38,6 +41,10 @@ abstract class ProductResponse
   /// Product identifier
   @BuiltValueField(wireName: r'id')
   String? get id;
+
+  /// Photos in display order, at most 5. The first one is the cover. Empty for a product without photos
+  @BuiltValueField(wireName: r'images')
+  BuiltList<ProductImageResponse>? get images;
 
   /// Product name
   @BuiltValueField(wireName: r'name')
@@ -111,6 +118,15 @@ class _$ProductResponseSerializer
       yield serializers.serialize(
         object.id,
         specifiedType: const FullType(String),
+      );
+    }
+    if (object.images != null) {
+      yield r'images';
+      yield serializers.serialize(
+        object.images,
+        specifiedType: const FullType(BuiltList, [
+          FullType(ProductImageResponse),
+        ]),
       );
     }
     if (object.name != null) {
@@ -214,6 +230,18 @@ class _$ProductResponseSerializer
                   as String?;
           if (valueDes == null) continue;
           result.id = valueDes;
+          break;
+        case r'images':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(BuiltList, [
+                      FullType(ProductImageResponse),
+                    ]),
+                  )
+                  as BuiltList<ProductImageResponse>?;
+          if (valueDes == null) continue;
+          result.images.replace(valueDes);
           break;
         case r'name':
           final valueDes =
