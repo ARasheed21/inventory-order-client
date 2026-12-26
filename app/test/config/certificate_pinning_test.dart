@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/certificate_pinning.dart';
 
@@ -149,6 +150,20 @@ void main() {
       failsToConnect,
     );
     expect(received, isEmpty);
+  });
+
+  test('covers the photos', () async {
+    final String address = await serve('server');
+    Future<int> photo() async =>
+        (await HttpFileService().get('https://$address/a/small')).statusCode;
+    pin(<String>[_key], trusted: <String>['server']);
+    expect(await photo(), 200);
+
+    received.clear();
+    pin(<String>[_otherKey], trusted: <String>['server']);
+    await expectLater(photo(), throwsException);
+    expect(received, isEmpty);
+    expect(refused.single.fingerprint, _key);
   });
 
   test('covers the live connection', () async {

@@ -2,11 +2,13 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inventory_app/config/photo_cache.dart';
 import 'package:inventory_app/main.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_cart_repository.dart';
 import 'fake_order_repository.dart';
+import 'fake_photo_cache.dart';
 import 'fake_product_repository.dart';
 
 final Finder usernameField = find.byKey(const Key('usernameField'));
@@ -26,6 +28,7 @@ Future<void> pumpApp(
   FakeCartRepository? cart,
   FakeOrderRepository? orders,
   FakeOrderFeed? feed,
+  FakePhotoCache? photos,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -38,6 +41,7 @@ Future<void> pumpApp(
         orderRepositoryProvider.overrideWithValue(
           orders ?? FakeOrderRepository(),
         ),
+        photoCacheProvider.overrideWithValue(photos ?? FakePhotoCache()),
         orderFeedProvider.overrideWithValue(feed ?? FakeOrderFeed()),
       ],
       child: const InventoryApp(),
