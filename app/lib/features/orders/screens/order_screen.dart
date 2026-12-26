@@ -11,6 +11,7 @@ import '../../../widgets/loading.dart';
 import '../../../widgets/on_resume.dart';
 import '../../../widgets/outdated_note.dart';
 import '../../../widgets/submit_button.dart';
+import '../../notifications/widgets/push_offer_line.dart';
 import '../widgets/order_timeline.dart';
 
 /// One order: how long it can be paid, paying, cancelling, and what is in it
@@ -77,6 +78,10 @@ class OrderScreen extends ConsumerWidget {
         _TimeLeft(view.secondsLeft),
         _Actions(view, orderNotifierProvider(id)),
       ],
+      if (waits ||
+          order.status == OrderStatus.paid ||
+          order.status == OrderStatus.shipped)
+        const PushOfferLine(),
       const Divider(height: AppSpacing.xl),
       _Number(order.id),
       const SizedBox(height: AppSpacing.md),

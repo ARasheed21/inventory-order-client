@@ -151,6 +151,17 @@ without it and send nothing. What a report may contain is in
 
 `app/tool/telemetry_check.dart` sends test errors, to see that reports arrive and can be read.
 
+### Push messages
+
+Customers get a message when time to pay runs out, and when an order is shipped or delivered. The same
+`google-services.json` switches it on, also in development builds; the backend needs a key, see its README. What each
+message is for is in [the spec](specs/feature/011-push-notifications/spec.md); the shared part is
+[`app_push_firebase`](https://github.com/ARasheed21/flutter-app-telemetry).
+
+`app/tool/push_check.py` proves the whole way with the real Google service: it ships an order while the app is closed, and
+taps the message. GitHub runs it in the job `push-check` when CI is started by hand. It needs `GOOGLE_SERVICES_JSON` and
+the secret `FCM_SERVICE_ACCOUNT_JSON`, the content of the backend's key file.
+
 ### Building on a computer
 
 `app/tool/build_release.sh 1.2.3 4` (Git Bash) does the same as GitHub, with the other settings as

@@ -26,6 +26,12 @@ dependencies:
       url: https://github.com/ARasheed21/flutter-app-telemetry
       path: app_telemetry_firebase
       ref: v0.1.0
+  # Independent of telemetry, so its ref may differ.
+  app_push_firebase:
+    git:
+      url: https://github.com/ARasheed21/flutter-app-telemetry
+      path: app_push_firebase
+      ref: v0.2.0
   drift: ^2.28.2
   drift_flutter: ^0.2.4
   path_provider: ^2.1.6

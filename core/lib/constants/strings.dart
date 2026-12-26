@@ -333,6 +333,23 @@ final class OrderStrings {
       status == OrderStatus.pending ? 'Ordered' : this.status(status);
 }
 
+final class PushStrings {
+  const PushStrings();
+
+  String get offer => 'Get a message when this order moves on.';
+
+  String get turnOn => 'Turn on';
+
+  String get blocked =>
+      'To get a message when this order moves on, turn on notifications for '
+      'this app in the settings of your phone.';
+
+  /// For a message without a title.
+  String get news => 'There is news about an order.';
+
+  String get view => 'View';
+}
+
 final class AccountStrings {
   const AccountStrings();
 
@@ -359,6 +376,7 @@ abstract final class AppStrings {
   static const CartStrings cart = CartStrings();
   static const CheckoutStrings checkout = CheckoutStrings();
   static const OrderStrings orders = OrderStrings();
+  static const PushStrings push = PushStrings();
   static const AccountStrings account = AccountStrings();
   static const CommonStrings common = CommonStrings();
   static const AuthStrings auth = AuthStrings();

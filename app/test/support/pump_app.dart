@@ -1,12 +1,15 @@
+import 'package:app_push_firebase/app_push_firebase.dart';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/photo_cache.dart';
+import 'package:inventory_app/config/push.dart';
 import 'package:inventory_app/main.dart';
 
 import 'fake_auth_repository.dart';
 import 'fake_cart_repository.dart';
+import 'fake_device_repository.dart';
 import 'fake_order_repository.dart';
 import 'fake_photo_cache.dart';
 import 'fake_product_repository.dart';
@@ -30,11 +33,19 @@ Future<void> pumpApp(
   FakeOrderFeed? feed,
   FakePhotoCache? photos,
   Analytics analytics = const NoAnalytics(),
+  PushMessages push = const NoPushMessages(),
+  FakePushMemory? pushMemory,
+  FakeDeviceRepository? devices,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
         analyticsProvider.overrideWithValue(analytics),
+        pushMessagesProvider.overrideWithValue(push),
+        pushMemoryProvider.overrideWithValue(pushMemory ?? FakePushMemory()),
+        deviceRepositoryProvider.overrideWithValue(
+          devices ?? FakeDeviceRepository(),
+        ),
         authRepositoryProvider.overrideWithValue(repository),
         productRepositoryProvider.overrideWithValue(
           products ?? FakeProductRepository(),

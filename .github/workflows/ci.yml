@@ -122,7 +122,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 1d04d4c56a7d3fea57c75ff6911276fde7412dc4
+          ref: 4441f930964aab12b814c4dd1d12ec1d712fe6bd
           path: backend
 
       - name: Set up Java
@@ -359,3 +359,108 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: app/tool/telemetry_check.sh app/build/app/outputs/flutter-apk/app-release.apk
+
+  # The whole way of a push message, with the real Google service: an order is
+  # shipped while the app is closed, and a tap on the message opens it. Needs the
+  # secrets GOOGLE_SERVICES_JSON and FCM_SERVICE_ACCOUNT_JSON.
+  push-check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the Firebase settings and the key
+        id: settings
+        env:
+          SETTINGS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KEY: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$SETTINGS" ] || [ -z "$KEY" ]; then
+            echo "::warning::Skipped, because GOOGLE_SERVICES_JSON or FCM_SERVICE_ACCOUNT_JSON is missing"
+            exit 0
+          fi
+          printf '%s' "$SETTINGS" > app/android/app/google-services.json
+          printf '%s' "$KEY" > "$RUNNER_TEMP/fcm.json"
+          echo "found=yes" >> "$GITHUB_OUTPUT"
+
+      # The same version as in `integration`.
+      - name: Check out the backend
+        if: steps.settings.outputs.found
+        uses: actions/checkout@v4
+        with:
+          repository: ARasheed21/Inventory-Management-System
+          ref: 4441f930964aab12b814c4dd1d12ec1d712fe6bd
+          path: backend
+
+      - name: Set up Java
+        if: steps.settings.outputs.found
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Start the backend
+        if: steps.settings.outputs.found
+        working-directory: backend
+        run: |
+          mvn -q -B -DskipTests package
+          FCM_SERVICE_ACCOUNT="$RUNNER_TEMP/fcm.json" nohup java -jar "$(ls target/*.jar | head -n 1)" \
+            --spring.profiles.active=dev,local > ../backend.log 2>&1 &
+          curl --silent --fail --retry 60 --retry-delay 2 --retry-all-errors \
+            http://localhost:8080/api/health
+
+      - name: Set up Flutter
+        if: steps.settings.outputs.found
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+
+      - name: Build the app
+        if: steps.settings.outputs.found
+        working-directory: app
+        run: |
+          flutter build apk --debug \
+            --dart-define=APP_ENV=dev \
+            --dart-define=API_BASE_URL=http://10.0.2.2:8080/api \
+            --dart-define=WS_URL=ws://10.0.2.2:8080/api/ws/websocket
+          cd ../core && dart run tool/add_sample_products.dart http://localhost:8080/api
+
+      - name: Allow hardware acceleration for the emulator
+        if: steps.settings.outputs.found
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # google_apis has the Google Play services, which receive the message.
+      - name: Ship an order while the app is closed, and tap the message
+        if: steps.settings.outputs.found
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: python3 app/tool/push_check.py
+
+      - name: Keep the pictures
+        if: always() && steps.settings.outputs.found
+        uses: actions/upload-artifact@v4
+        with:
+          name: push-check
+          path: app/build/push-check
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Only the lines about messages: they hold no address and no order.
+      - name: Show what the backend said about messages
+        if: failure() && steps.settings.outputs.found
+        run: grep -iE "push|firebase|google" backend.log | tail -n 60
