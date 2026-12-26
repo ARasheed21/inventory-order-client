@@ -33,9 +33,9 @@
 
 **Produces:** `OrderHistory.statusesOf(String orderId) → List<OrderTimelineEntry(OrderStatus status, Instant at)>`, one per saved change; `GET /orders/{id}/timeline`
 
-- [ ] Handler tests: starts with PENDING at the creation time; repeated statuses count once, with their first time; an order without history shows its current status at its last update; a history newer than the loaded order is kept as it is.
-- [ ] HTTP tests: owner and admin see PENDING, PAID, SHIPPED, DELIVERED in order; an expired order ends with CANCELLED; a stranger, the warehouse and a missing order get 404; no login gets 401.
-- [ ] Contract exported, committed and bumped.
+- [x] Handler tests: starts with PENDING at the creation time; repeated statuses count once, with their first time; an order without history shows its current status at its last update; a history newer than the loaded order is kept as it is.
+- [x] HTTP tests: owner and admin see PENDING, PAID, SHIPPED, DELIVERED in order; an expired order ends with CANCELLED; a stranger, the warehouse and a missing order get 404; no login gets 401.
+- [x] Contract exported, committed and bumped.
 
 ### Task 2: Domain and repository
 
@@ -49,7 +49,7 @@
 
 **Produces:** `orderListNotifierProvider`: `AsyncState<OrderList>`; `OrderList {orders, more, outdated}`; `refresh()`, `loadMore()`; `ordersChanged(Ref)` for the order page and the cart
 
-- [ ] Tests for lines 1 to 4 of the review focus, for what is followed live, and for each failure.
+- [x] Tests for lines 1 to 4 of the review focus, for what is followed live, and for each failure.
 
 ### Task 4: Timeline notifier
 
@@ -57,14 +57,14 @@
 
 **Produces:** `orderTimelineNotifierProvider(id)`: `AsyncState<List<OrderStep>>`; `refresh()`
 
-- [ ] Tests for line 5 of the review focus.
+- [x] Tests for line 5 of the review focus.
 
 ### Task 5: Screens
 
 **Files:** `app/lib/features/orders/screens/{order_list_screen,order_screen}.dart`, `app/lib/features/orders/widgets/{order_timeline,moment}.dart`, `app/lib/widgets/{page_end,on_resume}.dart`, `catalog_screen.dart`, `customer_shell.dart`, `router.dart`; removes `coming_soon_screen.dart`
 
-- [ ] Widget tests through the real router: rows, empty, error with retry, next page and its failure, live change, return from the order page, tab and resume; timeline with failure and retry; large text on a small phone.
+- [x] Widget tests through the real router: rows, empty, error with retry, next page and its failure, live change, return from the order page, tab and resume; timeline with failure and retry; large text on a small phone.
 
 ### Task 6: Journey and documents
 
-- [ ] `app/integration_test/orders_journey_test.dart` against the real backend: order, find it in the list, pay, let the warehouse ship and deliver it, see list and timeline follow. CI's backend commit moves with the contract.
+- [x] `app/integration_test/orders_journey_test.dart` against the real backend: order, find it in the list, pay, let the warehouse ship and deliver it, see list and timeline follow. CI's backend commit moves with the contract.
