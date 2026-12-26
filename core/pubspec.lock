@@ -28,9 +28,11 @@ packages:
   app_telemetry:
     dependency: "direct main"
     description:
-      path: "/home/user/flutter-app-telemetry/app_telemetry"
-      relative: false
-    source: path
+      path: app_telemetry
+      ref: "v0.1.0"
+      resolved-ref: "5dd69e4b7ed3ea5f17d60babad93fae87a1796c3"
+      url: "https://github.com/ARasheed21/flutter-app-telemetry"
+    source: git
     version: "0.1.0"
   args:
     dependency: transitive
