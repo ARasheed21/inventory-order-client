@@ -46,18 +46,56 @@ void main() {
     test('release-like environments require DSN and pins', () {
       final Map<String, String> env = baseEnv()
         ..['APP_ENV'] = 'staging'
+        ..['API_BASE_URL'] = 'https://example.com/api'
+        ..['WS_URL'] = 'wss://example.com/api/ws/websocket'
         ..['SENTRY_DSN'] = 'https://k@sentry.io/1';
       // Missing CERT_PINS -> abort.
       expect(
         () => EnvironmentConfig.fromEnvironment(lookup: env),
         throwsA(isA<MissingEnvironmentException>()),
       );
-      env['CERT_PINS'] = ' pin1 , pin2 ';
+      env['CERT_PINS'] = ' ${'a1' * 32} , ${'B2' * 32},';
       final EnvironmentConfig c = EnvironmentConfig.fromEnvironment(
         lookup: env,
       );
-      expect(c.certPins, <String>['pin1', 'pin2']);
+      expect(c.certPins, <String>['a1' * 32, 'b2' * 32]);
       expect(c.isReleaseLike, isTrue);
+    });
+
+    group('a release-like environment', () {
+      Map<String, String> staging() => <String, String>{
+        'API_BASE_URL': 'https://example.com/api',
+        'WS_URL': 'wss://example.com/api/ws/websocket',
+        'SENTRY_DSN': 'https://k@sentry.io/1',
+        'CERT_PINS': 'a1' * 32,
+        'APP_ENV': 'staging',
+      };
+
+      test('is fine with these values', () {
+        EnvironmentConfig.fromEnvironment(lookup: staging());
+      });
+
+      for (final (String name, String value) in <(String, String)>[
+        ('API_BASE_URL', 'http://example.com/api'),
+        ('WS_URL', 'ws://example.com/api/ws/websocket'),
+        // Such a pin could never match, and nobody could use the app.
+        ('CERT_PINS', '${'a1' * 32},too-short'),
+      ]) {
+        test('refuses $name=$value', () {
+          expect(
+            () => EnvironmentConfig.fromEnvironment(
+              lookup: staging()..[name] = value,
+            ),
+            throwsA(
+              isA<FormatException>().having(
+                (FormatException e) => e.message,
+                'message',
+                contains(name),
+              ),
+            ),
+          );
+        });
+      }
     });
   });
 }

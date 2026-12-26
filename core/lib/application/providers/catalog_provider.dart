@@ -40,33 +40,62 @@ class CatalogFilter extends _$CatalogFilter {
 /// The products loaded so far.
 @immutable
 final class Catalog {
-  const Catalog({required this.products, required this.more});
+  const Catalog({
+    required this.products,
+    required this.more,
+    this.outdated = false,
+  });
 
   final List<Product> products;
 
   /// Whether there are more products to load. Loading while the next page is
   /// on its way, and an error when it failed.
   final AsyncState<bool> more;
+
+  /// Whether loading the current state failed.
+  final bool outdated;
 }
 
-/// The product list for the current [CatalogFilter], page by page.
+/// The product list for the current [CatalogFilter], page by page. Until the
+/// server answers it shows the products on the phone.
 @riverpod
 class CatalogNotifier extends _$CatalogNotifier {
   /// The running load. Only its answer counts, not one of a load that was
   /// replaced or of a page that is closed.
   Object? _running;
   Future<Failure?>? _refreshing;
+
+  /// Reads the products on the phone and shows them. Replaced with each filter.
+  Future<void>? _fromPhone;
   int _nextPage = 0;
 
   @override
   AsyncState<Catalog> build() {
     ref.watch(catalogFilterProvider);
     final Object first = _running = Object();
-    ref.onDispose(() => _running = _refreshing = null);
+    ref.onDispose(() => _running = _refreshing = _fromPhone = null);
     scheduleMicrotask(() {
-      if (identical(_running, first)) unawaited(refresh());
+      if (!identical(_running, first)) return;
+      _showFromPhone();
+      unawaited(refresh());
     });
     return const AsyncState<Catalog>.loading();
+  }
+
+  void _showFromPhone() {
+    late final Future<void> reading;
+    Future<void> read() async {
+      final List<Product> saved = await ref
+          .read(productRepositoryProvider)
+          .saved(ref.read(catalogFilterProvider));
+      if (identical(_fromPhone, reading) &&
+          saved.isNotEmpty &&
+          state.dataOrNull == null) {
+        _show(saved, const AsyncState<bool>.data(false));
+      }
+    }
+
+    _fromPhone = reading = read();
   }
 
   /// Loads the first page again. Products on screen stay there until the
@@ -82,15 +111,26 @@ class CatalogNotifier extends _$CatalogNotifier {
         .read(productRepositoryProvider)
         .list(ref.read(catalogFilterProvider));
     if (!identical(_running, load)) return null;
+    if (result.isLeft()) {
+      // The phone may be slower than the failure.
+      await _fromPhone;
+      if (!identical(_running, load)) return null;
+    }
     _refreshing = null;
     final Catalog? shown = state.dataOrNull;
     return result.fold(
       (Failure failure) {
         if (shown == null) {
           state = AsyncState<Catalog>.error(failure);
-        } else if (shown.more.isLoading) {
-          // This refresh replaced the next page, so that can be loaded again.
-          _show(shown.products, const AsyncState<bool>.data(true));
+        } else {
+          _show(
+            shown.products,
+            // This refresh replaced the next page, so that can be loaded again.
+            shown.more.isLoading
+                ? const AsyncState<bool>.data(true)
+                : shown.more,
+            outdated: true,
+          );
         }
         return failure;
       },
@@ -116,7 +156,11 @@ class CatalogNotifier extends _$CatalogNotifier {
       return;
     }
     final Object load = _running = Object();
-    _show(shown.products, const AsyncState<bool>.loading());
+    _show(
+      shown.products,
+      const AsyncState<bool>.loading(),
+      outdated: shown.outdated,
+    );
     final Either<Failure, ProductPage> result = await ref
         .read(productRepositoryProvider)
         .list(ref.read(catalogFilterProvider), page: _nextPage);
@@ -124,18 +168,26 @@ class CatalogNotifier extends _$CatalogNotifier {
     // The product page may have changed the list in the meantime.
     final List<Product> products = state.dataOrNull!.products;
     result.fold(
-      (Failure failure) => _show(products, AsyncState<bool>.error(failure)),
+      (Failure failure) => _show(
+        products,
+        AsyncState<bool>.error(failure),
+        outdated: shown.outdated,
+      ),
       (ProductPage page) {
         _nextPage++;
         // A product added in the meantime pushes others to the next page.
         final Set<String> ids = <String>{
           for (final Product p in products) p.id,
         };
-        _show(<Product>[
-          ...products,
-          for (final Product p in page.products)
-            if (ids.add(p.id)) p,
-        ], AsyncState<bool>.data(page.hasMore));
+        _show(
+          <Product>[
+            ...products,
+            for (final Product p in page.products)
+              if (ids.add(p.id)) p,
+          ],
+          AsyncState<bool>.data(page.hasMore),
+          outdated: shown.outdated,
+        );
       },
     );
   }
@@ -144,16 +196,27 @@ class CatalogNotifier extends _$CatalogNotifier {
   void update(String id, Product? current) {
     final Catalog? shown = state.dataOrNull;
     if (shown == null) return;
-    _show(<Product>[
-      for (final Product p in shown.products)
-        if (p.id != id) p else ?current,
-    ], shown.more);
+    _show(
+      <Product>[
+        for (final Product p in shown.products)
+          if (p.id != id) p else ?current,
+      ],
+      shown.more,
+      outdated: shown.outdated,
+    );
   }
 
-  void _show(List<Product> products, AsyncState<bool> more) =>
-      state = AsyncState<Catalog>.data(
-        Catalog(products: List<Product>.unmodifiable(products), more: more),
-      );
+  void _show(
+    List<Product> products,
+    AsyncState<bool> more, {
+    bool outdated = false,
+  }) => state = AsyncState<Catalog>.data(
+    Catalog(
+      products: List<Product>.unmodifiable(products),
+      more: more,
+      outdated: outdated,
+    ),
+  );
 }
 
 /// The categories a customer can choose from.
@@ -181,9 +244,15 @@ class CategoriesNotifier extends _$CategoriesNotifier {
         .read(productRepositoryProvider)
         .categories();
     if (!identical(_running, load)) return;
+    final List<String> saved = result.isLeft() && state.dataOrNull == null
+        ? await ref.read(productRepositoryProvider).savedCategories()
+        : const <String>[];
+    if (!identical(_running, load)) return;
     result.fold((Failure failure) {
       if (state.dataOrNull == null) {
-        state = AsyncState<List<String>>.error(failure);
+        state = saved.isEmpty
+            ? AsyncState<List<String>>.error(failure)
+            : AsyncState<List<String>>.data(saved);
       }
     }, (List<String> all) => state = AsyncState<List<String>>.data(all));
   }

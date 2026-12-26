@@ -86,16 +86,7 @@ class _Orders extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => CustomScrollView(
     physics: const AlwaysScrollableScrollPhysics(),
     slivers: <Widget>[
-      if (list.outdated)
-        const SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(child: OutdatedNote()),
-        ),
+      if (list.outdated) const SliverOutdatedNote(),
       SliverList.builder(
         itemCount: list.orders.length + 1,
         itemBuilder: (BuildContext context, int index) =>

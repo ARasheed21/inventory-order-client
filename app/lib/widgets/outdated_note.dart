@@ -18,3 +18,19 @@ class OutdatedNote extends StatelessWidget {
     ),
   );
 }
+
+/// The same above a list that scrolls.
+class SliverOutdatedNote extends StatelessWidget {
+  const SliverOutdatedNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SliverPadding(
+    padding: EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.md,
+      AppSpacing.md,
+      0,
+    ),
+    sliver: SliverToBoxAdapter(child: OutdatedNote()),
+  );
+}

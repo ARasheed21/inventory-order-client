@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
 import '../data/cache/read_cache.dart';
+import '../data/cache/saved_data.dart';
 import '../data/network/api_http_client.dart';
 import '../data/realtime/realtime_channel.dart';
 import '../data/repositories/auth_repository_impl.dart';
@@ -29,9 +30,12 @@ final GetIt getIt = GetIt.instance;
 /// [onDioBuilt] is an optional hook invoked after each Dio instance is
 /// configured. Platform packages use it to install certificate pinning
 /// (Constitution VIII, FR-013) without pulling `dart:io` into core.
+/// [savedData] keeps products and orders for the time without a connection;
+/// without one, nothing outlives the app.
 Future<void> configureCore({
   required EnvironmentConfig config,
   required CredentialStore credentialStore,
+  SavedDataStore savedData = const NoSavedData(),
   Reporter reporter = const ConsoleReporter(),
   void Function(Dio dio)? onDioBuilt,
 }) async {
@@ -40,7 +44,13 @@ Future<void> configureCore({
   getIt.registerSingleton<CredentialStore>(credentialStore);
   getIt.registerSingleton<ReadCache>(InMemoryReadCache());
 
-  final AuthRepositoryImpl repository = AuthRepositoryImpl(
+  late final AuthRepositoryImpl repository;
+  final SavedData saved = SavedData(
+    savedData,
+    owner: () => repository.current?.userId,
+    reporter: reporter,
+  );
+  repository = AuthRepositoryImpl(
     dio: buildDio(
       config: config,
       credentials: _LazyCredentials(),
@@ -49,6 +59,7 @@ Future<void> configureCore({
     ),
     credentialStore: credentialStore,
     readCache: getIt<ReadCache>(),
+    savedData: saved,
     reporter: reporter,
   );
 
@@ -64,10 +75,10 @@ Future<void> configureCore({
     onDioBuilt: onDioBuilt,
   );
   getIt.registerSingleton<OrderRepository>(
-    OrderRepositoryImpl(dio: dio, cache: getIt<ReadCache>()),
+    OrderRepositoryImpl(dio: dio, cache: getIt<ReadCache>(), saved: saved),
   );
   getIt.registerSingleton<ProductRepository>(
-    ProductRepositoryImpl(dio: dio, cache: getIt<ReadCache>()),
+    ProductRepositoryImpl(dio: dio, cache: getIt<ReadCache>(), saved: saved),
   );
   getIt.registerSingleton<CartRepository>(CartRepositoryImpl(dio: dio));
   getIt.registerSingleton<OrderFeed>(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
@@ -9,6 +11,7 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../../domain/resource_key.dart';
 import '../cache/read_cache.dart';
+import '../cache/saved_data.dart';
 import '../network/generated/src/api/cart_api.dart';
 import '../network/generated/src/api/orders_api.dart';
 import '../network/generated/src/model/checkout_request.dart';
@@ -21,16 +24,22 @@ import '../network/generated/src/serializers.dart';
 import '../network/failure_mapper.dart';
 
 /// Data-layer implementation backed by the generated contract client. Every
-/// order it loads is kept in the [ReadCache] until the login ends.
+/// order it loads is kept in the [ReadCache] and in [SavedData] until the login
+/// ends.
 final class OrderRepositoryImpl implements OrderRepository {
-  OrderRepositoryImpl({required Dio dio, required ReadCache cache})
-    : _api = OrdersApi(dio, standardSerializers),
-      _cart = CartApi(dio, standardSerializers),
-      _cache = cache;
+  OrderRepositoryImpl({
+    required Dio dio,
+    required ReadCache cache,
+    required SavedData saved,
+  }) : _api = OrdersApi(dio, standardSerializers),
+       _cart = CartApi(dio, standardSerializers),
+       _cache = cache,
+       _saved = saved;
 
   final OrdersApi _api;
   final CartApi _cart;
   final ReadCache _cache;
+  final SavedData _saved;
 
   @override
   Future<Either<Failure, OrderPage>> list({int page = 0}) async {
@@ -41,9 +50,13 @@ final class OrderRepositoryImpl implements OrderRepository {
       )).data;
       final Iterable<OrderResponse> content =
           body?.content ?? const <OrderResponse>[];
+      final List<Order> orders = List<Order>.unmodifiable(
+        content.map(_toDomain).nonNulls,
+      );
+      _remember(orders);
       return Right(
         OrderPage(
-          orders: List<Order>.unmodifiable(content.map(_remember).nonNulls),
+          orders: orders,
           hasMore:
               content.isNotEmpty &&
               (page + 1) * OrderRepository.pageSize < (body?.total ?? 0),
@@ -52,6 +65,15 @@ final class OrderRepositoryImpl implements OrderRepository {
     } on DioException catch (e, s) {
       return Left(mapDioError(e, stackTrace: s));
     }
+  }
+
+  @override
+  Future<List<Order>> saved() async {
+    final List<Order> all = <Order>[
+      for (final Order o in await _saved.orders()) known(o.id) ?? o,
+    ];
+    all.forEach(_cacheOne);
+    return all;
   }
 
   @override
@@ -85,8 +107,16 @@ final class OrderRepositoryImpl implements OrderRepository {
   );
 
   @override
-  Future<Either<Failure, Order>> fetch(String id) =>
-      _one(() => _api.getOrder(id: id));
+  Future<Either<Failure, Order>> fetch(String id) async {
+    final Either<Failure, Order> result = await _one(
+      () => _api.getOrder(id: id),
+    );
+    if (result.getLeft().toNullable() is NotFoundFailure) {
+      _cache.invalidate(_key(id));
+      unawaited(_saved.forgetOrder(id));
+    }
+    return result;
+  }
 
   @override
   Future<Either<Failure, Order>> pay(String id) =>
@@ -104,7 +134,7 @@ final class OrderRepositoryImpl implements OrderRepository {
         page: 0,
         size: 1,
       )).data?.content?.firstOrNull;
-      return Right(newest == null ? null : _remember(newest));
+      return Right(newest == null ? null : _rememberOne(newest));
     } on DioException catch (e, s) {
       return Left(mapDioError(e, stackTrace: s));
     }
@@ -118,18 +148,26 @@ final class OrderRepositoryImpl implements OrderRepository {
   ) async {
     try {
       final OrderResponse? body = (await send()).data;
-      final Order? order = body == null ? null : _remember(body);
+      final Order? order = body == null ? null : _rememberOne(body);
       return order == null ? const Left(ServerFailure()) : Right(order);
     } on DioException catch (e, s) {
       return Left(mapDioError(e, stackTrace: s));
     }
   }
 
-  Order? _remember(OrderResponse response) {
+  Order? _rememberOne(OrderResponse response) {
     final Order? order = _toDomain(response);
-    if (order != null) _cache.put<Order>(_key(order.id), order);
+    if (order != null) _remember(<Order>[order]);
     return order;
   }
+
+  void _remember(List<Order> orders) {
+    orders.forEach(_cacheOne);
+    // The answer does not wait for the phone.
+    unawaited(_saved.saveOrders(orders));
+  }
+
+  void _cacheOne(Order order) => _cache.put<Order>(_key(order.id), order);
 
   static ResourceKey _key(String id) => ResourceKey('order', id);
 

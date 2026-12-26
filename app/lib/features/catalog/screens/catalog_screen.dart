@@ -9,6 +9,7 @@ import 'package:core/core.dart';
 import '../../../config/router.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
+import '../../../widgets/outdated_note.dart';
 import '../../../widgets/page_end.dart';
 import '../widgets/catalog_filter_bar.dart';
 import '../widgets/stock_text.dart';
@@ -111,18 +112,23 @@ class _ProductList extends ConsumerWidget {
   final Catalog catalog;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView.builder(
+  Widget build(BuildContext context, WidgetRef ref) => CustomScrollView(
     physics: const AlwaysScrollableScrollPhysics(),
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-    itemCount: catalog.products.length + 1,
-    itemBuilder: (BuildContext context, int index) =>
-        index < catalog.products.length
-        ? _ProductTile(catalog.products[index])
-        : PageEnd(
-            more: catalog.more,
-            count: catalog.products.length,
-            onMore: ref.read(catalogNotifierProvider.notifier).loadMore,
-          ),
+    slivers: <Widget>[
+      if (catalog.outdated) const SliverOutdatedNote(),
+      SliverList.builder(
+        itemCount: catalog.products.length + 1,
+        itemBuilder: (BuildContext context, int index) =>
+            index < catalog.products.length
+            ? _ProductTile(catalog.products[index])
+            : PageEnd(
+                more: catalog.more,
+                count: catalog.products.length,
+                onMore: ref.read(catalogNotifierProvider.notifier).loadMore,
+              ),
+      ),
+    ],
   );
 }
 

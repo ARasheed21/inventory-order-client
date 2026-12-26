@@ -16,6 +16,7 @@ import '../../domain/value_objects/username.dart';
 import '../../infrastructure/observability/auth_logging.dart';
 import '../../infrastructure/observability/reporter.dart';
 import '../cache/read_cache.dart';
+import '../cache/saved_data.dart';
 import '../network/api_http_client.dart';
 import '../network/failure_mapper.dart';
 import '../network/generated/src/api/authentication_api.dart';
@@ -36,14 +37,17 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
     required Dio dio,
     required this.credentialStore,
     required ReadCache readCache,
+    required SavedData savedData,
     Reporter reporter = const ConsoleReporter(),
   }) : _api = AuthenticationApi(dio, standardSerializers),
        _readCache = readCache,
+       _savedData = savedData,
        _reporter = reporter;
 
   final AuthenticationApi _api;
   final CredentialStore credentialStore;
   final ReadCache _readCache;
+  final SavedData _savedData;
   final Reporter _reporter;
 
   final StreamController<Session?> _changes =
@@ -87,6 +91,8 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
       _reporter.recordError(error, stackTrace: stackTrace);
       await _forgetStored();
     }
+    // The app may have been closed before a logout was through.
+    if (_current == null) unawaited(_savedData.clear());
   }
 
   @override
@@ -295,11 +301,14 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
   bool _isCurrent(Session session) =>
       _current?.refreshToken == session.refreshToken;
 
-  Future<void> _start(Session session) {
+  Future<void> _start(Session session) async {
     _loginNumber++;
     _sessionExpired = false;
     _readCache.clear();
-    return _keep(session);
+    // Asked for first, so that nothing of this login is deleted.
+    final Future<void> cleared = _savedData.clear();
+    await _keep(session);
+    await cleared;
   }
 
   Future<void> _keep(Session session) async {
@@ -312,12 +321,14 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
     }
   }
 
-  Future<void> _end({bool expired = false}) {
+  Future<void> _end({bool expired = false}) async {
     _loginNumber++;
     _sessionExpired = expired;
     _readCache.clear();
+    final Future<void> cleared = _savedData.clear();
     _announce(null);
-    return _forgetStored();
+    await _forgetStored();
+    await cleared;
   }
 
   Future<void> _forgetStored() async {

@@ -58,6 +58,23 @@ final class FakeProductRepository implements ProductRepository {
     return request._answer.future;
   }
 
+  /// While set, reading from the phone takes that long.
+  Future<void>? beforeSaved;
+
+  /// What is on the phone.
+  List<Product> onPhone = <Product>[];
+
+  @override
+  Future<List<Product>> saved(ProductFilter filter) async {
+    final List<Product> found = onPhone.where(filter.matches).toList();
+    await beforeSaved;
+    return found;
+  }
+
+  @override
+  Future<List<String>> savedCategories() async =>
+      <String>{for (final Product p in onPhone) p.category!}.toList();
+
   @override
   Future<Either<Failure, Product>> fetch(String id) => onFetch(id);
 

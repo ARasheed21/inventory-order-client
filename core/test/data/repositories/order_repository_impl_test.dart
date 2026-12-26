@@ -1,10 +1,12 @@
 import 'package:core/core.dart';
 import 'package:core/data/repositories/order_repository_impl.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:test/test.dart';
 
 import '../../support/fake_backend.dart';
+import '../../support/saved.dart';
 
 const Map<String, Object?> _order = <String, Object?>{
   'id': 'o-1',
@@ -39,14 +41,24 @@ T _right<T>(Either<Failure, T> result) =>
 void main() {
   late FakeBackend backend;
   late OrderRepositoryImpl orders;
+  late SavedDatabase phone;
+
+  /// As after a start of the app: only what is on the phone is left.
+  void start() => orders = OrderRepositoryImpl(
+    dio: Dio(BaseOptions(baseUrl: 'http://test/api'))
+      ..httpClientAdapter = backend,
+    cache: InMemoryReadCache(),
+    saved: SavedData(phone, owner: () => 'alice'),
+  );
 
   setUp(() {
     backend = FakeBackend();
-    orders = OrderRepositoryImpl(
-      dio: Dio(BaseOptions(baseUrl: 'http://test/api'))
-        ..httpClientAdapter = backend,
-      cache: InMemoryReadCache(),
-    );
+    phone = SavedDatabase(NativeDatabase.memory());
+    addTearDown(() async {
+      await pumpEventQueue();
+      await phone.close();
+    });
+    start();
   });
 
   void expectTheOrder(Order order) {
@@ -63,6 +75,43 @@ void main() {
     expect(line.quantity, 2);
     expect(line.total!.amount, '90.00');
   }
+
+  test('orders are there after a restart, in their last state', () async {
+    backend
+      ..on(
+        'GET /api/orders',
+        (_) => const Reply(200, <String, Object?>{
+          'content': <Object?>[_order],
+          'total': 1,
+        }),
+      )
+      ..on(
+        'POST /api/orders/o-1/payment',
+        (_) => Reply(200, <String, Object?>{..._order, 'status': 'PAID'}),
+      );
+    await orders.list();
+    await pumpEventQueue();
+    start();
+    expectTheOrder((await orders.saved()).single);
+    expect(orders.known('o-1')?.status, OrderStatus.pending);
+
+    await orders.pay('o-1');
+    await pumpEventQueue();
+    start();
+    expect((await orders.saved()).single.status, OrderStatus.paid);
+  });
+
+  test('an order that the server does not have is forgotten', () async {
+    await phone.saveOrders('alice', <Order>[orderPlaced(DateTime.utc(2026))]);
+    await orders.saved();
+    expect(orders.known('o-1'), isNotNull);
+
+    backend.on('GET /api/orders/o-1', (_) => apiError(404, 'gone'));
+    await orders.fetch('o-1');
+
+    expect(orders.known('o-1'), isNull);
+    expect(await orders.saved(), isEmpty);
+  });
 
   test('reads the orders page by page and remembers them', () async {
     int total = 21;

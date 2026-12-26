@@ -110,6 +110,18 @@ void main() {
     expect(find.text(AppStrings.common.staleData), findsNothing);
   });
 
+  testWidgets('without a connection it shows the orders on the phone', (
+    WidgetTester tester,
+  ) async {
+    orders
+      ..onPhone = delivered(2)
+      ..refusal = const NetworkFailure();
+    await openList(tester);
+    expect(find.text(AppStrings.common.staleData), findsOneWidget);
+    expect(row('old-0'), findsOneWidget);
+    expect(row('old-1'), findsOneWidget);
+  });
+
   testWidgets('loads the next orders while scrolling, also after a failure', (
     WidgetTester tester,
   ) async {
