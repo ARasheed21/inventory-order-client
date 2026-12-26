@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_telemetry/app_telemetry.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:dio/dio.dart';
@@ -14,7 +15,6 @@ import '../../domain/value_objects/email.dart';
 import '../../domain/value_objects/password.dart';
 import '../../domain/value_objects/username.dart';
 import '../../infrastructure/observability/auth_logging.dart';
-import '../../infrastructure/observability/reporter.dart';
 import '../cache/read_cache.dart';
 import '../cache/saved_data.dart';
 import '../network/api_http_client.dart';

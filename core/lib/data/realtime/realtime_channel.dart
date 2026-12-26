@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:app_telemetry/app_telemetry.dart';
 import 'package:stomp_dart_client/stomp_dart_client.dart';
 
 import '../../domain/repositories/order_feed.dart';
-import '../../infrastructure/observability/reporter.dart';
 import '../network/api_http_client.dart';
 import 'hint.dart';
 

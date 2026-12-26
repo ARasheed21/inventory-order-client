@@ -5,7 +5,7 @@
 /// startup with a message naming the variable.
 library;
 
-import '../observability/reporter.dart';
+import 'package:app_telemetry/app_telemetry.dart';
 
 /// Deployment environment selector.
 enum AppEnvironment { dev, staging }
@@ -15,20 +15,18 @@ class EnvironmentConfig {
   EnvironmentConfig._({
     required this.apiBaseUrl,
     required this.wsUrl,
-    required this.sentryDsn,
     required this.certPins,
     required this.environment,
   });
 
   final Uri apiBaseUrl;
   final Uri wsUrl;
-  final String? sentryDsn;
 
   /// SHA-256 hashes of the public keys that the servers may have, in hex.
   final List<String> certPins;
   final AppEnvironment environment;
 
-  /// True when release-grade requirements apply (Sentry DSN + pins required).
+  /// True when release-grade requirements apply (pins required).
   bool get isReleaseLike => environment != AppEnvironment.dev;
 
   /// Reads and validates configuration from [lookup]. Throws
@@ -70,7 +68,6 @@ class EnvironmentConfig {
       ),
     };
 
-    final String? dsn = optional('SENTRY_DSN');
     final List<String> pins = (optional('CERT_PINS') ?? '')
         .split(',')
         .map((String p) => p.trim().toLowerCase())
@@ -80,20 +77,13 @@ class EnvironmentConfig {
     return EnvironmentConfig._(
       apiBaseUrl: api,
       wsUrl: ws,
-      sentryDsn: dsn,
       certPins: pins,
       environment: environment,
-    ).._validateReleaseRequirements(dsn, pins);
+    ).._validateReleaseRequirements(pins);
   }
 
-  void _validateReleaseRequirements(String? dsn, List<String> pins) {
+  void _validateReleaseRequirements(List<String> pins) {
     if (!isReleaseLike) return;
-    if (dsn == null) {
-      throw MissingEnvironmentException(
-        'SENTRY_DSN',
-        reason: 'required in $environment',
-      );
-    }
     if (pins.isEmpty) {
       throw MissingEnvironmentException(
         'CERT_PINS',

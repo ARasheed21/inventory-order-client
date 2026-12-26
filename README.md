@@ -131,8 +131,8 @@ know neither key cannot connect any more.
 | `STAGING_API_BASE_URL` | starts with `https://` and ends in `/api` |
 | `STAGING_WS_URL` | starts with `wss://` and ends in `/api/ws/websocket` |
 | `CERT_PINS` | the pins, separated by commas |
-| `SENTRY_DSN` | from the Sentry project |
-| `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT` | from the Firebase project |
+| `GOOGLE_SERVICES_JSON` | the content of `google-services.json`, see below |
+| `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT` | from the Firebase project, for the testers and for readable crash reports |
 
 In PowerShell, this sets the first one without showing it:
 
@@ -140,9 +140,20 @@ In PowerShell, this sets the first one without showing it:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\release.keystore")) | gh secret set ANDROID_KEYSTORE_BASE64
 ```
 
+### Crash reports
+
+Releases send crashes to the Firebase project `inventory-order-client-ar21`
+([Crashlytics](https://console.firebase.google.com/project/inventory-order-client-ar21/crashlytics)). Download
+`google-services.json` from its settings and put it into `app/android/app/`. Git ignores it. Development builds work
+without it and send nothing. What a report may contain is in
+[the spec](specs/feature/009-telemetry/spec.md); the shared part is
+[flutter-app-telemetry](https://github.com/ARasheed21/flutter-app-telemetry).
+
+`app/tool/telemetry_check.dart` sends test errors, to see that reports arrive and can be read.
+
 ### Building on a computer
 
 `app/tool/build_release.sh 1.2.3 4` (Git Bash) does the same as GitHub, with the other settings as
 environment variables. Its header has an example. The last number is the version code, which must grow
-with each version. Keep `app/build/symbols` of each version: `flutter symbolize` needs it to read crash
-reports.
+with each version. Then upload `app/build/symbols`, or nobody can read the crash reports of this version:
+`firebase crashlytics:symbols:upload --app=<Firebase app id> app/build/symbols`.

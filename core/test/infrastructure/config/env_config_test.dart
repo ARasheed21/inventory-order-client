@@ -43,12 +43,11 @@ void main() {
       );
     });
 
-    test('release-like environments require DSN and pins', () {
+    test('release-like environments require pins', () {
       final Map<String, String> env = baseEnv()
         ..['APP_ENV'] = 'staging'
         ..['API_BASE_URL'] = 'https://example.com/api'
-        ..['WS_URL'] = 'wss://example.com/api/ws/websocket'
-        ..['SENTRY_DSN'] = 'https://k@sentry.io/1';
+        ..['WS_URL'] = 'wss://example.com/api/ws/websocket';
       // Missing CERT_PINS -> abort.
       expect(
         () => EnvironmentConfig.fromEnvironment(lookup: env),
@@ -66,7 +65,6 @@ void main() {
       Map<String, String> staging() => <String, String>{
         'API_BASE_URL': 'https://example.com/api',
         'WS_URL': 'wss://example.com/api/ws/websocket',
-        'SENTRY_DSN': 'https://k@sentry.io/1',
         'CERT_PINS': 'a1' * 32,
         'APP_ENV': 'staging',
       };

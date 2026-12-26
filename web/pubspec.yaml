@@ -12,7 +12,6 @@ dependencies:
   core:
     path: ../core
   http: ^1.2.0
-  sentry: ^8.11.0
   fpdart: ^1.2.0
 
 dev_dependencies:

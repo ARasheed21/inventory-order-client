@@ -1,4 +1,4 @@
-import 'reporter.dart';
+import 'package:app_telemetry/app_telemetry.dart';
 
 /// Structured auth event names (FR-018, SC-007 — never log token payloads).
 abstract final class AuthLogEvent {

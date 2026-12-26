@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Builds the signed and obfuscated release and checks the result.
 #
-#   API_BASE_URL=https://... WS_URL=wss://... SENTRY_DSN=... CERT_PINS=... \
+#   API_BASE_URL=https://... WS_URL=wss://... CERT_PINS=... \
 #     app/tool/build_release.sh <version> <version code>
 #
-# Needs android/key.properties, see "Releasing" in the README.
+# Needs android/key.properties and android/app/google-services.json, see "Releasing" in the README.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,7 +16,7 @@ stop() {
 [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "the version must look like 1.2.3"
 [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || stop "the version code must be a number"
 
-for name in API_BASE_URL WS_URL SENTRY_DSN CERT_PINS; do
+for name in API_BASE_URL WS_URL CERT_PINS; do
   [ -n "${!name:-}" ] || stop "$name is not set"
 done
 # The app refuses these at the start too, but then it is on the phones already.
@@ -25,13 +25,14 @@ done
 [[ "$CERT_PINS" =~ ^[0-9a-fA-F]{64}(,[0-9a-fA-F]{64})*$ ]] \
   || stop "CERT_PINS must be SHA-256 hashes in hex, separated by commas"
 [ -f android/key.properties ] || stop "android/key.properties is missing"
+# Without it nobody would learn about crashes.
+[ -f android/app/google-services.json ] || stop "android/app/google-services.json is missing"
 
 flutter build apk --release --obfuscate --split-debug-info=build/symbols \
   --build-name="$1" --build-number="$2" \
   --dart-define=APP_ENV=staging \
   --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=WS_URL="$WS_URL" \
-  --dart-define=SENTRY_DSN="$SENTRY_DSN" \
   --dart-define=CERT_PINS="$CERT_PINS"
 
 apk=build/app/outputs/flutter-apk/app-release.apk
@@ -47,6 +48,7 @@ about=$("${tools}aapt2" dump badging "$apk")
 grep -q "versionCode='$2' versionName='$1'" <<<"$about" || stop "the app has another version"
 grep -q "uses-permission: name='android.permission.INTERNET'" <<<"$about" \
   || stop "the app has no internet access"
+! grep -q "permission.AD_ID" <<<"$about" || stop "the app can read the advertising id"
 ! grep -q "application-debuggable" <<<"$about" || stop "the app can be debugged"
 
 # A name in the code is gone, and a text is still there.

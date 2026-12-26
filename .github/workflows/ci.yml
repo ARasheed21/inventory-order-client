@@ -187,8 +187,8 @@ jobs:
         if: failure()
         run: tail -n 200 backend.log
 
-  # The same build as in release.yml, with a key that only this run has and
-  # servers that do not exist, and its start on an emulator.
+  # The same build as in release.yml, with a key that only this run has, and
+  # servers and a Firebase project that do not exist, and its start on an emulator.
   release-build:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -238,9 +238,9 @@ jobs:
         env:
           API_BASE_URL: https://server.invalid/api
           WS_URL: wss://server.invalid/api/ws/websocket
-          SENTRY_DSN: https://key@server.invalid/1
         run: |
           export CERT_PINS=$(printf 'a%.0s' $(seq 64))
+          cp app/tool/fake-google-services.json app/android/app/google-services.json
           app/tool/build_release.sh 0.0.1 "$GITHUB_RUN_NUMBER"
 
       - name: Allow hardware acceleration for the emulator
@@ -269,3 +269,93 @@ jobs:
           path: app/build/release-start.png
           if-no-files-found: ignore
           retention-days: 7
+
+  # Sends test errors to the real Firebase project, from an emulator. Needs the
+  # secret GOOGLE_SERVICES_JSON. To read the reports, upload the symbols:
+  #   gh run download <run> -n telemetry-check
+  #   firebase crashlytics:symbols:upload --app=<Firebase app id> symbols
+  telemetry-check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the Firebase settings
+        id: settings
+        env:
+          SETTINGS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$SETTINGS" ]; then
+            echo "::warning::Skipped, because GOOGLE_SERVICES_JSON is missing"
+            exit 0
+          fi
+          printf '%s' "$SETTINGS" > app/android/app/google-services.json
+          echo "found=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        if: steps.settings.outputs.found
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        if: steps.settings.outputs.found
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+
+      - name: Build the check
+        if: steps.settings.outputs.found
+        working-directory: app
+        run: |
+          password=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/check.keystore" \
+            -storetype PKCS12 -storepass "$password" -alias release \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI"
+          cat > android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/check.keystore
+          storePassword=$password
+          keyAlias=release
+          keyPassword=$password
+          EOF
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols \
+            -t tool/telemetry_check.dart \
+            --build-name=0.0.1 --build-number="$GITHUB_RUN_NUMBER" \
+            --dart-define=APP_ENV=staging \
+            --dart-define=API_BASE_URL=https://server.invalid/api \
+            --dart-define=WS_URL=wss://server.invalid/api/ws/websocket \
+            --dart-define=CERT_PINS="$(printf 'a%.0s' $(seq 64))"
+
+      - name: Keep the symbols
+        if: steps.settings.outputs.found
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-check
+          path: app/build/symbols
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Allow hardware acceleration for the emulator
+        if: steps.settings.outputs.found
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Send the test errors from an Android emulator
+        if: steps.settings.outputs.found
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: app/tool/telemetry_check.sh app/build/app/outputs/flutter-apk/app-release.apk

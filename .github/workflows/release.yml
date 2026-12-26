@@ -43,12 +43,21 @@ jobs:
           keyPassword=$PASSWORD
           EOF
 
+      - name: Fetch the Firebase settings
+        env:
+          SETTINGS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is missing"
+            exit 1
+          fi
+          printf '%s' "$SETTINGS" > app/android/app/google-services.json
+
       # The run number grows with each release, as Android asks for.
       - name: Build and check the app
         env:
           API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL }}
           WS_URL: ${{ secrets.STAGING_WS_URL }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           CERT_PINS: ${{ secrets.CERT_PINS }}
         run: app/tool/build_release.sh "${GITHUB_REF_NAME#v}" "$GITHUB_RUN_NUMBER"
 
@@ -60,6 +69,17 @@ jobs:
           path: app/build/symbols
           if-no-files-found: error
           retention-days: 90
+
+      # Before the testers have the app, so that every report can be read.
+      - name: Upload the symbols to Crashlytics
+        env:
+          APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx --yes firebase-tools@15 crashlytics:symbols:upload \
+            --app="$APP_ID" app/build/symbols
 
       - name: Upload artifact to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1

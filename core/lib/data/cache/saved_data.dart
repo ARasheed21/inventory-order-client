@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:app_telemetry/app_telemetry.dart';
+
 import '../../domain/entities/order.dart';
 import '../../domain/entities/product.dart';
-import '../../infrastructure/observability/reporter.dart';
 
 /// Keeps products and orders on the phone, apart for each owner, which is the
 /// id of a customer.

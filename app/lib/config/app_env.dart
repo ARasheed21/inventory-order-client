@@ -8,7 +8,6 @@ import 'package:core/core.dart';
 abstract final class AppEnv {
   static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _wsUrl = String.fromEnvironment('WS_URL');
-  static const String _sentryDsn = String.fromEnvironment('SENTRY_DSN');
   static const String _certPins = String.fromEnvironment('CERT_PINS');
   static const String _appEnv = String.fromEnvironment('APP_ENV');
 
@@ -18,7 +17,6 @@ abstract final class AppEnv {
         lookup: <String, String?>{
           'API_BASE_URL': _apiBaseUrl,
           'WS_URL': _wsUrl,
-          'SENTRY_DSN': _sentryDsn,
           'CERT_PINS': _certPins,
           'APP_ENV': _appEnv,
         },

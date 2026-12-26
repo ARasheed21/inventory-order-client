@@ -1,7 +1,7 @@
+import 'package:app_telemetry/app_telemetry.dart';
 import 'package:dio/dio.dart';
 
 import '../../infrastructure/config/env_config.dart';
-import '../../infrastructure/observability/reporter.dart';
 import 'auth_interceptor.dart';
 
 /// Source of session credentials for request signing and renewal.

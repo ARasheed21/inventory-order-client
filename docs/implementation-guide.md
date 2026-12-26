@@ -127,6 +127,8 @@ This guide provides the specific libraries, folder structures, and code patterns
   `PinnedHttpOverrides` (`app/lib/config/certificate_pinning.dart`) checks the server's public key
   for every HTTP client and WebSocket when the connection opens, also for photos. Do not use
   `badCertificateCallback` for this: Dart only calls it for certificates that are already invalid.
+- **Private Data in Reports**: `describeError` (`app/lib/config/observability.dart`) decides what a crash
+  report says about an error. Everything it does not know is reported by its type only.
 - **Obfuscation**:
   - Flutter: `app/tool/build_release.sh` builds, signs and checks the release.
   - Web: `jaspr build --release` (minifies/mangles JS).
@@ -158,6 +160,8 @@ This guide provides the specific libraries, folder structures, and code patterns
   - Web: none while the dashboard is paused.
   - Mobile: Firebase App Distribution.
 - **Env**: `.env` files injected via GitHub Secrets.
+- **Crash Reports**: Firebase Crashlytics through [`app_telemetry`](https://github.com/ARasheed21/flutter-app-telemetry)
+  (spec 009-telemetry). `core` only calls `Reporter`. Both packages of the kit need the same `ref`.
 
 ---
 

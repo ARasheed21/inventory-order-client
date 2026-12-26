@@ -1,39 +1,36 @@
+import 'package:app_telemetry_firebase/app_telemetry_firebase.dart';
 import 'package:core/core.dart';
-import 'package:flutter/foundation.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart' show SqliteException;
+import 'package:drift/remote.dart' show DriftRemoteException;
+import 'package:flutter/services.dart';
 
-/// Binds the core [Reporter] facade to the platform observability stack:
-/// console in dev, crash-reporting forwarding in release-like environments.
-Reporter createReporter(EnvironmentConfig config) {
-  if (!config.isReleaseLike) return const ConsoleReporter();
-  return const _SentryForwardingReporter(ConsoleReporter());
-}
+import 'certificate_pinning.dart';
 
-final class _SentryForwardingReporter implements Reporter {
-  const _SentryForwardingReporter(this._console);
-  final Reporter _console;
+/// Crash reports of a release-like build. Development only uses the console.
+Future<Telemetry> startTelemetry(EnvironmentConfig config) async =>
+    config.isReleaseLike
+    ? startFirebaseTelemetry(
+        crashReports: true,
+        analytics: false,
+        describeError: describeError,
+      )
+    : Telemetry.console();
 
-  @override
-  void log(
-    AppLogLevel level,
-    String event, {
-    Map<String, Object?> context = const {},
-  }) {
-    _console.log(level, event, context: context);
-    if (level == AppLogLevel.error) {
-      Sentry.captureMessage(event, level: SentryLevel.error);
-    }
-  }
-
-  @override
-  void recordError(
-    Object error, {
-    StackTrace? stackTrace,
-    Map<String, Object?> context = const {},
-  }) {
-    _console.recordError(error, stackTrace: stackTrace, context: context);
-    if (kReleaseMode) {
-      Sentry.captureException(error, stackTrace: stackTrace);
-    }
-  }
-}
+/// What a crash report may say about errors that this app knows. Everything
+/// else is reported by its type only, because an error can repeat private data:
+/// a failed save holds the values, such as an address.
+String? describeError(Object error) => switch (error) {
+  final SqliteException e => 'SqliteException(${e.extendedResultCode})',
+  final DriftRemoteException e => describeError(e.remoteCause),
+  final CertificatePinException e => '$e',
+  final DioException e => <Object?>[
+    'DioException',
+    e.type.name,
+    ?e.response?.statusCode,
+  ].join(' '),
+  final PlatformException e => 'PlatformException ${e.code}',
+  // The text for a live message that was not understood, see `hint.dart`.
+  final UnknownFailure e => e.userMessage,
+  _ => null,
+};

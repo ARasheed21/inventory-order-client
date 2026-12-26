@@ -174,7 +174,7 @@ void main() {
     expect(received, hasLength(1));
   });
 
-  test('leaves other servers alone, such as the one for crashes', () async {
+  test('leaves other servers alone', () async {
     final String address = await serve('other');
     pin(<String>[_key], trusted: <String>['other'], host: 'api.example.com');
     expect(await post(address), 'hello');
@@ -189,7 +189,6 @@ void main() {
           lookup: <String, String>{
             'API_BASE_URL': 'https://api.example.com/api',
             'WS_URL': 'wss://live.example.com/api/ws/websocket',
-            'SENTRY_DSN': 'https://k@sentry.example.com/1',
             'CERT_PINS': _key,
             'APP_ENV': environment,
           },
