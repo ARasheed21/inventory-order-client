@@ -98,10 +98,6 @@ final class ShellStrings {
   String get orders => 'Orders';
 
   String get account => 'Account';
-
-  String get comingSoon => 'Coming soon';
-
-  String get ordersComing => 'You will find your orders here.';
 }
 
 final class ShopStrings {
@@ -313,6 +309,19 @@ final class OrderStrings {
   String line(int quantity, String product) => '$quantity × $product';
 
   String get deliverTo => 'Deliver to';
+
+  String get none => 'You have not ordered anything yet.';
+
+  /// Instead of the status of an order that can no longer be paid.
+  String get notPaid => 'Not paid in time';
+
+  String moment(String date, String time) => '$date, $time';
+
+  String get timeline => 'Timeline';
+
+  /// Such as `Shipped`, for what happened to an order.
+  String step(OrderStatus status) =>
+      status == OrderStatus.pending ? 'Ordered' : this.status(status);
 }
 
 final class AccountStrings {

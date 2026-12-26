@@ -63,7 +63,7 @@ final unpaidOrderProvider =
     );
 
 typedef _$UnpaidOrder = AutoDisposeNotifier<AsyncState<Order?>>;
-String _$orderNotifierHash() => r'4e7985a63e9f16f82ea8f90d9bacca49931e4cf8';
+String _$orderNotifierHash() => r'587c38788fa38d0ce361af8d2d590469a8e043d2';
 
 /// Copied from Dart SDK
 class _SystemHash {

@@ -9,6 +9,7 @@ import 'package:core/core.dart';
 import '../../../config/router.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
+import '../../../widgets/page_end.dart';
 import '../widgets/catalog_filter_bar.dart';
 import '../widgets/stock_text.dart';
 
@@ -117,43 +118,12 @@ class _ProductList extends ConsumerWidget {
     itemBuilder: (BuildContext context, int index) =>
         index < catalog.products.length
         ? _ProductTile(catalog.products[index])
-        : _end(ref.read(catalogNotifierProvider.notifier)),
+        : PageEnd(
+            more: catalog.more,
+            count: catalog.products.length,
+            onMore: ref.read(catalogNotifierProvider.notifier).loadMore,
+          ),
   );
-
-  Widget _end(CatalogNotifier notifier) => catalog.more.when(
-    loading: () => const Loading(),
-    data: (bool more) => more
-        ? _LoadMore(
-            key: ValueKey<int>(catalog.products.length),
-            onBuilt: notifier.loadMore,
-          )
-        : const SizedBox.shrink(),
-    error: (Failure failure) =>
-        LoadError(message: failure.userMessage, onRetry: notifier.loadMore),
-  );
-}
-
-/// Asks for the next page as soon as the list builds it, which is shortly
-/// before it scrolls into view, or at once when the list is short.
-class _LoadMore extends StatefulWidget {
-  const _LoadMore({required this.onBuilt, super.key});
-
-  final Future<void> Function() onBuilt;
-
-  @override
-  State<_LoadMore> createState() => _LoadMoreState();
-}
-
-class _LoadMoreState extends State<_LoadMore> {
-  @override
-  void initState() {
-    super.initState();
-    // Providers cannot change while widgets are being built.
-    scheduleMicrotask(widget.onBuilt);
-  }
-
-  @override
-  Widget build(BuildContext context) => const Loading();
 }
 
 class _ProductTile extends StatelessWidget {

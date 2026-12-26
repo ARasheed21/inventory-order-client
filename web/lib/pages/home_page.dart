@@ -35,12 +35,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onHint(OrderHint hint) {
-    // Push = hint: invalidate cache entry, then re-fetch over REST.
-    getIt<ReadCache>().invalidate(OrderRepository.listKey);
+    // Push = hint: re-fetch over REST.
     unawaited(
-      getIt<OrderRepository>().listOrders().then(
-        (fp.Either<Failure, List<OrderSummary>> _) =>
-            setState(() => _refetches++),
+      getIt<OrderRepository>().list().then(
+        (fp.Either<Failure, OrderPage> _) => setState(() => _refetches++),
       ),
     );
     setState(() => _lastHint = '${hint.orderId}: ${hint.event.name}');

@@ -12,18 +12,21 @@ class CustomerShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
-  static const int _shop = 0;
   static const int _cart = 1;
+  static const int _orders = 2;
 
   void _open(BuildContext context, int index, WidgetRef ref) {
     // A message about the cart would cover the button to check out.
     if (index == _cart) ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    // Prices and stock may have changed since the cart was loaded.
+    // Prices, stock and orders may have changed since they were loaded.
     if (index == _cart && ref.exists(cartNotifierProvider)) {
       unawaited(ref.read(cartNotifierProvider.notifier).refresh());
     }
-    if (index != _shop && ref.exists(unpaidOrderProvider)) {
+    if (index == _cart && ref.exists(unpaidOrderProvider)) {
       unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
+    }
+    if (index == _orders && ref.exists(orderListNotifierProvider)) {
+      unawaited(ref.read(orderListNotifierProvider.notifier).refresh());
     }
     // Tapping the open tab again goes back to its first page. The Cart tab
     // always starts there: a form to check out may be left from an older cart.

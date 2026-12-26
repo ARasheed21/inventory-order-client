@@ -8,59 +8,48 @@ import 'package:core/core.dart';
 
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
+import '../../../widgets/on_resume.dart';
 import '../../../widgets/outdated_note.dart';
 import '../../../widgets/submit_button.dart';
+import '../widgets/order_timeline.dart';
 
 /// One order: how long it can be paid, paying, cancelling, and what is in it
-/// (PRD stories 22 to 27).
-class OrderScreen extends ConsumerStatefulWidget {
+/// (PRD stories 22 to 31).
+class OrderScreen extends ConsumerWidget {
   const OrderScreen({required this.id, super.key});
 
   final String id;
 
-  @override
-  ConsumerState<OrderScreen> createState() => _OrderScreenState();
-}
-
-class _OrderScreenState extends ConsumerState<OrderScreen> {
-  late final AppLifecycleListener _lifecycle;
-
-  Future<void> _refresh() =>
-      ref.read(orderNotifierProvider(widget.id).notifier).refresh();
+  Future<void> _refresh(WidgetRef ref) => Future.wait(<Future<void>>[
+    ref.read(orderNotifierProvider(id).notifier).refresh(),
+    // It is not there while the order itself is not.
+    if (ref.exists(orderTimelineNotifierProvider(id)))
+      ref.read(orderTimelineNotifierProvider(id).notifier).refresh(),
+  ]);
 
   @override
-  void initState() {
-    super.initState();
-    // Live messages are lost while the app is in the background.
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_refresh()));
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppStrings.orders.title)),
-    body: RefreshIndicator(
-      onRefresh: _refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: ref
-            .watch(orderNotifierProvider(widget.id))
-            .when(
-              loading: () => const <Widget>[Loading()],
-              data: _content,
-              error: (Failure failure) => <Widget>[
-                LoadError(
-                  message: failure.userMessage,
-                  onRetry: () => unawaited(_refresh()),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context, WidgetRef ref) => OnResume(
+    onResume: () => unawaited(_refresh(ref)),
+    child: Scaffold(
+      appBar: AppBar(title: Text(AppStrings.orders.title)),
+      body: RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: ref
+              .watch(orderNotifierProvider(id))
+              .when(
+                loading: () => const <Widget>[Loading()],
+                data: _content,
+                error: (Failure failure) => <Widget>[
+                  LoadError(
+                    message: failure.userMessage,
+                    onRetry: () => unawaited(_refresh(ref)),
+                  ),
+                ],
+              ),
+        ),
       ),
     ),
   );
@@ -73,7 +62,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
       _Status(view),
       if (waits) ...<Widget>[
         _TimeLeft(view.secondsLeft),
-        _Actions(view, orderNotifierProvider(widget.id)),
+        _Actions(view, orderNotifierProvider(id)),
       ],
       const Divider(height: AppSpacing.xl),
       _Number(order.id),
@@ -83,6 +72,8 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
         const SizedBox(height: AppSpacing.md),
         _Address(address),
       ],
+      const SizedBox(height: AppSpacing.md),
+      OrderTimeline(id),
     ];
   }
 }

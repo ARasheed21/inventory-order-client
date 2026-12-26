@@ -12,6 +12,7 @@ import '../../domain/repositories/order_repository.dart';
 import '../async_state.dart';
 import '../injection.dart';
 import 'auth_provider.dart';
+import 'order_list_provider.dart';
 
 part 'order_provider.g.dart';
 
@@ -278,9 +279,7 @@ class OrderNotifier extends _$OrderNotifier {
     _countDown(order);
     _show();
     _listen();
-    if (isNews && ref.exists(unpaidOrderProvider)) {
-      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
-    }
+    if (isNews) refreshOrders(ref);
   }
 
   /// Only for an order that is the customer's own, as the server refuses to

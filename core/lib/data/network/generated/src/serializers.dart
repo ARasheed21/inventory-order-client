@@ -28,6 +28,7 @@ import 'package:core/data/network/generated/src/model/login_request.dart';
 import 'package:core/data/network/generated/src/model/order_item_response.dart';
 import 'package:core/data/network/generated/src/model/order_list_response.dart';
 import 'package:core/data/network/generated/src/model/order_response.dart';
+import 'package:core/data/network/generated/src/model/order_timeline_entry.dart';
 import 'package:core/data/network/generated/src/model/product_list_response.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
 import 'package:core/data/network/generated/src/model/refresh_request.dart';
@@ -55,6 +56,7 @@ part 'serializers.g.dart';
   OrderItemResponse,
   OrderListResponse,
   OrderResponse,
+  OrderTimelineEntry,
   ProductListResponse,
   ProductResponse,
   RefreshRequest,
@@ -82,6 +84,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AuditEntryResponse)]),
             () => ListBuilder<AuditEntryResponse>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(OrderTimelineEntry)]),
+            () => ListBuilder<OrderTimelineEntry>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(OrderItemResponse)]),

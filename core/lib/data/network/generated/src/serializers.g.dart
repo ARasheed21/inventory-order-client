@@ -22,6 +22,7 @@ Serializers _$serializers =
           ..add(OrderItemResponse.serializer)
           ..add(OrderListResponse.serializer)
           ..add(OrderResponse.serializer)
+          ..add(OrderTimelineEntry.serializer)
           ..add(ProductListResponse.serializer)
           ..add(ProductResponse.serializer)
           ..add(RefreshRequest.serializer)

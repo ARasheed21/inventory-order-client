@@ -33,7 +33,7 @@ void main() {
     await openTab(tester, AppStrings.shell.cart);
     expect(find.text(AppStrings.cart.empty), findsOneWidget);
     await openTab(tester, AppStrings.shell.orders);
-    expect(find.text(AppStrings.shell.ordersComing), findsOneWidget);
+    expect(find.text(AppStrings.orders.none), findsOneWidget);
     await openTab(tester, AppStrings.shell.account);
     expect(signOutButton, findsOneWidget);
     await openTab(tester, AppStrings.shell.shop);
