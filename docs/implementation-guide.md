@@ -165,6 +165,10 @@ This guide provides the specific libraries, folder structures, and code patterns
 - **Analytics**: Google Analytics through the same kit. Events are `ShopEvent`s in `core`, sent by the notifiers after the
   server's answer. Screens come from the router. A new event goes into the table of spec 009-telemetry first.
 
+- **Push Messages**: `app_push_firebase` from the same repository (spec 011-push-notifications), with a `ref` of its own.
+  `app/lib/features/notifications` registers the phone and opens the order; `core` only knows `DeviceRepository` and
+  `OrderMessage`. The messages themselves are described in `contracts/push/notifications.md`.
+
 ---
 
 ## 11. Development Commands (Cheat Sheet)
