@@ -81,6 +81,14 @@ This guide provides the specific libraries, folder structures, and code patterns
   - Saved data belongs to one login and is deleted with it. A new table needs an owner column and
     a line in `SavedDatabase.clear`.
   - After changing a table, raise `schemaVersion` and add a migration.
+- **Product Photos**: [`cached_network_image`](https://pub.dev/packages/cached_network_image) with the
+  file cache in `app/lib/config/photo_cache.dart` (spec 008-product-images).
+  - Show a photo only with `ProductPhoto`. It decodes at the size on screen, falls back to a neutral
+    picture and tries a failed photo again with the next data.
+  - The contract gives addresses like `/images/…`; `ProductRepositoryImpl` completes them with the
+    address of the API.
+  - In tests, `pumpApp` uses `FakePhotoCache`; call `loadPhotos` before looking at a photo.
+  - `flutter_cache_manager` stays below 3.6.0, which needs a newer Dart.
 - **Result Handling**: Use [`fpdart`](https://pub.dev/packages/fpdart) `Either<Failure, T>` for repository returns.
 - **Real-Time**: STOMP over WebSocket. Connect after Auth, subscribe to `/user/queue/orders`
   and `/topic/orders/{orderId}`. Mobile: `stomp_dart_client` over raw WebSocket; web:
@@ -117,7 +125,7 @@ This guide provides the specific libraries, folder structures, and code patterns
   - Web: `httpOnly` secure cookies (preferred) or encrypted localStorage.
 - **Certificate Pinning**:
   `PinnedHttpOverrides` (`app/lib/config/certificate_pinning.dart`) checks the server's public key
-  for every HTTP client and WebSocket when the connection opens. Do not use
+  for every HTTP client and WebSocket when the connection opens, also for photos. Do not use
   `badCertificateCallback` for this: Dart only calls it for certificates that are already invalid.
 - **Obfuscation**:
   - Flutter: `app/tool/build_release.sh` builds, signs and checks the release.

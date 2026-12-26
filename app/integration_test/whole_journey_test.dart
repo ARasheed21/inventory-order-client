@@ -8,6 +8,7 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:inventory_app/features/catalog/widgets/product_tile.dart';
 
 import 'support/journey.dart';
 
@@ -27,7 +28,7 @@ void main() {
     await waitFor(tester, productSearch);
 
     // Browse: one category, and everything again.
-    final Finder lamp = find.widgetWithText(ListTile, 'Desk Lamp');
+    final Finder lamp = find.widgetWithText(ProductTile, 'Desk Lamp');
     final Finder lighting = find.widgetWithText(ChoiceChip, 'Lighting');
     await waitFor(tester, lighting);
     await tap(tester, lighting);
@@ -71,7 +72,7 @@ void main() {
     // And back above ground: the login is still good.
     await startApp(tester);
     await waitFor(tester, productSearch);
-    await waitFor(tester, find.byType(ListTile));
+    await waitFor(tester, find.byType(ProductTile));
     expect(outdated, findsNothing);
 
     // Signing out leaves nothing for the next one on this phone.

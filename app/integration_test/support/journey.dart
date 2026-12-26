@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/app_env.dart';
 import 'package:inventory_app/config/credential_store.dart';
 import 'package:inventory_app/config/saved_data.dart';
+import 'package:inventory_app/features/catalog/widgets/product_tile.dart';
 import 'package:inventory_app/main.dart';
 
 const String password = 'Secr3tPwd1';
@@ -70,6 +71,8 @@ Future<void> tap(WidgetTester tester, Finder target) async {
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump(const Duration(milliseconds: 600));
   await tester.ensureVisible(target);
+  // Without a new frame, the tap would go to where the target was before.
+  await tester.pump(const Duration(milliseconds: 100));
   await tester.tap(target);
   await tester.pump();
 }
@@ -102,7 +105,7 @@ Future<String> orderALamp(WidgetTester tester) async {
   if (productSearch.hitTestable().evaluate().isNotEmpty) {
     await tap(tester, productSearch);
     await tester.enterText(productSearch, 'Desk Lamp');
-    final Finder tile = find.widgetWithText(ListTile, 'Desk Lamp');
+    final Finder tile = find.widgetWithText(ProductTile, 'Desk Lamp');
     await waitFor(tester, tile);
     await tap(tester, tile);
   }

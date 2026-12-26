@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 /// Adds sample products to a development backend, which starts without any.
-/// Products that are already there, by name, are left alone.
+/// Products that are already there, by name, are left alone, but get their
+/// photos if they have none. The photos are in `sample_photos/`.
 ///
 ///   dart run tool/add_sample_products.dart [API address]
 ///
@@ -24,27 +25,35 @@ Future<void> main(List<String> arguments) async {
     )).data!;
     dio.options.headers['Authorization'] = 'Bearer ${login['accessToken']}';
 
-    final Set<String> existing = await _names(dio);
+    final Map<String, Map<String, dynamic>> existing = await _products(dio);
     int added = 0;
+    int photos = 0;
     for (final (String category, List<_Sample> samples) in _catalog) {
       for (final (String name, String price, int stock, String about)
           in samples) {
-        if (existing.contains(name)) continue;
-        await dio.post<Object>(
-          '/inventory/products',
-          data: <String, Object>{
-            'name': name,
-            'description': about,
-            'price': price,
-            'currency': 'USD',
-            'quantityInStock': stock,
-            'category': category,
-          },
-        );
-        added++;
+        Map<String, dynamic>? product = existing[name];
+        if (product == null) {
+          product = (await dio.post<Map<String, dynamic>>(
+            '/inventory/products',
+            data: <String, Object>{
+              'name': name,
+              'description': about,
+              'price': price,
+              'currency': 'USD',
+              'quantityInStock': stock,
+              'category': category,
+            },
+          )).data!;
+          added++;
+        }
+        if ((product['images'] as List<dynamic>).isEmpty) {
+          photos += await _addPhotos(dio, '${product['id']}', name);
+        }
       }
     }
-    stdout.writeln('Added $added products to ${dio.options.baseUrl}.');
+    stdout.writeln(
+      'Added $added products and $photos photos to ${dio.options.baseUrl}.',
+    );
   } on DioException catch (e) {
     stderr.writeln(
       'Could not add products to ${dio.options.baseUrl}: '
@@ -56,17 +65,41 @@ Future<void> main(List<String> arguments) async {
   }
 }
 
-Future<Set<String>> _names(Dio dio) async {
-  final Set<String> names = <String>{};
+/// Adds the photos of the product [name], for example `desk_lamp_1.jpg`, and
+/// says how many there are.
+Future<int> _addPhotos(Dio dio, String id, String name) async {
+  final String files = Platform.script
+      .resolve('sample_photos/${name.toLowerCase().replaceAll(' ', '_')}')
+      .toFilePath();
+  int count = 0;
+  while (File('${files}_${count + 1}.jpg').existsSync()) {
+    count++;
+    await dio.post<Object>(
+      '/inventory/products/$id/images',
+      data: FormData.fromMap(<String, Object>{
+        'file': await MultipartFile.fromFile('${files}_$count.jpg'),
+      }),
+    );
+  }
+  return count;
+}
+
+/// The products that are already there, by name.
+Future<Map<String, Map<String, dynamic>>> _products(Dio dio) async {
+  final Map<String, Map<String, dynamic>> products =
+      <String, Map<String, dynamic>>{};
   for (int page = 0; ; page++) {
     final Map<String, dynamic> body = (await dio.get<Map<String, dynamic>>(
       '/products',
       queryParameters: <String, int>{'page': page, 'size': 100},
     )).data!;
     final List<dynamic> content = body['content'] as List<dynamic>;
-    names.addAll(content.map((dynamic p) => '${(p as Map)['name']}'));
+    for (final dynamic product in content) {
+      final Map<String, dynamic> known = product as Map<String, dynamic>;
+      products['${known['name']}'] = known;
+    }
     if (content.isEmpty || (page + 1) * 100 >= (body['total'] as int)) {
-      return names;
+      return products;
     }
   }
 }

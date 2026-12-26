@@ -1,6 +1,6 @@
 # Product Images: Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** photos in the shop, on the product page and in the cart, also offline.
 
@@ -33,8 +33,8 @@
 
 **Produces:** `ProductImage({required String small, required String large})`, `Product.images` (empty by default)
 
-- [ ] Repository tests: addresses with a slash continue the API address, `https://` ones stay, others are left out (line 4).
-- [ ] Database tests: photos come back in order; a version 1 file keeps its products and gets photos later; unreadable photos are none.
+- [x] Repository tests: addresses with a slash continue the API address, `https://` ones stay, others are left out (line 4).
+- [x] Database tests: photos come back in order; a version 1 file keeps its products and gets photos later; unreadable photos are none.
 
 ### Task 2: One widget for every photo
 
@@ -42,30 +42,30 @@
 
 **Produces:** `photoCacheProvider` (`Provider<BaseCacheManager>`), `ProductPhoto(ProductImage? image, {required double side, bool large, bool zoomable})`
 
-- [ ] Tests: small and large file; the small one until the large one is there, or when it fails; the neutral picture; decoded at `side` times the pixel ratio; tried again after a rebuild (line 1); not read out.
-- [ ] A test against the TLS server of the pinning tests: a file only comes from a server with the right key.
+- [x] Tests: small and large file; the small one until the large one is there, or when it fails; the neutral picture; decoded at `side` times the pixel ratio; tried again after a rebuild (line 1); not read out.
+- [x] A test against the TLS server of the pinning tests: a file only comes from a server with the right key.
 
 ### Task 3: Shop
 
 **Files:** `app/lib/features/catalog/widgets/product_tile.dart`, `app/lib/features/catalog/screens/catalog_screen.dart`
 
-- [ ] Tests: two columns at 360, more at 800; a list with large text; paging, search and taps as before; light and dark; small phone (line 5).
+- [x] Tests: two columns at 360, more at 800; a list with large text; paging, search and taps as before; light and dark; small phone (line 5).
 
 ### Task 4: Product page and full screen
 
 **Files:** `app/lib/features/catalog/widgets/product_gallery.dart`, `app/lib/features/catalog/screens/{product_screen,photo_screen}.dart`, `core/lib/constants/strings.dart`
 
-- [ ] Tests: swiping and the count; no count for one photo; screen reader texts; lines 2, 3 and 5; full screen opens on the same photo, zooms and closes; the photo grows, but not with reduced motion.
+- [x] Tests: swiping and the count; no count for one photo; screen reader texts; lines 2, 3 and 5; full screen opens on the same photo, zooms and closes; the photo grows, but not with reduced motion.
 
 ### Task 5: Cart
 
 **Files:** `app/lib/features/cart/screens/cart_screen.dart`
 
-- [ ] Tests: a photo per line, the neutral one for a product that is gone, the small phone.
+- [x] Tests: a photo per line, the neutral one for a product that is gone, the small phone.
 
 ### Task 6: Sample photos, journey and documents
 
 **Files:** `core/tool/add_sample_products.dart`, `core/tool/sample_photos/`, `app/integration_test/catalog_journey_test.dart`, `.github/workflows/ci.yml` (backend commit), `docs/implementation-guide.md`, `README.md`
 
-- [ ] Every sample product but one gets a photo, a few get three, also products that exist without. Each file is listed with its source page and licence, checked there.
-- [ ] Journey: the shop shows a photo, the product page opens, swiping works. Run on this computer against the backend.
+- [x] Every sample product but one gets a photo, a few get three, also products that exist without. Each file is listed with its source page and licence, checked there.
+- [x] Journey: the shop shows a photo, the product page opens, swiping works. Run on this computer against the backend.
