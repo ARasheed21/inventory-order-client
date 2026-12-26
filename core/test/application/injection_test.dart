@@ -67,13 +67,13 @@ void main() {
     await start();
     expect(getIt<AuthRepository>().current?.username, 'alice');
 
-    expect((await getIt<OrderRepository>().listOrders()).isRight(), isTrue);
+    expect((await getIt<OrderRepository>().list()).isRight(), isTrue);
     expect(backend.count('POST /api/auth/refresh'), 1);
     expect((await storage.load())?.refreshToken, 'refresh-2');
   });
 
   group('a request of the last customer', () {
-    late Future<Either<Failure, List<OrderSummary>>> orders;
+    late Future<Either<Failure, OrderPage>> orders;
 
     /// Alice asks for her orders and logs out, then Bob logs in.
     Future<void> aliceThenBob(Completer<Reply> late) async {
@@ -107,7 +107,7 @@ void main() {
           }),
         );
       await start();
-      orders = getIt<OrderRepository>().listOrders();
+      orders = getIt<OrderRepository>().list();
       await pumpEventQueue();
       await getIt<AuthRepository>().logout();
       await getIt<AuthRepository>().login('bob', 'pw');
@@ -135,8 +135,7 @@ void main() {
       );
 
       expect((await orders).isLeft(), isTrue);
-      backend.on('GET /api/orders', (_) => offline());
-      expect((await getIt<OrderRepository>().listOrders()).isLeft(), isTrue);
+      expect(getIt<OrderRepository>().known('o-alice'), isNull);
     });
   });
 }

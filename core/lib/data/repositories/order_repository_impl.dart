@@ -1,3 +1,4 @@
+import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
 
@@ -14,13 +15,13 @@ import '../network/generated/src/model/checkout_request.dart';
 import '../network/generated/src/model/order_item_response.dart';
 import '../network/generated/src/model/order_list_response.dart';
 import '../network/generated/src/model/order_response.dart';
+import '../network/generated/src/model/order_timeline_entry.dart';
 import '../network/generated/src/model/shipping_address.dart';
 import '../network/generated/src/serializers.dart';
 import '../network/failure_mapper.dart';
 
-/// Data-layer implementation backed by the generated contract client and
-/// the in-memory cache (FR-011): reads serve cached data on failure, marked
-/// stale; pushes invalidate + refresh (FR-007).
+/// Data-layer implementation backed by the generated contract client. Every
+/// order it loads is kept in the [ReadCache] until the login ends.
 final class OrderRepositoryImpl implements OrderRepository {
   OrderRepositoryImpl({required Dio dio, required ReadCache cache})
     : _api = OrdersApi(dio, standardSerializers),
@@ -32,39 +33,40 @@ final class OrderRepositoryImpl implements OrderRepository {
   final ReadCache _cache;
 
   @override
-  Future<Either<Failure, List<OrderSummary>>> listOrders() async {
+  Future<Either<Failure, OrderPage>> list({int page = 0}) async {
     try {
-      final Response<OrderListResponse> response = await _api.listOrders();
-      final List<OrderSummary> orders =
-          response.data?.content
-              ?.map(
-                (OrderResponse o) => OrderSummary(
-                  id: o.id ?? '',
-                  status: o.status ?? '',
-                  total: (o.totalAmount ?? 0).toDouble(),
-                ),
-              )
-              .toList() ??
-          <OrderSummary>[];
-      _cache.put<List<OrderSummary>>(OrderRepository.listKey, orders);
-      return Right(orders);
-    } on DioException catch (e, s) {
-      if (e.response?.statusCode == 404) {
-        // New account has no orders — backend 404 should be empty, not error.
-        const List<OrderSummary> empty = <OrderSummary>[];
-        _cache.put<List<OrderSummary>>(OrderRepository.listKey, empty);
-        return const Right(empty);
-      }
-      final Failure failure = mapDioError(e, stackTrace: s);
-      // Offline fallback: stale cached content with a friendly failure.
-      final List<OrderSummary>? cached = _cache.get<List<OrderSummary>>(
-        OrderRepository.listKey,
+      final OrderListResponse? body = (await _api.listOrders(
+        page: page,
+        size: OrderRepository.pageSize,
+      )).data;
+      final Iterable<OrderResponse> content =
+          body?.content ?? const <OrderResponse>[];
+      return Right(
+        OrderPage(
+          orders: List<Order>.unmodifiable(content.map(_remember).nonNulls),
+          hasMore:
+              content.isNotEmpty &&
+              (page + 1) * OrderRepository.pageSize < (body?.total ?? 0),
+        ),
       );
-      if (cached != null) {
-        _cache.markStale(OrderRepository.listKey);
-        return Right(cached);
-      }
-      return Left(failure);
+    } on DioException catch (e, s) {
+      return Left(mapDioError(e, stackTrace: s));
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<OrderStep>>> timeline(String id) async {
+    try {
+      final BuiltList<OrderTimelineEntry>? body = (await _api.getOrderTimeline(
+        id: id,
+      )).data;
+      return Right(<OrderStep>[
+        for (final OrderTimelineEntry entry in body ?? <OrderTimelineEntry>[])
+          if (entry.at case final DateTime at)
+            OrderStep(status: OrderStatus.fromWire(entry.status), at: at),
+      ]);
+    } on DioException catch (e, s) {
+      return Left(mapDioError(e, stackTrace: s));
     }
   }
 
@@ -162,6 +164,7 @@ final class OrderRepositoryImpl implements OrderRepository {
               country: address.country,
             ),
       secondsToPay: r.reservationSecondsRemaining ?? 0,
+      placedAt: r.createdAt,
     );
   }
 }

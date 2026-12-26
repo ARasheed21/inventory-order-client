@@ -1,31 +1,29 @@
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:meta/meta.dart';
 
 import '../entities/address.dart';
 import '../entities/order.dart';
 import '../failures.dart';
-import '../resource_key.dart';
 
-/// Lightweight order read model summary used by the foundation's
-/// hint→refetch demonstration screen.
-final class OrderSummary {
-  const OrderSummary({
-    required this.id,
-    required this.status,
-    required this.total,
-  });
+/// One page of the customer's orders.
+@immutable
+final class OrderPage {
+  const OrderPage({required this.orders, required this.hasMore});
 
-  final String id;
-  final String status;
-  final double total;
+  final List<Order> orders;
+  final bool hasMore;
 }
 
 /// Domain contract for the orders of the logged-in customer. An order that
 /// does not exist, or belongs to someone else, is a [NotFoundFailure].
 abstract interface class OrderRepository {
-  /// Cache key under which the latest order list is stored.
-  static final ResourceKey listKey = ResourceKey('orders', 'list');
+  static const int pageSize = 20;
 
-  Future<Either<Failure, List<OrderSummary>>> listOrders();
+  /// Loads one [page] of the orders, newest first, starting at 0.
+  Future<Either<Failure, OrderPage>> list({int page = 0});
+
+  /// What happened to an order so far, oldest first.
+  Future<Either<Failure, List<OrderStep>>> timeline(String id);
 
   /// Orders everything in the server's cart and empties it, or changes
   /// nothing. An empty cart is a [ConflictFailure].

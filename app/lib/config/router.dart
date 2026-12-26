@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:core/core.dart';
-
 import '../features/account/screens/profile_screen.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/registration_screen.dart';
@@ -10,9 +8,8 @@ import '../features/cart/screens/cart_screen.dart';
 import '../features/catalog/screens/catalog_screen.dart';
 import '../features/catalog/screens/product_screen.dart';
 import '../features/checkout/screens/checkout_screen.dart';
+import '../features/orders/screens/order_list_screen.dart';
 import '../features/orders/screens/order_screen.dart';
-import '../features/orders/widgets/unpaid_order_link.dart';
-import '../features/shell/screens/coming_soon_screen.dart';
 import '../features/shell/screens/customer_shell.dart';
 import '../features/staff/screens/staff_screen.dart';
 
@@ -73,12 +70,7 @@ GoRouter buildAppRouter(AuthGate gate, {Listenable? refreshListenable}) =>
             ),
             _branch(
               AppRoutes.orders,
-              ComingSoonScreen(
-                title: AppStrings.shell.orders,
-                body: AppStrings.shell.ordersComing,
-                icon: Icons.receipt_long_outlined,
-                action: const UnpaidOrderLink(),
-              ),
+              const OrderListScreen(),
               routes: <RouteBase>[
                 GoRoute(
                   path: ':id',

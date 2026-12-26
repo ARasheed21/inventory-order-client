@@ -9,8 +9,9 @@ Order orderOf(
   Map<int, int> units, {
   OrderStatus status = OrderStatus.pending,
   int secondsToPay = 900,
+  String id = 'o-1',
 }) => Order(
-  id: 'o-1',
+  id: id,
   status: status,
   lines: <OrderLine>[
     for (final MapEntry<int, int>(:int key, :int value) in units.entries)
@@ -24,6 +25,7 @@ Order orderOf(
   total: Money.tryParse('7.00', 'USD'),
   address: const Address(street: 'Tahrir 1', city: 'Cairo', country: 'EG'),
   secondsToPay: status == OrderStatus.pending ? secondsToPay : 0,
+  placedAt: DateTime(2026, 12, 25, 18, 5).toUtc(),
 );
 
 /// One order in memory, made from [cart] like on the server.
@@ -33,8 +35,17 @@ final class FakeOrderRepository implements OrderRepository {
 
   final FakeCartRepository _cart;
 
-  /// The only order there is.
+  /// The newest order, and the only one that changes.
   Order? stored;
+
+  /// All others, newest first.
+  List<Order> older = <Order>[];
+
+  /// While set, only timelines are refused.
+  Failure? timelineRefusal;
+
+  /// While set, only pages after the first are refused.
+  Failure? nextPageRefusal;
 
   /// While set, everything is refused with this.
   Failure? refusal;
@@ -106,19 +117,69 @@ final class FakeOrderRepository implements OrderRepository {
   Order? known(String id) => null;
 
   @override
-  Future<Either<Failure, List<OrderSummary>>> listOrders() =>
-      throw UnimplementedError();
+  Future<Either<Failure, OrderPage>> list({int page = 0}) async {
+    calls.add('list $page');
+    final Failure? failure = refusal ?? (page > 0 ? nextPageRefusal : null);
+    if (failure != null) return Left(failure);
+    final List<Order> all = <Order>[?stored, ...older];
+    final int end = (page + 1) * OrderRepository.pageSize;
+    return Right(
+      OrderPage(
+        orders: all
+            .skip(page * OrderRepository.pageSize)
+            .take(OrderRepository.pageSize)
+            .toList(),
+        hasMore: end < all.length,
+      ),
+    );
+  }
+
+  /// An hour lies between two steps.
+  @override
+  Future<Either<Failure, List<OrderStep>>> timeline(String id) async {
+    calls.add('timeline');
+    if (refusal ?? timelineRefusal case final Failure failure) {
+      return Left(failure);
+    }
+    final List<OrderStatus> statuses = switch (stored!.status) {
+      OrderStatus.cancelled => <OrderStatus>[
+        OrderStatus.pending,
+        OrderStatus.cancelled,
+      ],
+      final OrderStatus status => OrderStatus.values.sublist(
+        0,
+        status.index + 1,
+      ),
+    };
+    return Right(<OrderStep>[
+      for (final (int hours, OrderStatus status) in statuses.indexed)
+        OrderStep(
+          status: status,
+          at: DateTime(2026, 12, 25, 18 + hours, 5).toUtc(),
+        ),
+    ]);
+  }
 }
 
 final class FakeOrderFeed implements OrderFeed {
   final StreamController<OrderSignal> _signals =
       StreamController<OrderSignal>.broadcast();
 
-  bool get isWatched => _signals.hasListener;
+  /// The orders that are watched now.
+  final List<String?> watched = <String?>[];
 
   void hint(OrderEvent event) =>
       _signals.add(OrderHint(orderId: 'o-1', event: event));
 
   @override
-  Stream<OrderSignal> watch({String? orderId}) => _signals.stream;
+  Stream<OrderSignal> watch({String? orderId}) => Stream<OrderSignal>.multi((
+    MultiStreamController<OrderSignal> out,
+  ) {
+    watched.add(orderId);
+    final StreamSubscription<OrderSignal> all = _signals.stream.listen(out.add);
+    out.onCancel = () {
+      watched.remove(orderId);
+      return all.cancel();
+    };
+  });
 }

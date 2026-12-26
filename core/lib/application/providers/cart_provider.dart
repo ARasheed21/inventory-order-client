@@ -17,7 +17,8 @@ import '../async_state.dart';
 import '../injection.dart';
 import 'auth_provider.dart';
 import 'catalog_provider.dart';
-import 'order_provider.dart';
+import 'order_list_provider.dart';
+import 'order_sources.dart';
 
 part 'cart_provider.g.dart';
 
@@ -263,9 +264,7 @@ class CartNotifier extends _$CartNotifier {
     _wanted.clear();
     _unknownAdd = null;
     _show();
-    if (ref.exists(unpaidOrderProvider)) {
-      unawaited(ref.read(unpaidOrderProvider.notifier).refresh());
-    }
+    refreshOrders(ref);
   }
 
   /// Runs [request] after all earlier ones, unless the login changed. After

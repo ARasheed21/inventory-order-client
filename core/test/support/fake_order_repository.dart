@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:core/core.dart';
 import 'package:fpdart/fpdart.dart' hide Order;
+import 'package:test/test.dart' show pumpEventQueue;
 
 import 'fake_cart_repository.dart';
 
@@ -47,6 +48,46 @@ final class OrderRequest {
   }
 }
 
+/// One request for a page of orders; the test decides when it is answered.
+final class ListRequest {
+  ListRequest(this.page);
+
+  final int page;
+  final Completer<Either<Failure, OrderPage>> _answer =
+      Completer<Either<Failure, OrderPage>>();
+
+  Future<void> answer(List<Order> orders, {bool hasMore = false}) async {
+    _answer.complete(Right(OrderPage(orders: orders, hasMore: hasMore)));
+    await pumpEventQueue();
+  }
+
+  Future<void> fail([Failure failure = const NetworkFailure()]) async {
+    _answer.complete(Left(failure));
+    await pumpEventQueue();
+  }
+}
+
+/// One request for a timeline; the test decides when it is answered.
+final class TimelineRequest {
+  final Completer<Either<Failure, List<OrderStep>>> _answer =
+      Completer<Either<Failure, List<OrderStep>>>();
+
+  Future<void> answer(List<OrderStatus> statuses) async {
+    _answer.complete(
+      Right(<OrderStep>[
+        for (final (int hour, OrderStatus status) in statuses.indexed)
+          OrderStep(status: status, at: DateTime.utc(2026, 12, 25, hour)),
+      ]),
+    );
+    await pumpEventQueue();
+  }
+
+  Future<void> fail([Failure failure = const NetworkFailure()]) async {
+    _answer.complete(Left(failure));
+    await pumpEventQueue();
+  }
+}
+
 /// Checks out [cart] like the server. Other requests wait for the test.
 final class FakeOrderRepository implements OrderRepository {
   FakeOrderRepository([FakeCartRepository? cart])
@@ -54,6 +95,8 @@ final class FakeOrderRepository implements OrderRepository {
 
   final FakeCartRepository _cart;
   final List<OrderRequest> requests = <OrderRequest>[];
+  final List<ListRequest> listRequests = <ListRequest>[];
+  final List<TimelineRequest> timelineRequests = <TimelineRequest>[];
   final Map<String, Order> remembered = <String, Order>{};
 
   /// What the server made of carts, oldest first.
@@ -115,8 +158,18 @@ final class FakeOrderRepository implements OrderRepository {
   Order? known(String id) => remembered[id];
 
   @override
-  Future<Either<Failure, List<OrderSummary>>> listOrders() =>
-      throw UnimplementedError();
+  Future<Either<Failure, OrderPage>> list({int page = 0}) {
+    final ListRequest request = ListRequest(page);
+    listRequests.add(request);
+    return request._answer.future;
+  }
+
+  @override
+  Future<Either<Failure, List<OrderStep>>> timeline(String id) {
+    final TimelineRequest request = TimelineRequest();
+    timelineRequests.add(request);
+    return request._answer.future;
+  }
 }
 
 final class FakeOrderFeed implements OrderFeed {
@@ -125,6 +178,9 @@ final class FakeOrderFeed implements OrderFeed {
 
   /// The orders that are watched now.
   final List<String?> watched = <String?>[];
+
+  /// While set, whoever starts to listen is told so, like by the real one.
+  bool connected = false;
 
   Future<void> send(OrderSignal signal) async {
     _signals.add(signal);
@@ -139,6 +195,7 @@ final class FakeOrderFeed implements OrderFeed {
     MultiStreamController<OrderSignal> out,
   ) {
     watched.add(orderId);
+    if (connected) out.add(const OrderFeedConnected());
     final StreamSubscription<OrderSignal> all = _signals.stream.listen(out.add);
     out.onCancel = () {
       watched.remove(orderId);

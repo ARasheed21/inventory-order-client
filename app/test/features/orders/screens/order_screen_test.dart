@@ -140,33 +140,16 @@ void main() {
     WidgetTester tester,
   ) async {
     await openOrder(tester);
-    expect(feed.isWatched, isTrue);
+    expect(feed.watched, isNotEmpty);
     orders.become(OrderStatus.paid);
     feed.hint(OrderEvent.paid);
     await tester.pumpAndSettle();
     expect(status(tester), 'Paid');
+    expect(feed.watched, <String>['o-1', 'o-1'], reason: 'list and page');
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(feed.isWatched, isFalse);
-  });
-
-  testWidgets('an unpaid order can be opened again, a paid one cannot', (
-    WidgetTester tester,
-  ) async {
-    final Finder link = find.byKey(const Key('openUnpaidOrder'));
-    await openOrder(tester);
-    expect(find.text('Pay USD 7.00'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tester.tap(link);
-    await tester.pumpAndSettle();
-    await tester.tap(pay);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(find.text(AppStrings.shell.ordersComing), findsOneWidget);
-    expect(link, findsNothing);
+    expect(feed.watched, <String>['o-1'], reason: 'the list');
   });
 
   testWidgets('an empty cart leads to the order that was not paid yet', (
@@ -214,7 +197,7 @@ void main() {
   ) async {
     await openOrder(tester, 'o-2');
     expect(find.text(StringsError.notFound), findsOneWidget);
-    expect(feed.isWatched, isFalse);
+    expect(feed.watched, isNot(contains('o-2')));
   });
 
   testWidgets('an open question closes with the login', (
@@ -227,6 +210,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.orders.cancelQuestion), findsNothing);
     expect(loginButton, findsOneWidget);
+  });
+
+  testWidgets('shows what happened and when, and follows the order', (
+    WidgetTester tester,
+  ) async {
+    await openOrder(tester);
+    final Finder ordered = find.byKey(const Key('step-pending'));
+    final Finder shipped = find.byKey(const Key('step-shipped'));
+    await tester.scrollUntilVisible(
+      ordered,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(text(tester, ordered), 'Ordered');
+    expect(find.text('Dec 25, 2026, 6:05 PM'), findsOneWidget);
+    expect(shipped, findsNothing);
+
+    orders.become(OrderStatus.shipped);
+    feed.hint(OrderEvent.shipped);
+    await tester.pumpAndSettle();
+    expect(shipped, findsOneWidget);
+    expect(find.text('Dec 25, 2026, 8:05 PM'), findsOneWidget);
+  });
+
+  testWidgets('keeps the timeline while it is out of sight', (
+    WidgetTester tester,
+  ) async {
+    useSmallPhone(tester);
+    await openOrder(tester);
+    final Finder page = find.byType(ListView).last;
+    for (int i = 0; i < 2; i++) {
+      await tester.drag(page, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('step-pending')), findsOneWidget);
+      await tester.drag(page, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+    }
+    expect(orders.calls.where((String c) => c == 'timeline'), hasLength(1));
+  });
+
+  testWidgets('a timeline that failed leaves the page and can be retried', (
+    WidgetTester tester,
+  ) async {
+    orders.timelineRefusal = const ServerFailure();
+    await openOrder(tester);
+    expect(status(tester), 'Waiting for payment');
+    final Finder retry = find.text(AppStrings.common.retry);
+    await tester.scrollUntilVisible(
+      retry,
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    orders.timelineRefusal = null;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
+    expect(find.byKey(const Key('step-pending')), findsOneWidget);
   });
 
   testWidgets('fits a small phone with large text', (

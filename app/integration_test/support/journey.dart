@@ -74,3 +74,46 @@ Future<void> openAccount(WidgetTester tester) => tap(
     matching: find.text(AppStrings.shell.account),
   ),
 );
+
+/// Puts one lamp into the cart and orders it. Returns the order number.
+Future<String> orderALamp(WidgetTester tester) async {
+  await openTab(tester, AppStrings.shell.shop);
+  final Finder add = find.byKey(const Key('addToCart'));
+  if (productSearch.hitTestable().evaluate().isNotEmpty) {
+    await tap(tester, productSearch);
+    await tester.enterText(productSearch, 'Desk Lamp');
+    final Finder tile = find.widgetWithText(ListTile, 'Desk Lamp');
+    await waitFor(tester, tile);
+    await tap(tester, tile);
+  }
+  await waitFor(tester, add);
+  await tap(tester, add);
+  await waitFor(tester, find.text(AppStrings.cart.inCart(1)));
+
+  await openTab(tester, AppStrings.shell.cart);
+  await waitFor(tester, find.byKey(const Key('checkOut')));
+  await tap(tester, find.byKey(const Key('checkOut')));
+  await waitFor(tester, find.byKey(const Key('streetField')));
+  for (final (String field, String text) in <(String, String)>[
+    ('street', 'Tahrir 1'),
+    ('city', 'Cairo'),
+    ('country', 'eg'),
+  ]) {
+    final Finder target = find.byKey(Key('${field}Field'));
+    await tap(tester, target);
+    await tester.enterText(target, text);
+  }
+  await tap(tester, find.byKey(const Key('placeOrder')));
+  await waitFor(tester, find.text(AppStrings.orders.reserved));
+  return (await getIt<OrderRepository>().newestUnpaid())
+      .getOrElse((Failure f) => fail('The orders did not load: $f'))!
+      .id;
+}
+
+Future<void> openTab(WidgetTester tester, String tab) async {
+  await tap(
+    tester,
+    find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)),
+  );
+  await tester.pump(const Duration(milliseconds: 600));
+}

@@ -6,64 +6,7 @@ part of 'order_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orderRepositoryHash() => r'123bae3919b9677cdc746da0f56d37ca35bdb5c1';
-
-/// The repository registered by `configureCore`; tests override it.
-///
-/// Copied from [orderRepository].
-@ProviderFor(orderRepository)
-final orderRepositoryProvider = Provider<OrderRepository>.internal(
-  orderRepository,
-  name: r'orderRepositoryProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$orderRepositoryHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef OrderRepositoryRef = ProviderRef<OrderRepository>;
-String _$orderFeedHash() => r'264071f70d6d4a8c29af6968222a540fedfc4260';
-
-/// The live messages registered by `configureCore`; tests override them.
-///
-/// Copied from [orderFeed].
-@ProviderFor(orderFeed)
-final orderFeedProvider = Provider<OrderFeed>.internal(
-  orderFeed,
-  name: r'orderFeedProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$orderFeedHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef OrderFeedRef = ProviderRef<OrderFeed>;
-String _$unpaidOrderHash() => r'0457dddde23d3dfa6c4898e9ec3a70936df0017a';
-
-/// The newest order that can still be paid, or `null`. Leads back to an order
-/// whose page was left, or whose reply was lost.
-///
-/// Copied from [UnpaidOrder].
-@ProviderFor(UnpaidOrder)
-final unpaidOrderProvider =
-    AutoDisposeNotifierProvider<UnpaidOrder, AsyncState<Order?>>.internal(
-      UnpaidOrder.new,
-      name: r'unpaidOrderProvider',
-      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-          ? null
-          : _$unpaidOrderHash,
-      dependencies: null,
-      allTransitiveDependencies: null,
-    );
-
-typedef _$UnpaidOrder = AutoDisposeNotifier<AsyncState<Order?>>;
-String _$orderNotifierHash() => r'4e7985a63e9f16f82ea8f90d9bacca49931e4cf8';
+String _$orderNotifierHash() => r'587c38788fa38d0ce361af8d2d590469a8e043d2';
 
 /// Copied from Dart SDK
 class _SystemHash {

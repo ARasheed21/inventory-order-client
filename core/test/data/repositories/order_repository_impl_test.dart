@@ -49,51 +49,12 @@ void main() {
     );
   });
 
-  test('reads the orders from the page the contract describes', () async {
-    backend.on(
-      'GET /api/orders',
-      (_) => const Reply(200, <String, Object?>{
-        'content': <Object?>[
-          <String, Object?>{'id': 'o-1', 'status': 'PAID', 'totalAmount': 12.5},
-        ],
-        'total': 1,
-        'page': 0,
-        'size': 20,
-      }),
-    );
-
-    final List<OrderSummary> list = (await orders.listOrders()).getOrElse(
-      (_) => fail('expected orders'),
-    );
-
-    expect(list.single.id, 'o-1');
-    expect(list.single.status, 'PAID');
-    expect(list.single.total, 12.5);
-  });
-
-  test('shows the last known orders when the connection fails', () async {
-    backend.on(
-      'GET /api/orders',
-      (_) => const Reply(200, <String, Object?>{
-        'content': <Object?>[
-          <String, Object?>{'id': 'o-1', 'status': 'PAID', 'totalAmount': 1},
-        ],
-      }),
-    );
-    await orders.listOrders();
-    backend.on('GET /api/orders', (_) => offline());
-
-    final List<OrderSummary> list = (await orders.listOrders()).getOrElse(
-      (_) => fail('expected cached orders'),
-    );
-    expect(list.single.id, 'o-1');
-  });
-
   void expectTheOrder(Order order) {
     expect(order.id, 'o-1');
     expect(order.status, OrderStatus.pending);
     expect(order.total!.amount, '108.90');
     expect(order.secondsToPay, 893);
+    expect(order.placedAt, DateTime.utc(2026, 12, 25, 18));
     expect(order.address!.street, 'Tahrir Street 1');
     expect(order.address!.state, isNull);
     final OrderLine line = order.lines.single;
@@ -102,6 +63,66 @@ void main() {
     expect(line.quantity, 2);
     expect(line.total!.amount, '90.00');
   }
+
+  test('reads the orders page by page and remembers them', () async {
+    int total = 21;
+    backend.on(
+      'GET /api/orders',
+      (_) => Reply(200, <String, Object?>{
+        'content': <Object?>[
+          _order,
+          const <String, Object?>{'status': 'PAID'},
+        ],
+        'total': total,
+      }),
+    );
+
+    final OrderPage first = _right(await orders.list());
+    expectTheOrder(first.orders.single);
+    expect(first.hasMore, isTrue);
+    expectTheOrder(orders.known('o-1')!);
+    expect(_right(await orders.list(page: 1)).hasMore, isFalse);
+    total = 20;
+    expect(_right(await orders.list()).hasMore, isFalse);
+    expect(
+      <Map<String, String>>[
+        for (final SeenRequest r in backend.requests.take(2)) r.query,
+      ],
+      <Map<String, String>>[
+        <String, String>{'page': '0', 'size': '20'},
+        <String, String>{'page': '1', 'size': '20'},
+      ],
+    );
+  });
+
+  test('an empty page is the last one, whatever the total says', () async {
+    backend.on(
+      'GET /api/orders',
+      (_) => const Reply(200, <String, Object?>{
+        'content': <Object?>[],
+        'total': 99,
+      }),
+    );
+    final OrderPage page = _right(await orders.list());
+    expect(page.orders, isEmpty);
+    expect(page.hasMore, isFalse);
+  });
+
+  test('reads the timeline of an order', () async {
+    backend.on(
+      'GET /api/orders/o-1/timeline',
+      (_) => const Reply(200, <Object?>[
+        <String, Object?>{'status': 'PENDING', 'at': '2026-12-25T18:00:00Z'},
+        <String, Object?>{'status': 'PAID', 'at': '2026-12-25T18:05:00.123Z'},
+      ]),
+    );
+    final List<OrderStep> steps = _right(await orders.timeline('o-1'));
+    expect(steps.map((OrderStep s) => s.status), <OrderStatus>[
+      OrderStatus.pending,
+      OrderStatus.paid,
+    ]);
+    expect(steps.first.at, DateTime.utc(2026, 12, 25, 18));
+  });
 
   test('orders the cart, delivered to an address', () async {
     backend.on('POST /api/cart/checkout', (_) => const Reply(201, _order));
@@ -179,12 +200,15 @@ void main() {
         'POST /api/orders/o-1/cancel',
         (_) => const Reply(200, <String, Object?>{}),
       )
-      ..on('GET /api/orders', (_) => offline());
+      ..on('GET /api/orders', (_) => offline())
+      ..on('GET /api/orders/o-1/timeline', (_) => apiError(404, 'none'));
     Failure failure(Either<Failure, Object?> result) =>
         result.getLeft().toNullable()!;
     expect(failure(await orders.pay('o-1')), isA<ConflictFailure>());
     expect(failure(await orders.fetch('o-1')), isA<NotFoundFailure>());
     expect(failure(await orders.cancel('o-1')), isA<ServerFailure>());
     expect(failure(await orders.newestUnpaid()), isA<NetworkFailure>());
+    expect(failure(await orders.list()), isA<NetworkFailure>());
+    expect(failure(await orders.timeline('o-1')), isA<NotFoundFailure>());
   });
 }
