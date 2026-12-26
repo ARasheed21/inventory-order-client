@@ -44,8 +44,9 @@ class _ProductPhotoState extends ConsumerState<ProductPhoto> {
   @override
   void didUpdateWidget(ProductPhoto oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // New data came in, so there may be a connection again.
-    if (_failed.isNotEmpty) {
+    // Every answer of the server makes new objects. With one, there may be a
+    // connection again. Being drawn again, as while scrolling, is no reason.
+    if (_failed.isNotEmpty && !identical(widget.image, oldWidget.image)) {
       _attempt++;
       if (widget.image != oldWidget.image) _failed.clear();
     }

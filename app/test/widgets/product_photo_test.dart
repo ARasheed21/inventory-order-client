@@ -12,6 +12,10 @@ const String _small = 'https://shop/a/small';
 const String _large = 'https://shop/a/large';
 const ProductImage _photo = ProductImage(small: _small, large: _large);
 
+/// The same photo, as the next answer of the server gives it.
+ProductImage photoAgain() =>
+    ProductImage(small: _photo.small, large: _photo.large);
+
 void main() {
   late FakePhotoCache cache;
 
@@ -56,8 +60,7 @@ void main() {
     expect(neutral, findsNothing);
 
     cache.files[_large] = pictureOf(1200, 600);
-    // ignore: prefer_const_constructors
-    await show(tester, ProductPhoto(_photo, side: 600, large: true));
+    await show(tester, ProductPhoto(photoAgain(), side: 600, large: true));
     expect(photoWidths(tester).last, greaterThan(480));
   });
 
@@ -91,14 +94,17 @@ void main() {
     expect(tester.takeException(), isNull);
 
     cache.files[_small] = pictureOf(480, 240);
+    // Drawing it again is no reason to try.
     // ignore: prefer_const_constructors
     await show(tester, ProductPhoto(_photo, side: 100));
+    expect(cache.asked, hasLength(1));
+
+    await show(tester, ProductPhoto(photoAgain(), side: 100));
     expect(neutral, findsNothing);
     expect(photoWidths(tester), hasLength(1));
 
     // One that is there is not.
-    // ignore: prefer_const_constructors
-    await show(tester, ProductPhoto(_photo, side: 100));
+    await show(tester, ProductPhoto(photoAgain(), side: 100));
     expect(cache.asked, hasLength(2));
   });
 

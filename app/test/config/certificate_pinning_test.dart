@@ -4,9 +4,9 @@ import 'dart:isolate';
 
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/certificate_pinning.dart';
+import 'package:inventory_app/config/photo_cache.dart';
 
 /// Made with OpenSSL for these tests only. `renewed` has the key of `server`;
 /// `other` has another one. The hashes come from the command in the README.
@@ -155,7 +155,7 @@ void main() {
   test('covers the photos', () async {
     final String address = await serve('server');
     Future<int> photo() async =>
-        (await HttpFileService().get('https://$address/a/small')).statusCode;
+        (await photoDownloads().get('https://$address/a/small')).statusCode;
     pin(<String>[_key], trusted: <String>['server']);
     expect(await photo(), 200);
 

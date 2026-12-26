@@ -198,6 +198,78 @@ void main() {
       expect(onPage('Product 1'), findsOneWidget);
     });
 
+    Future<void> openFullScreen(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      giveProduct1(3);
+      await openProduct1(tester);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+    }
+
+    Matrix4 zoom(WidgetTester tester) => tester
+        .widget<InteractiveViewer>(
+          find
+              .descendant(
+                of: fullScreen,
+                matching: find.byType(InteractiveViewer),
+              )
+              .first,
+        )
+        .transformationController!
+        .value;
+
+    testWidgets('zoom also when one finger stays where it is', (
+      WidgetTester tester,
+    ) async {
+      await openFullScreen(tester);
+      final Offset middle = tester.getCenter(fullScreen);
+      final TestGesture thumb = await tester.startGesture(
+        middle - const Offset(60, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 30));
+      final TestGesture finger = await tester.startGesture(
+        middle + const Offset(20, 0),
+        pointer: 7,
+      );
+      await tester.pump(const Duration(milliseconds: 30));
+      for (int i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await thumb.up();
+      await tester.pumpAndSettle();
+      expect(zoom(tester).getMaxScaleOnAxis(), greaterThan(1.5));
+      expect(
+        find.descendant(of: fullScreen, matching: find.text('1 / 3')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('are whole again after the phone was turned', (
+      WidgetTester tester,
+    ) async {
+      await openFullScreen(tester);
+      const Offset low = Offset(200, 700);
+      await tester.tapAt(low);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(low);
+      await tester.pumpAndSettle();
+      expect(zoom(tester).getMaxScaleOnAxis(), greaterThan(2));
+
+      tester.view.physicalSize = const Size(800, 400);
+      await tester.pumpAndSettle();
+      expect(zoom(tester), Matrix4.identity());
+      await swipe(tester, fullScreen);
+      expect(
+        find.descendant(of: fullScreen, matching: find.text('2 / 3')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('do not hide the login page', (WidgetTester tester) async {
       giveProduct1(1);
       await openProduct1(tester);

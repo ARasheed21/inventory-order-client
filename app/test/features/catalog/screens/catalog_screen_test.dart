@@ -117,6 +117,27 @@ void main() {
     expect(photoWidths(tester), hasLength(1));
   });
 
+  testWidgets('scrolling does not ask for failed photos again', (
+    WidgetTester tester,
+  ) async {
+    shop.products = <Product>[
+      for (int n = 1; n <= 12; n++) productOf(n, images: <int>[n]),
+    ];
+    await open(tester);
+    await loadPhotos(tester);
+
+    final TestGesture finger = await tester.startGesture(
+      tester.getCenter(find.byType(RefreshIndicator)),
+    );
+    for (int i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(0, -5));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(photos.asked.toSet(), hasLength(photos.asked.length));
+  });
+
   testWidgets('is a list when the text is large', (WidgetTester tester) async {
     useSmallPhone(tester);
     shop.products = <Product>[

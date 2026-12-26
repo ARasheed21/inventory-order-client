@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
@@ -121,22 +120,22 @@ class _ProductList extends ConsumerWidget {
     final List<Product> products = catalog.products;
     final bool asList =
         MediaQuery.textScalerOf(context).scale(1) > _largestTextInGrid;
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: <Widget>[
-        if (catalog.outdated) const SliverOutdatedNote(),
-        SliverPadding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          sliver: SliverLayoutBuilder(
-            builder: (BuildContext context, SliverConstraints space) {
-              final double width = space.crossAxisExtent;
-              final double screen = width + 2 * AppSpacing.md;
-              final int columns = asList ? 1 : max(2, screen ~/ _columnWidth);
-              final double column =
-                  (width - (columns - 1) * AppSpacing.md) / columns;
-              final int rows = (products.length / columns).ceil();
-              return SliverList.builder(
+    // Outside the scroll view, so that scrolling does not build the tiles again.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints space) {
+        final double screen = space.maxWidth;
+        final double width = screen - 2 * AppSpacing.md;
+        final int columns = asList ? 1 : max(2, screen ~/ _columnWidth);
+        final double column = (width - (columns - 1) * AppSpacing.md) / columns;
+        final int rows = (products.length / columns).ceil();
+        return CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: <Widget>[
+            if (catalog.outdated) const SliverOutdatedNote(),
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              sliver: SliverList.builder(
                 itemCount: rows + 1,
                 itemBuilder: (BuildContext context, int row) {
                   if (row == rows) {
@@ -168,11 +167,11 @@ class _ProductList extends ConsumerWidget {
                           ),
                   );
                 },
-              );
-            },
-          ),
-        ),
-      ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
