@@ -77,6 +77,17 @@ final class Order {
   /// server cancels such an order shortly.
   bool get isTooLateToPay => status == OrderStatus.pending && secondsToPay <= 0;
 
+  /// The same order when its time to pay is over.
+  Order outOfTime() => Order(
+    id: id,
+    status: status,
+    lines: lines,
+    total: total,
+    address: address,
+    secondsToPay: 0,
+    placedAt: placedAt,
+  );
+
   /// Units by product id.
   Map<String, int> get units {
     final Map<String, int> units = <String, int>{};

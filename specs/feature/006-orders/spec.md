@@ -27,7 +27,7 @@ Phase 5 of the customer app, as approved in
 - Live messages are followed for the unfinished orders among the newest 20. Delivered and cancelled
   orders never change.
 - An order whose time to pay is over does not say that it waits for payment, even if the server has
-  not cancelled it yet.
+  not cancelled it yet or there is no connection.
 - Without orders the tab says so and leads to the shop.
 
 ### Timeline

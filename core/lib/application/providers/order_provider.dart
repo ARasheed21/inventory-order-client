@@ -10,55 +10,11 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/order_feed.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../async_state.dart';
-import '../injection.dart';
 import 'auth_provider.dart';
 import 'order_list_provider.dart';
+import 'order_sources.dart';
 
 part 'order_provider.g.dart';
-
-/// The repository registered by `configureCore`; tests override it.
-@Riverpod(keepAlive: true)
-OrderRepository orderRepository(Ref ref) => getIt<OrderRepository>();
-
-/// The live messages registered by `configureCore`; tests override them.
-@Riverpod(keepAlive: true)
-OrderFeed orderFeed(Ref ref) => getIt<OrderFeed>();
-
-/// The newest order that can still be paid, or `null`. Leads back to an order
-/// whose page was left, or whose reply was lost.
-@riverpod
-class UnpaidOrder extends _$UnpaidOrder {
-  /// The running load; only its answer counts.
-  Object? _running;
-
-  @override
-  AsyncState<Order?> build() {
-    final String? user = ref.watch(currentUserProvider);
-    ref.onDispose(() => _running = null);
-    if (user != null) {
-      final Object first = _running = Object();
-      scheduleMicrotask(() {
-        if (identical(_running, first)) unawaited(refresh());
-      });
-    }
-    return const AsyncState<Order?>.loading();
-  }
-
-  Future<void> refresh() async {
-    if (_running == null) return;
-    final Object load = _running = Object();
-    final Either<Failure, Order?> result = await ref
-        .read(orderRepositoryProvider)
-        .newestUnpaid();
-    if (!identical(_running, load)) return;
-    state = result.fold(
-      AsyncState<Order?>.error,
-      (Order? order) => AsyncState<Order?>.data(
-        order != null && order.secondsToPay > 0 ? order : null,
-      ),
-    );
-  }
-}
 
 /// What the customer asked for and the server has not answered yet.
 enum OrderAction { paying, cancelling }

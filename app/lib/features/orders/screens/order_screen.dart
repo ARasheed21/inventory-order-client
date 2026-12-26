@@ -41,7 +41,16 @@ class OrderScreen extends ConsumerWidget {
               .watch(orderNotifierProvider(id))
               .when(
                 loading: () => const <Widget>[Loading()],
-                data: _content,
+                // Watched here, because the list drops rows out of sight.
+                data: (OrderView view) => _content(
+                  view,
+                  ref.watch(orderTimelineNotifierProvider(id)),
+                  () => unawaited(
+                    ref
+                        .read(orderTimelineNotifierProvider(id).notifier)
+                        .refresh(),
+                  ),
+                ),
                 error: (Failure failure) => <Widget>[
                   LoadError(
                     message: failure.userMessage,
@@ -54,7 +63,11 @@ class OrderScreen extends ConsumerWidget {
     ),
   );
 
-  List<Widget> _content(OrderView view) {
+  List<Widget> _content(
+    OrderView view,
+    AsyncState<List<OrderStep>> timeline,
+    VoidCallback retryTimeline,
+  ) {
     final Order order = view.order;
     final bool waits = order.status == OrderStatus.pending && !view.timeIsOver;
     return <Widget>[
@@ -73,7 +86,7 @@ class OrderScreen extends ConsumerWidget {
         _Address(address),
       ],
       const SizedBox(height: AppSpacing.md),
-      OrderTimeline(id),
+      OrderTimeline(timeline, onRetry: retryTimeline),
     ];
   }
 }

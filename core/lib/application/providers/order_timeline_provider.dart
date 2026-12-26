@@ -8,6 +8,7 @@ import '../../domain/failures.dart';
 import '../async_state.dart';
 import 'auth_provider.dart';
 import 'order_provider.dart';
+import 'order_sources.dart';
 
 part 'order_timeline_provider.g.dart';
 

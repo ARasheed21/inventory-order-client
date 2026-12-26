@@ -234,6 +234,22 @@ void main() {
     expect(find.text('Dec 25, 2026, 8:05 PM'), findsOneWidget);
   });
 
+  testWidgets('keeps the timeline while it is out of sight', (
+    WidgetTester tester,
+  ) async {
+    useSmallPhone(tester);
+    await openOrder(tester);
+    final Finder page = find.byType(ListView).last;
+    for (int i = 0; i < 2; i++) {
+      await tester.drag(page, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('step-pending')), findsOneWidget);
+      await tester.drag(page, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+    }
+    expect(orders.calls.where((String c) => c == 'timeline'), hasLength(1));
+  });
+
   testWidgets('a timeline that failed leaves the page and can be retried', (
     WidgetTester tester,
   ) async {

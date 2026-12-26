@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 
 import '../../support/fake_auth_repository.dart';
 import '../../support/fake_order_repository.dart';
+import '../../support/fake_time.dart';
 
 Session _sessionOf(String username) => Session(
   userId: 'id-$username',
@@ -214,6 +215,7 @@ void main() {
       expect(feed.watched, <String>['o-5', 'o-4', 'o-3']);
 
       await feed.hint(OrderEvent.delivered, orderId: 'o-3');
+      await pumpEventQueue();
       await requests().last.answer(<Order>[
         ..._orders(6, 6, status: OrderStatus.pending),
         ..._orders(5, 4, status: OrderStatus.paid),
@@ -242,14 +244,102 @@ void main() {
       expect(feed.watched, hasLength(20));
     });
 
-    test('of many orders at once cause one more load at most', () async {
+    test('of many orders at once cause one load', () async {
       await open(_orders(3, 1, status: OrderStatus.paid));
       await feed.send(const OrderFeedConnected());
+      await pumpEventQueue();
       expect(requests(), hasLength(2));
       await requests().last.answer(_orders(3, 1, status: OrderStatus.paid));
-      expect(requests(), hasLength(3));
+      expect(requests(), hasLength(2));
+    });
+
+    test('of a connection that is open already do not go round', () async {
+      feed.connected = true;
+      await open(_orders(3, 1, status: OrderStatus.paid));
+      expect(requests(), hasLength(2));
       await requests().last.answer(_orders(3, 1, status: OrderStatus.paid));
-      expect(requests(), hasLength(3));
+      expect(requests(), hasLength(2));
+
+      notifier().refresh();
+      await requests().last.answer(_orders(4, 1, status: OrderStatus.paid));
+      expect(requests(), hasLength(4), reason: 'follows the new order');
+      await requests().last.answer(_orders(4, 1, status: OrderStatus.paid));
+      expect(requests(), hasLength(4));
+    });
+  });
+
+  group('the time to pay', () {
+    /// Runs [body] with a clock that only moves when the test says so.
+    void timed(void Function(FakeTime time) body) =>
+        withFakeTime((FakeTime time) {
+          body(time);
+          container.dispose();
+          time.flushMicrotasks();
+        });
+
+    Order unpaid(int number, int seconds) =>
+        orderOf(<int, int>{1: 1}, id: 'o-$number', secondsToPay: seconds);
+
+    void show(FakeTime time, List<Order> orders, {bool hasMore = false}) {
+      requests().last.answer(orders, hasMore: hasMore);
+      time.elapse(Duration.zero);
+    }
+
+    List<bool> tooLate() => <bool>[
+      for (final Order o in list().orders) o.isTooLateToPay,
+    ];
+
+    test('ends while the list is open, also without a connection', () {
+      timed((FakeTime time) {
+        open();
+        time.flushMicrotasks();
+        show(time, <Order>[unpaid(2, 60), unpaid(1, 5)]);
+        time.elapse(const Duration(seconds: 4));
+        expect(tooLate(), <bool>[false, false]);
+
+        time.elapse(const Duration(seconds: 1));
+        expect(tooLate(), <bool>[false, true]);
+        expect(requests(), hasLength(2));
+        requests().last.fail();
+        time.elapse(Duration.zero);
+        expect(tooLate(), <bool>[false, true]);
+        expect(list().outdated, isTrue);
+
+        time.elapse(const Duration(seconds: 55));
+        expect(tooLate(), <bool>[true, true]);
+        expect(requests(), hasLength(3));
+        show(time, _orders(2, 1, status: OrderStatus.cancelled));
+        time.elapse(const Duration(hours: 1));
+        expect(requests(), hasLength(3));
+      });
+    });
+
+    test('is what the last load said', () {
+      timed((FakeTime time) {
+        open();
+        time.flushMicrotasks();
+        show(time, <Order>[unpaid(1, 5)]);
+        notifier().refresh();
+        show(time, <Order>[unpaid(1, 9)]);
+        time.elapse(const Duration(seconds: 8));
+        expect(tooLate(), <bool>[false]);
+        expect(requests(), hasLength(2));
+      });
+    });
+
+    test('also ends on a next page, and while one is loading', () {
+      timed((FakeTime time) {
+        open();
+        time.flushMicrotasks();
+        show(time, <Order>[unpaid(3, 900)], hasMore: true);
+        notifier().loadMore();
+        time.flushMicrotasks();
+        show(time, <Order>[unpaid(2, 5)], hasMore: true);
+        notifier().loadMore();
+        time.elapse(const Duration(seconds: 5));
+        expect(tooLate(), <bool>[false, true]);
+        expect(list().more.isLoading, isTrue);
+      });
     });
   });
 
@@ -267,6 +357,20 @@ void main() {
       await server.last.answer(_orders(1, 1, status: OrderStatus.paid).single);
       expect(requests(), hasLength(2));
     });
+  });
+
+  test('a cancellation on the order page loads the list again', () async {
+    final Order unpaid = _orders(1, 1, status: OrderStatus.pending).single;
+    await open(<Order>[unpaid]);
+    server.remembered['o-1'] = unpaid;
+    container.listen(orderNotifierProvider('o-1'), (_, _) {});
+    await pumpEventQueue();
+    await server.last.answer(unpaid);
+    container.read(orderNotifierProvider('o-1').notifier).cancel();
+    await server.last.answer(
+      _orders(1, 1, status: OrderStatus.cancelled).single,
+    );
+    expect(requests(), hasLength(2));
   });
 
   group('another customer', () {

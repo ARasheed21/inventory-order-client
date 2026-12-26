@@ -25,7 +25,7 @@ Order orderOf(
   total: Money.tryParse('7.00', 'USD'),
   address: const Address(street: 'Tahrir 1', city: 'Cairo', country: 'EG'),
   secondsToPay: status == OrderStatus.pending ? secondsToPay : 0,
-  placedAt: DateTime(2026, 12, 25, 18, 5),
+  placedAt: DateTime(2026, 12, 25, 18, 5).toUtc(),
 );
 
 /// One order in memory, made from [cart] like on the server.
@@ -137,6 +137,7 @@ final class FakeOrderRepository implements OrderRepository {
   /// An hour lies between two steps.
   @override
   Future<Either<Failure, List<OrderStep>>> timeline(String id) async {
+    calls.add('timeline');
     if (refusal ?? timelineRefusal case final Failure failure) {
       return Left(failure);
     }
@@ -152,7 +153,10 @@ final class FakeOrderRepository implements OrderRepository {
     };
     return Right(<OrderStep>[
       for (final (int hours, OrderStatus status) in statuses.indexed)
-        OrderStep(status: status, at: DateTime(2026, 12, 25, 18 + hours, 5)),
+        OrderStep(
+          status: status,
+          at: DateTime(2026, 12, 25, 18 + hours, 5).toUtc(),
+        ),
     ]);
   }
 }

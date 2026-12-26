@@ -179,6 +179,9 @@ final class FakeOrderFeed implements OrderFeed {
   /// The orders that are watched now.
   final List<String?> watched = <String?>[];
 
+  /// While set, whoever starts to listen is told so, like by the real one.
+  bool connected = false;
+
   Future<void> send(OrderSignal signal) async {
     _signals.add(signal);
     await Future<void>.delayed(Duration.zero);
@@ -192,6 +195,7 @@ final class FakeOrderFeed implements OrderFeed {
     MultiStreamController<OrderSignal> out,
   ) {
     watched.add(orderId);
+    if (connected) out.add(const OrderFeedConnected());
     final StreamSubscription<OrderSignal> all = _signals.stream.listen(out.add);
     out.onCancel = () {
       watched.remove(orderId);

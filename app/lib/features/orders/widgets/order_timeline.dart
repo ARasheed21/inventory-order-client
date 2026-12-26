@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
 
@@ -10,37 +7,29 @@ import '../../../widgets/loading.dart';
 import 'moment.dart';
 
 /// What happened to an order so far, and when (PRD story 31).
-class OrderTimeline extends ConsumerWidget {
-  const OrderTimeline(this.id, {super.key});
+class OrderTimeline extends StatelessWidget {
+  const OrderTimeline(this.steps, {required this.onRetry, super.key});
 
-  final String id;
+  final AsyncState<List<OrderStep>> steps;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       Text(
         AppStrings.orders.timeline,
         style: Theme.of(context).textTheme.bodySmall,
       ),
-      ...ref
-          .watch(orderTimelineNotifierProvider(id))
-          .when(
-            loading: () => const <Widget>[Loading()],
-            data: (List<OrderStep> steps) => <Widget>[
-              for (final OrderStep step in steps) _Step(step),
-            ],
-            error: (Failure failure) => <Widget>[
-              LoadError(
-                message: failure.userMessage,
-                onRetry: () => unawaited(
-                  ref
-                      .read(orderTimelineNotifierProvider(id).notifier)
-                      .refresh(),
-                ),
-              ),
-            ],
-          ),
+      ...steps.when(
+        loading: () => const <Widget>[Loading()],
+        data: (List<OrderStep> steps) => <Widget>[
+          for (final OrderStep step in steps) _Step(step),
+        ],
+        error: (Failure failure) => <Widget>[
+          LoadError(message: failure.userMessage, onRetry: onRetry),
+        ],
+      ),
     ],
   );
 }

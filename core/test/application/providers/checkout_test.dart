@@ -152,6 +152,14 @@ void main() {
     expect(cart().lines, isEmpty);
   });
 
+  test('an order that was placed loads the open list again', () async {
+    container.listen(orderListNotifierProvider, (_, _) {});
+    await pumpEventQueue();
+    await orders.listRequests.single.answer(<Order>[]);
+    placed(await checkOut());
+    expect(orders.listRequests, hasLength(2));
+  });
+
   test('a lost order can be found after the cart was loaded again', () async {
     orders.losesConnection = true;
     await checkOut();

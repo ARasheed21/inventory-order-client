@@ -13,6 +13,7 @@ export 'application/providers/cart_provider.dart';
 export 'application/providers/catalog_provider.dart';
 export 'application/providers/order_list_provider.dart';
 export 'application/providers/order_provider.dart';
+export 'application/providers/order_sources.dart';
 export 'application/providers/order_timeline_provider.dart';
 export 'application/providers/product_provider.dart';
 export 'application/providers/profile_provider.dart';

@@ -11,7 +11,7 @@ import '../../domain/repositories/order_feed.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../async_state.dart';
 import 'auth_provider.dart';
-import 'order_provider.dart';
+import 'order_sources.dart';
 
 part 'order_list_provider.g.dart';
 
@@ -22,6 +22,42 @@ void refreshOrders(Ref ref) {
   }
   if (ref.exists(orderListNotifierProvider)) {
     unawaited(ref.read(orderListNotifierProvider.notifier).refresh());
+  }
+}
+
+/// The newest order that can still be paid, or `null`. Leads back to an order
+/// whose page was left, or whose reply was lost.
+@riverpod
+class UnpaidOrder extends _$UnpaidOrder {
+  /// The running load; only its answer counts.
+  Object? _running;
+
+  @override
+  AsyncState<Order?> build() {
+    final String? user = ref.watch(currentUserProvider);
+    ref.onDispose(() => _running = null);
+    if (user != null) {
+      final Object first = _running = Object();
+      scheduleMicrotask(() {
+        if (identical(_running, first)) unawaited(refresh());
+      });
+    }
+    return const AsyncState<Order?>.loading();
+  }
+
+  Future<void> refresh() async {
+    if (_running == null) return;
+    final Object load = _running = Object();
+    final Either<Failure, Order?> result = await ref
+        .read(orderRepositoryProvider)
+        .newestUnpaid();
+    if (!identical(_running, load)) return;
+    state = result.fold(
+      AsyncState<Order?>.error,
+      (Order? order) => AsyncState<Order?>.data(
+        order != null && order.secondsToPay > 0 ? order : null,
+      ),
+    );
   }
 }
 
@@ -67,12 +103,21 @@ class OrderListNotifier extends _$OrderListNotifier {
   final Map<String, StreamSubscription<OrderSignal>> _messages =
       <String, StreamSubscription<OrderSignal>>{};
 
+  /// Runs when messages have arrived, together for all that come at once.
+  Timer? _hinted;
+
+  /// The end of the time to pay, by order.
+  final Map<String, Timer> _deadlines = <String, Timer>{};
+
   @override
   AsyncState<OrderList> build() {
     final String? user = ref.watch(currentUserProvider);
     ref.onDispose(() {
       _login = _refreshing = _next = null;
       _follow(const <Order>[]);
+      _hinted?.cancel();
+      _hinted = null;
+      _forgetDeadlines();
     });
     final Object? login = _login = user == null ? null : Object();
     if (login != null) {
@@ -121,7 +166,7 @@ class OrderListNotifier extends _$OrderListNotifier {
       if (!identical(_login, login)) return;
       switch (result) {
         case Left<Failure, OrderPage>(value: final Failure failure):
-          return _failed(failure, shown);
+          return _failed(failure);
         case Right<Failure, OrderPage>(value: final OrderPage answer):
           orders = _join(orders, answer.orders);
           hasMore = answer.hasMore;
@@ -130,10 +175,13 @@ class OrderListNotifier extends _$OrderListNotifier {
     } while (hasMore && orders.length < (shown?.orders.length ?? 0));
     _nextPage = page;
     _show(orders, AsyncState<bool>.data(hasMore));
+    _forgetDeadlines();
+    _watchDeadlines(orders);
     _follow(orders);
   }
 
-  void _failed(Failure failure, OrderList? shown) {
+  void _failed(Failure failure) {
+    final OrderList? shown = state.dataOrNull;
     if (shown == null) {
       state = AsyncState<OrderList>.error(failure);
     } else {
@@ -168,19 +216,22 @@ class OrderListNotifier extends _$OrderListNotifier {
         .read(orderRepositoryProvider)
         .list(page: _nextPage);
     if (!identical(_next, load)) return;
+    // The time to pay of an order may have ended in the meantime.
+    final List<Order> orders = state.dataOrNull!.orders;
     result.fold(
       (Failure failure) => _show(
-        shown.orders,
+        orders,
         AsyncState<bool>.error(failure),
         outdated: shown.outdated,
       ),
       (OrderPage page) {
         _nextPage++;
         _show(
-          _join(shown.orders, page.orders),
+          _join(orders, page.orders),
           AsyncState<bool>.data(page.hasMore),
           outdated: shown.outdated,
         );
+        _watchDeadlines(page.orders);
       },
     );
   }
@@ -203,9 +254,7 @@ class OrderListNotifier extends _$OrderListNotifier {
     };
     final OrderFeed? feed = wanted.isEmpty ? null : ref.read(orderFeedProvider);
     for (final String id in wanted) {
-      _messages[id] ??= feed!
-          .watch(orderId: id)
-          .listen((_) => unawaited(refresh()));
+      _messages[id] ??= feed!.watch(orderId: id).listen((_) => _hint());
     }
     // After the new ones, so that the connection stays open.
     _messages.removeWhere((String id, StreamSubscription<OrderSignal> old) {
@@ -213,6 +262,44 @@ class OrderListNotifier extends _$OrderListNotifier {
       unawaited(old.cancel());
       return true;
     });
+  }
+
+  /// A new connection is reported once for every order.
+  void _hint() => _hinted ??= Timer(Duration.zero, () {
+    _hinted = null;
+    unawaited(refresh());
+  });
+
+  void _watchDeadlines(List<Order> orders) {
+    for (final Order order in orders) {
+      if (order.status == OrderStatus.pending && order.secondsToPay > 0) {
+        _deadlines[order.id] ??= Timer(
+          Duration(seconds: order.secondsToPay),
+          () => _runOut(order.id),
+        );
+      }
+    }
+  }
+
+  void _forgetDeadlines() {
+    for (final Timer deadline in _deadlines.values) {
+      deadline.cancel();
+    }
+    _deadlines.clear();
+  }
+
+  /// Says at once that the time is over, also without a connection, and asks
+  /// the server what became of the order.
+  void _runOut(String id) {
+    final OrderList shown = state.dataOrNull!;
+    _show(
+      List<Order>.unmodifiable(<Order>[
+        for (final Order o in shown.orders) o.id == id ? o.outOfTime() : o,
+      ]),
+      shown.more,
+      outdated: shown.outdated,
+    );
+    unawaited(refresh());
   }
 
   void _show(

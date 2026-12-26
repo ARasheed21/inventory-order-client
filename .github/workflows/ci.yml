@@ -96,6 +96,9 @@ jobs:
 
       - name: Run Flutter widget tests
         working-directory: app
+        env:
+          # Not UTC, so that a time that is not converted is noticed.
+          TZ: Africa/Cairo
         run: flutter test
 
   # FR-017: the customer journeys on an emulator, against the real backend.

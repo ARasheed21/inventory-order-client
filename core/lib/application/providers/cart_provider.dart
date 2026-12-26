@@ -18,7 +18,7 @@ import '../injection.dart';
 import 'auth_provider.dart';
 import 'catalog_provider.dart';
 import 'order_list_provider.dart';
-import 'order_provider.dart';
+import 'order_sources.dart';
 
 part 'cart_provider.g.dart';
 

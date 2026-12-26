@@ -45,9 +45,9 @@
 
 ### Task 3: List notifier
 
-**Files:** `core/lib/application/providers/order_list_provider.dart`
+**Files:** `core/lib/application/providers/{order_list_provider,order_sources}.dart`
 
-**Produces:** `orderListNotifierProvider`: `AsyncState<OrderList>`; `OrderList {orders, more, outdated}`; `refresh()`, `loadMore()`; `ordersChanged(Ref)` for the order page and the cart
+**Produces:** `orderListNotifierProvider`: `AsyncState<OrderList>`; `OrderList {orders, more, outdated}`; `refresh()`, `loadMore()`; `refreshOrders(Ref)` for the order page and the cart
 
 - [x] Tests for lines 1 to 4 of the review focus, for what is followed live, and for each failure.
 
