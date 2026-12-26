@@ -33,8 +33,8 @@
 
 **Produces:** `SavedDataStore {products(owner), saveProducts(owner, list), forgetProduct(owner, id)}`, the same three for orders, and `clear()`; `NoSavedData`; `SavedDatabase(QueryExecutor)`; `SavedData(store, owner:, reporter:)` with the same calls without `owner`
 
-- [ ] Database tests on in-memory SQLite: every field comes back, also empty ones; saving again replaces; products by name, orders newest first; owners are separate; forget and clear.
-- [ ] `SavedData` tests: lines 1 and 3 of the review focus; calls run in the order they were made.
+- [x] Database tests on in-memory SQLite: every field comes back, also empty ones; saving again replaces; products by name, orders newest first; owners are separate; forget and clear.
+- [x] `SavedData` tests: lines 1 and 3 of the review focus; calls run in the order they were made.
 
 ### Task 2: Repositories and login
 
@@ -42,7 +42,7 @@
 
 **Produces:** `ProductFilter.matches(Product)`; `ProductRepository.saved(ProductFilter)`, `.savedCategories()`; `OrderRepository.saved()`; `configureCore(savedData: SavedDataStore)`, by default `NoSavedData`
 
-- [ ] What was loaded is there after a restart, also for `known`; a 404 removes it; logout, expiry and a new login delete it.
+- [x] What was loaded is there after a restart, also for `known`; a 404 removes it; logout, expiry and a new login delete it.
 
 ### Task 3: Lists
 
@@ -50,7 +50,7 @@
 
 **Produces:** `Catalog.outdated`
 
-- [ ] Tests for lines 2 and 4 of the review focus, for no answer with and without saved data, and for the live connection that comes back. Widget tests for the note.
+- [x] Tests for lines 2 and 4 of the review focus, for no answer with and without saved data, and for the live connection that comes back. Widget tests for the note.
 
 ### Task 4: Certificate pins
 
@@ -58,17 +58,17 @@
 
 **Produces:** `PinnedHttpOverrides(pins:, hosts:, onRefused:, trusted:)`, `spkiFingerprint(Uint8List der)`
 
-- [ ] Tests against a real TLS server: right key, renewed certificate, wrong key (line 5), untrusted certificate with the right key, WebSocket, other host.
+- [x] Tests against a real TLS server: right key, renewed certificate, wrong key (line 5), untrusted certificate with the right key, WebSocket, other host.
 
 ### Task 5: Release build
 
 **Files:** `app/android/app/build.gradle.kts`, `app/android/app/src/main/AndroidManifest.xml`, `app/android/app/src/main/res/xml/data_extraction_rules.xml`, `app/tool/{build_release,smoke_release}.sh`, `.github/workflows/{ci,release}.yml`
 
-- [ ] CI, started by hand, builds a release with a key made for that run, checks signature, permission, version and obfuscation, and starts it on the emulator.
-- [ ] The app's own key is made on Ahmed's computer, outside the repository.
+- [x] CI, started by hand, builds a release with a key made for that run, checks signature, permission, version and obfuscation, and starts it on the emulator.
+- [x] The app's own key is made on Ahmed's computer, outside the repository.
 
 ### Task 6: Whole journey and documents
 
 **Files:** `app/integration_test/whole_journey_test.dart`, `README.md`, `docs/implementation-guide.md`, `.env.example`
 
-- [ ] Register, browse, add to cart, order and pay, only through the screens. Then restart without a server and find the product and the paid order.
+- [x] Register, browse, add to cart, order and pay, only through the screens. Then restart without a server and find the product and the paid order.

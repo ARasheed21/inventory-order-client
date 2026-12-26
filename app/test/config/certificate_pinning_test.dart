@@ -125,6 +125,11 @@ void main() {
     expect(received, isEmpty);
     expect(refused.single.host, 'localhost');
     expect(refused.single.fingerprint, _otherKey);
+
+    // Every retry would report it again, from every phone.
+    await expectLater(post(address), failsToConnect);
+    expect(received, isEmpty);
+    expect(refused, hasLength(1));
   });
 
   test('a pin does not replace a valid certificate', () async {

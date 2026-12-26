@@ -75,12 +75,16 @@ void main() {
     expect(outdated, findsNothing);
 
     // Signing out leaves nothing for the next one on this phone.
+    final String owner = getIt<AuthRepository>().current!.userId;
+    expect(await savedOnPhone.orders(owner), isNotEmpty);
+    expect(await savedOnPhone.products(owner), isNotEmpty);
     await openAccount(tester);
     await waitFor(tester, signOutButton);
     await tap(tester, signOutButton);
     await waitFor(tester, loginButton);
+    expect(await savedOnPhone.orders(owner), isEmpty);
+    expect(await savedOnPhone.products(owner), isEmpty);
     await startApp(tester, offline: true);
     await waitFor(tester, loginButton);
-    expect(await getIt<OrderRepository>().saved(), isEmpty);
   });
 }

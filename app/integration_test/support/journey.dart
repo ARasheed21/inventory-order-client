@@ -16,6 +16,9 @@ final CredentialStore storage = FlutterSecureCredentialStore();
 
 SavedDatabase? _saved;
 
+/// What the running app keeps on the phone, also of those who logged out.
+SavedDatabase get savedOnPhone => _saved!;
+
 /// Starts the app as after a cold start: only the secure storage and the
 /// database are left. When [offline], nothing answers at the server's address.
 Future<void> startApp(WidgetTester tester, {bool offline = false}) async {

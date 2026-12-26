@@ -27,7 +27,9 @@ final class PinnedHttpOverrides extends HttpOverrides {
   /// The accepted [spkiFingerprint]s.
   final Set<String> pins;
 
+  /// Called once for every host and key, although the app tries again and again.
   final void Function(CertificatePinException refused) _onRefused;
+  final Set<(String, String)> _reported = <(String, String)>{};
 
   /// Tests trust their own certificates instead of those of the phone.
   final SecurityContext? _trusted;
@@ -72,7 +74,7 @@ final class PinnedHttpOverrides extends HttpOverrides {
       host,
       fingerprint,
     );
-    _onRefused(refused);
+    if (_reported.add((host, fingerprint))) _onRefused(refused);
     return refused;
   }
 }

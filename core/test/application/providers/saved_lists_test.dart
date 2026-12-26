@@ -238,6 +238,27 @@ void main() {
       expect(feed.watched, isEmpty);
     });
 
+    test('also when it was lost later and all orders are finished', () async {
+      await open();
+      final List<Order> finished = <Order>[
+        orderOf(<int, int>{1: 1}, status: OrderStatus.delivered),
+      ];
+      await server.listRequests.last.answer(finished);
+      expect(feed.watched, isEmpty);
+
+      unawaited(container.read(orderListNotifierProvider.notifier).refresh());
+      await pumpEventQueue();
+      await server.listRequests.last.fail();
+      expect(list().outdated, isTrue);
+
+      await feed.send(const OrderFeedConnected());
+      await pumpEventQueue();
+      expect(server.listRequests, hasLength(3));
+      await server.listRequests.last.answer(finished);
+      expect(list().outdated, isFalse);
+      expect(feed.watched, isEmpty);
+    });
+
     test('makes up nothing about the time to pay', () async {
       server.onPhone = <Order>[
         orderOf(<int, int>{1: 1}, secondsToPay: 1),

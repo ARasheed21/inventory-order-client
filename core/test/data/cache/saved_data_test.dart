@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:core/core.dart';
 import 'package:test/test.dart';
 
+import '../../support/fake_time.dart';
 import '../../support/saved.dart';
 
 /// Keeps products in memory; each call waits until the test lets it go.
@@ -136,6 +137,30 @@ void main() {
     store.error = null;
     await saved.saveProducts(<Product>[lamp()]);
     expect(await saved.products(), <Product>[lamp()]);
+  });
+
+  test('nobody waits for a store that never answers', () {
+    withFakeTime((FakeTime time) {
+      saved = SavedData(store, owner: () => owner, reporter: reports);
+      store.gate = Completer<void>();
+      List<Order>? orders;
+      bool cleared = false;
+      unawaited(saved.orders().then((List<Order> found) => orders = found));
+      unawaited(saved.clear().then((_) => cleared = true));
+      time.elapse(const Duration(seconds: 2));
+      expect(orders, isNull, reason: 'it may only be slow');
+
+      time.elapse(const Duration(seconds: 1));
+      expect(orders, isEmpty);
+      expect(cleared, isTrue);
+      expect(reports.errors, hasLength(1));
+
+      // Nothing overtakes the call that is stuck.
+      expect(store.calls, <String>['orders alice']);
+      store.gate.complete();
+      time.flushMicrotasks();
+      expect(store.calls, <String>['orders alice', 'clear']);
+    });
   });
 
   test('without a store nothing is saved', () async {

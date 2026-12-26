@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../domain/entities/order.dart';
 import '../../domain/entities/product.dart';
 import '../../infrastructure/observability/reporter.dart';
@@ -55,7 +57,8 @@ final class NoSavedData implements SavedDataStore {
 ///
 /// It is an extra: when the store fails, nothing is saved or found, and the
 /// app goes on. Calls run one after the other, so that nothing is written
-/// after a [clear] that was asked for later.
+/// after a [clear] that was asked for later. Nobody waits long for a store that
+/// does not answer.
 final class SavedData {
   SavedData(
     SavedDataStore store, {
@@ -64,6 +67,8 @@ final class SavedData {
   }) : _store = store,
        _owner = owner,
        _reporter = reporter;
+
+  static const Duration _patience = Duration(seconds: 3);
 
   final SavedDataStore _store;
   final String? Function() _owner;
@@ -110,13 +115,27 @@ final class SavedData {
       try {
         return await call();
       } on Object catch (error, stackTrace) {
-        // The next calls most likely fail for the same reason.
-        if (!_reported) _reporter.recordError(error, stackTrace: stackTrace);
-        _reported = true;
+        _report(error, stackTrace);
         return orElse;
       }
     });
+    // Not the timeout: the call may still write.
     _last = result;
-    return result;
+    return result.timeout(
+      _patience,
+      onTimeout: () {
+        _report(
+          TimeoutException('The saved data does not answer', _patience),
+          StackTrace.current,
+        );
+        return orElse;
+      },
+    );
+  }
+
+  /// The next calls most likely fail for the same reason.
+  void _report(Object error, StackTrace stackTrace) {
+    if (!_reported) _reporter.recordError(error, stackTrace: stackTrace);
+    _reported = true;
   }
 }

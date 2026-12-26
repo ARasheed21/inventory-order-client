@@ -111,7 +111,8 @@ class OrderListNotifier extends _$OrderListNotifier {
   final Map<String, StreamSubscription<OrderSignal>> _messages =
       <String, StreamSubscription<OrderSignal>>{};
 
-  /// Tells when there is a connection, while the server has never answered.
+  /// Tells when there is a connection, while a refresh has failed and
+  /// no order is followed.
   StreamSubscription<OrderSignal>? _connection;
 
   /// Runs when messages have arrived, together for all that come at once.
@@ -220,8 +221,8 @@ class OrderListNotifier extends _$OrderListNotifier {
         shown.more.isLoading ? const AsyncState<bool>.data(true) : shown.more,
         outdated: true,
       );
-      // Loads them as soon as there is a connection.
-      if (_isSaved) {
+      // Loads them as soon as there is a connection. Followed orders do too.
+      if (_messages.isEmpty) {
         _connection ??= ref
             .read(orderFeedProvider)
             .watch()
