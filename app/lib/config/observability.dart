@@ -7,12 +7,12 @@ import 'package:flutter/services.dart';
 
 import 'certificate_pinning.dart';
 
-/// Crash reports of a release-like build. Development only uses the console.
+/// Crash reports and analytics of a release-like build. Development only uses the console.
 Future<Telemetry> startTelemetry(EnvironmentConfig config) async =>
     config.isReleaseLike
     ? startFirebaseTelemetry(
         crashReports: true,
-        analytics: false,
+        analytics: true,
         describeError: describeError,
       )
     : Telemetry.console();

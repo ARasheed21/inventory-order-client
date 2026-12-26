@@ -15,6 +15,8 @@ import '../../domain/repositories/order_repository.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../async_state.dart';
 import '../injection.dart';
+import '../shop_event.dart';
+import 'analytics_provider.dart';
 import 'auth_provider.dart';
 import 'catalog_provider.dart';
 import 'order_list_provider.dart';
@@ -80,49 +82,57 @@ class CartNotifier extends _$CartNotifier {
       });
 
   /// Adds units of [product] to those in the cart, up to the available ones.
-  Future<Failure?> add(Product product, int quantity) => _enqueue((
-    bool Function() isCurrent,
-  ) async {
-    if (_confirmed == null || _outdated) {
-      final ({String productId, int quantity, int units})? earlier =
-          _unknownAdd;
-      final Failure? failure = await _load(isCurrent);
-      if (!isCurrent() || failure != null) return failure;
-      if (earlier != null &&
-          earlier.productId == product.id &&
-          earlier.units == _confirmedUnits(product.id)) {
-        // The earlier one did arrive. The same again is that one tried
-        // again; for anything else the customer has to see it first.
-        return earlier.quantity == quantity ? null : const ConflictFailure();
-      }
-    }
-    final int wanted = _confirmedUnits(product.id) + quantity;
-    if (wanted > product.available) return _limit(product.available);
-    final Either<Failure, CartItem> result = await ref
-        .read(cartRepositoryProvider)
-        .add(product.id, quantity);
-    if (!isCurrent()) return null;
-    return result.fold(
-      (Failure failure) async {
-        final Failure? unread = await _load(isCurrent);
-        if (!isCurrent()) return null;
-        if (unread != null) {
-          _unknownAdd = (
-            productId: product.id,
-            quantity: quantity,
-            units: wanted,
-          );
-          return failure;
+  Future<Failure?> add(Product product, int quantity) =>
+      _enqueue((bool Function() isCurrent) async {
+        if (_confirmed == null || _outdated) {
+          final ({String productId, int quantity, int units})? earlier =
+              _unknownAdd;
+          final Failure? failure = await _load(isCurrent);
+          if (!isCurrent() || failure != null) return failure;
+          if (earlier != null &&
+              earlier.productId == product.id &&
+              earlier.units == _confirmedUnits(product.id)) {
+            // The earlier one did arrive. The same again is that one tried
+            // again; for anything else the customer has to see it first.
+            if (earlier.quantity != quantity) return const ConflictFailure();
+            return _added(product, quantity);
+          }
         }
-        return _confirmedUnits(product.id) == wanted ? null : failure;
-      },
-      (CartItem item) {
-        _confirm(CartLine(item: item, product: product));
-        _show();
-        return null;
-      },
-    );
-  });
+        final int wanted = _confirmedUnits(product.id) + quantity;
+        if (wanted > product.available) return _limit(product.available);
+        final Either<Failure, CartItem> result = await ref
+            .read(cartRepositoryProvider)
+            .add(product.id, quantity);
+        if (!isCurrent()) return null;
+        return result.fold(
+          (Failure failure) async {
+            final Failure? unread = await _load(isCurrent);
+            if (!isCurrent()) return null;
+            if (unread != null) {
+              _unknownAdd = (
+                productId: product.id,
+                quantity: quantity,
+                units: wanted,
+              );
+              return failure;
+            }
+            return _confirmedUnits(product.id) == wanted
+                ? _added(product, quantity)
+                : failure;
+          },
+          (CartItem item) {
+            _confirm(CartLine(item: item, product: product));
+            _show();
+            return _added(product, quantity);
+          },
+        );
+      });
+
+  /// Counts what the server has confirmed. No failure, for [add].
+  Failure? _added(Product product, int quantity) {
+    ref.read(analyticsProvider).track(AddedToCart(product, quantity));
+    return null;
+  }
 
   /// Changes how many units of one item the customer wants, at least 1.
   Future<Failure?> setQuantity(String itemId, int quantity) {
@@ -199,8 +209,7 @@ class CartNotifier extends _$CartNotifier {
       if (result case Left<Failure, Order>(value: final Failure failure)) {
         return _afterFailedCheckout(failure, seen, isCurrent, dropped);
       }
-      _emptied();
-      return result;
+      return result.map(_ordered);
     });
   }
 
@@ -226,8 +235,7 @@ class CartNotifier extends _$CartNotifier {
       if (newest.isLeft()) return Left(failure);
       final Order? order = newest.toNullable();
       if (order != null && _sameUnits(order.units, seen)) {
-        _emptied();
-        return Right(order);
+        return Right(_ordered(order));
       }
     }
     final Failure? unread = await _load(isCurrent);
@@ -258,13 +266,16 @@ class CartNotifier extends _$CartNotifier {
       a.length == b.length &&
       a.entries.every((MapEntry<String, int> e) => b[e.key] == e.value);
 
-  void _emptied() {
+  /// The server has made [order] of the cart.
+  Order _ordered(Order order) {
+    ref.read(analyticsProvider).track(OrderPlaced(order));
     _confirmed = <CartLine>[];
     _outdated = false;
     _wanted.clear();
     _unknownAdd = null;
     _show();
     refreshOrders(ref);
+    return order;
   }
 
   /// Runs [request] after all earlier ones, unless the login changed. After

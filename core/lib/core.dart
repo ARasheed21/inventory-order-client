@@ -8,6 +8,7 @@ library;
 // Application primitives.
 export 'application/async_state.dart';
 export 'application/injection.dart';
+export 'application/providers/analytics_provider.dart';
 export 'application/providers/auth_provider.dart';
 export 'application/providers/cart_provider.dart';
 export 'application/providers/catalog_provider.dart';
@@ -17,6 +18,7 @@ export 'application/providers/order_sources.dart';
 export 'application/providers/order_timeline_provider.dart';
 export 'application/providers/product_provider.dart';
 export 'application/providers/profile_provider.dart';
+export 'application/shop_event.dart';
 
 // Constants.
 export 'constants/strings.dart';

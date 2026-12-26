@@ -34,5 +34,5 @@
 
 ## Pull request 2: Analytics
 
-- [ ] `ShopEvent` in `core`, and events from the login, cart and order notifiers (line 4).
-- [ ] Screens from the router (line 5), `view_item` and `begin_checkout` from their pages.
+- [x] `ShopEvent` in `core`, and events from the login, cart and order notifiers (line 4).
+- [x] Screens from the router (line 5), `view_item` from the product notifier, `begin_checkout` from its page.

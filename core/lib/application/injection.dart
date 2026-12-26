@@ -37,10 +37,12 @@ Future<void> configureCore({
   required CredentialStore credentialStore,
   SavedDataStore savedData = const NoSavedData(),
   Reporter reporter = const ConsoleReporter(),
+  Analytics analytics = const NoAnalytics(),
   void Function(Dio dio)? onDioBuilt,
 }) async {
   getIt.registerSingleton<EnvironmentConfig>(config);
   getIt.registerSingleton<Reporter>(reporter);
+  getIt.registerSingleton<Analytics>(analytics);
   getIt.registerSingleton<CredentialStore>(credentialStore);
   getIt.registerSingleton<ReadCache>(InMemoryReadCache());
 

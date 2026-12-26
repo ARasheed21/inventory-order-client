@@ -7,6 +7,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../domain/entities/product.dart';
 import '../../domain/failures.dart';
 import '../async_state.dart';
+import '../shop_event.dart';
+import 'analytics_provider.dart';
 import 'catalog_provider.dart';
 
 part 'product_provider.g.dart';
@@ -30,9 +32,13 @@ class ProductNotifier extends _$ProductNotifier {
   /// The running load; only its answer counts.
   Object? _running;
 
+  /// Whether this visit was counted.
+  bool _isCounted = false;
+
   @override
   AsyncState<ProductDetails> build(String id) {
     final Object first = _running = Object();
+    _isCounted = false;
     ref.onDispose(() => _running = null);
     scheduleMicrotask(() {
       if (identical(_running, first)) unawaited(refresh());
@@ -45,7 +51,9 @@ class ProductNotifier extends _$ProductNotifier {
 
   Future<void> refresh() async {
     final Object load = _running = Object();
-    if (state.dataOrNull == null) {
+    if (state.dataOrNull case final ProductDetails known) {
+      _count(known.product);
+    } else {
       state = const AsyncState<ProductDetails>.loading();
     }
     final Either<Failure, Product> result = await ref
@@ -63,6 +71,13 @@ class ProductNotifier extends _$ProductNotifier {
               ProductDetails(shown, outdated: true),
             );
     }, (Product p) => AsyncState<ProductDetails>.data(ProductDetails(p)));
+    if (state.dataOrNull case final ProductDetails shown) _count(shown.product);
+  }
+
+  void _count(Product product) {
+    if (_isCounted) return;
+    _isCounted = true;
+    ref.read(analyticsProvider).track(ProductViewed(product));
   }
 
   /// Keeps an open product list in step with this page.

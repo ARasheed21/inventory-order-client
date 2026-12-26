@@ -6,7 +6,7 @@ part of 'order_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$orderNotifierHash() => r'587c38788fa38d0ce361af8d2d590469a8e043d2';
+String _$orderNotifierHash() => r'd67c76ad05f70693140834f475abb2bc9d9ef3fb';
 
 /// Copied from Dart SDK
 class _SystemHash {

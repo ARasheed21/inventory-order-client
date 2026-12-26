@@ -14,6 +14,9 @@ enum OrderStatus {
   /// Added to the server after this version of the app.
   unknown;
 
+  /// Whether the money has arrived.
+  bool get isPaid => this == paid || this == shipped || this == delivered;
+
   /// Reads the contract's name, such as `PENDING`.
   static OrderStatus fromWire(String? name) => values.firstWhere(
     (OrderStatus status) => status.name.toUpperCase() == name,

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:app_telemetry_firebase/app_telemetry_firebase.dart'
+    show ScreenTracker;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,6 +38,7 @@ Future<void> main() async {
     credentialStore: FlutterSecureCredentialStore(),
     savedData: openSavedData(),
     reporter: telemetry,
+    analytics: telemetry,
   );
 
   runApp(const ProviderScope(child: InventoryApp()));
@@ -52,6 +55,7 @@ class InventoryApp extends ConsumerStatefulWidget {
 class _InventoryAppState extends ConsumerState<InventoryApp> {
   late final RouterRefresh _refresh;
   late final GoRouter _router;
+  late final ScreenTracker _screens;
 
   @override
   void initState() {
@@ -62,10 +66,17 @@ class _InventoryAppState extends ConsumerState<InventoryApp> {
       SessionAuthGate(repository),
       refreshListenable: _refresh,
     );
+    _screens = ScreenTracker(
+      changes: _router.routerDelegate,
+      // The pattern, so no id of an order leaves the phone.
+      current: () => _router.routerDelegate.currentConfiguration.fullPath,
+      analytics: ref.read(analyticsProvider),
+    );
   }
 
   @override
   void dispose() {
+    _screens.dispose();
     _router.dispose();
     _refresh.dispose();
     super.dispose();

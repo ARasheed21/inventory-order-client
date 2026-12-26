@@ -10,6 +10,8 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/order_feed.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../async_state.dart';
+import '../shop_event.dart';
+import 'analytics_provider.dart';
 import 'auth_provider.dart';
 import 'order_list_provider.dart';
 import 'order_sources.dart';
@@ -168,6 +170,7 @@ class OrderNotifier extends _$OrderNotifier {
           : await repository.fetch(id);
       if (!identical(_login, login)) return;
       _action = null;
+      _count(action, answer, result.toNullable()?.status);
       result.fold(
         (Failure failure) {
           _problem = action == OrderAction.paying
@@ -191,6 +194,26 @@ class OrderNotifier extends _$OrderNotifier {
     } finally {
       link.close();
     }
+  }
+
+  /// Counts what the [answer] to the customer's [action] and the [status]
+  /// afterwards say. A payment that worked is counted by [_loaded].
+  void _count(
+    OrderAction action,
+    Either<Failure, Order> answer,
+    OrderStatus? status,
+  ) {
+    final ShopEvent? event = switch ((action, status)) {
+      (OrderAction.cancelling, OrderStatus.cancelled) when answer.isRight() =>
+        const OrderCancelled(),
+      (OrderAction.paying, null) => const PaymentFailed(
+        PaymentFailureReason.unknown,
+      ),
+      (OrderAction.paying, OrderStatus.pending || OrderStatus.cancelled) =>
+        const PaymentFailed(PaymentFailureReason.refused),
+      _ => null,
+    };
+    if (event != null) ref.read(analyticsProvider).track(event);
   }
 
   /// What a refused or lost [action] means, now that the order is known.
@@ -230,6 +253,9 @@ class OrderNotifier extends _$OrderNotifier {
       _problem = _problemAfter(OrderAction.cancelling, order);
     }
     final bool isNews = order.status != _order?.status;
+    if (_order?.status == OrderStatus.pending && order.status.isPaid) {
+      ref.read(analyticsProvider).track(Purchased(order));
+    }
     _order = order;
     _outdated = false;
     _countDown(order);

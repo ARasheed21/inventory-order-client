@@ -36,6 +36,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   AsyncState<void> _placing = const AsyncState<void>.data(null);
 
   @override
+  void initState() {
+    super.initState();
+    bool isCounted = false;
+    ref.listenManual(cartNotifierProvider, (_, AsyncState<Cart> cart) {
+      final Map<String, int>? units = cart.dataOrNull?.units;
+      if (isCounted || units == null || units.isEmpty) return;
+      isCounted = true;
+      ref.read(analyticsProvider).track(CheckoutBegun(units));
+    }, fireImmediately: true);
+  }
+
+  @override
   void dispose() {
     _street.dispose();
     _city.dispose();

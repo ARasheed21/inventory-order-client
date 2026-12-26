@@ -29,10 +29,12 @@ Future<void> pumpApp(
   FakeOrderRepository? orders,
   FakeOrderFeed? feed,
   FakePhotoCache? photos,
+  Analytics analytics = const NoAnalytics(),
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
+        analyticsProvider.overrideWithValue(analytics),
         authRepositoryProvider.overrideWithValue(repository),
         productRepositoryProvider.overrideWithValue(
           products ?? FakeProductRepository(),
