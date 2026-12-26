@@ -25,10 +25,11 @@ final unpaidOrderProvider =
     );
 
 typedef _$UnpaidOrder = AutoDisposeNotifier<AsyncState<Order?>>;
-String _$orderListNotifierHash() => r'af59e5523258ad48069327c237ac32645e5ba6a2';
+String _$orderListNotifierHash() => r'b3cccf09a6d950c04aa493efe0744399ac4879b4';
 
-/// The customer's orders, page by page (PRD stories 28 to 30). What it shows
-/// always comes from the server: live messages only make it ask again.
+/// The customer's orders, page by page (PRD stories 28 to 30). Until the server
+/// answers it shows the orders on the phone. Live messages only make it ask
+/// the server again.
 ///
 /// Copied from [OrderListNotifier].
 @ProviderFor(OrderListNotifier)

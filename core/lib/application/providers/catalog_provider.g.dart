@@ -25,7 +25,7 @@ final productRepositoryProvider = Provider<ProductRepository>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef ProductRepositoryRef = ProviderRef<ProductRepository>;
-String _$catalogFilterHash() => r'54158108bc794830ab1bc364ad44b6fee9920d8e';
+String _$catalogFilterHash() => r'c421632f3df81c6f93e9a9ee052b3548ac5a522a';
 
 /// What the customer searches for in the shop. Changing it starts the
 /// product list again.
@@ -44,9 +44,10 @@ final catalogFilterProvider =
     );
 
 typedef _$CatalogFilter = AutoDisposeNotifier<ProductFilter>;
-String _$catalogNotifierHash() => r'54dcbccb8bac6240cf8797ed365b79f8c9e83ded';
+String _$catalogNotifierHash() => r'a34b3d69a2716ac886f12c9456794eddf9eab924';
 
-/// The product list for the current [CatalogFilter], page by page.
+/// The product list for the current [CatalogFilter], page by page. Until the
+/// server answers it shows the products on the phone.
 ///
 /// Copied from [CatalogNotifier].
 @ProviderFor(CatalogNotifier)
@@ -63,7 +64,7 @@ final catalogNotifierProvider =
 
 typedef _$CatalogNotifier = AutoDisposeNotifier<AsyncState<Catalog>>;
 String _$categoriesNotifierHash() =>
-    r'145ecd9e08395c5bfa3a87977bc6a0c46ae2f722';
+    r'a2c3ffe4fcb193aff2a98813a729fd14f11c8106';
 
 /// The categories a customer can choose from.
 ///

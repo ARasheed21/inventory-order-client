@@ -61,7 +61,7 @@ final loginWaitProvider = NotifierProvider<LoginWait, LoginWaitTime?>.internal(
 );
 
 typedef _$LoginWait = Notifier<LoginWaitTime?>;
-String _$authNotifierHash() => r'296da48f17c470dd7f212a1dc8c9b1376fa35d02';
+String _$authNotifierHash() => r'6b9373cdcfa01161dac12d25d38c7c3deb77a32f';
 
 /// Login, registration and logout for the screens.
 ///

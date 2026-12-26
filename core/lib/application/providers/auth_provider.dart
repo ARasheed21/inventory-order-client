@@ -9,6 +9,8 @@ import '../../domain/entities/session.dart';
 import '../../domain/failures.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../injection.dart';
+import '../shop_event.dart';
+import 'analytics_provider.dart';
 
 part 'auth_provider.g.dart';
 
@@ -100,6 +102,7 @@ class AuthNotifier extends _$AuthNotifier {
 
   Future<void> login({required String username, required String password}) =>
       _authenticate(
+        const LoggedIn(),
         (AuthRepository repository) => repository.login(username, password),
       );
 
@@ -109,6 +112,7 @@ class AuthNotifier extends _$AuthNotifier {
     required String email,
     required String password,
   }) => _authenticate(
+    const SignedUp(),
     (AuthRepository repository) =>
         repository.register(username, email, password),
   );
@@ -118,6 +122,7 @@ class AuthNotifier extends _$AuthNotifier {
   }
 
   Future<void> _authenticate(
+    ShopEvent success,
     Future<Either<Failure, Session>> Function(AuthRepository repository) call,
   ) async {
     if (state is AuthAuthenticating) return;
@@ -126,9 +131,11 @@ class AuthNotifier extends _$AuthNotifier {
     final KeepAliveLink link = ref.keepAlive();
     state = const AuthAuthenticating();
     try {
-      state = (await call(
+      final Either<Failure, Session> result = await call(
         ref.read(authRepositoryProvider),
-      )).fold(AuthFailure.new, AuthAuthenticated.new);
+      );
+      if (result.isRight()) ref.read(analyticsProvider).track(success);
+      state = result.fold(AuthFailure.new, AuthAuthenticated.new);
     } finally {
       link.close();
     }

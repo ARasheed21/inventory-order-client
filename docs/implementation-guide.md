@@ -162,6 +162,8 @@ This guide provides the specific libraries, folder structures, and code patterns
 - **Env**: `.env` files injected via GitHub Secrets.
 - **Crash Reports**: Firebase Crashlytics through [`app_telemetry`](https://github.com/ARasheed21/flutter-app-telemetry)
   (spec 009-telemetry). `core` only calls `Reporter`. Both packages of the kit need the same `ref`.
+- **Analytics**: Google Analytics through the same kit. Events are `ShopEvent`s in `core`, sent by the notifiers after the
+  server's answer. Screens come from the router. A new event goes into the table of spec 009-telemetry first.
 
 ---
 
