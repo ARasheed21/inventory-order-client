@@ -27,6 +27,7 @@ Serializers _$serializers =
           ..add(ProductListResponse.serializer)
           ..add(ProductResponse.serializer)
           ..add(RefreshRequest.serializer)
+          ..add(RegisterDeviceRequest.serializer)
           ..add(RegisterRequest.serializer)
           ..add(RegisterResponse.serializer)
           ..add(ReorderProductImagesRequest.serializer)

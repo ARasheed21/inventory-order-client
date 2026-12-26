@@ -33,6 +33,7 @@ import 'package:core/data/network/generated/src/model/product_image_response.dar
 import 'package:core/data/network/generated/src/model/product_list_response.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
 import 'package:core/data/network/generated/src/model/refresh_request.dart';
+import 'package:core/data/network/generated/src/model/register_device_request.dart';
 import 'package:core/data/network/generated/src/model/register_request.dart';
 import 'package:core/data/network/generated/src/model/register_response.dart';
 import 'package:core/data/network/generated/src/model/reorder_product_images_request.dart';
@@ -63,6 +64,7 @@ part 'serializers.g.dart';
   ProductListResponse,
   ProductResponse,
   RefreshRequest,
+  RegisterDeviceRequest,
   RegisterRequest,
   RegisterResponse,
   ReorderProductImagesRequest,

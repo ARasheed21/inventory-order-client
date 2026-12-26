@@ -8,11 +8,13 @@ import '../data/network/api_http_client.dart';
 import '../data/realtime/realtime_channel.dart';
 import '../data/repositories/auth_repository_impl.dart';
 import '../data/repositories/cart_repository_impl.dart';
+import '../data/repositories/device_repository_impl.dart';
 import '../data/repositories/order_repository_impl.dart';
 import '../data/repositories/product_repository_impl.dart';
 import '../domain/entities/session.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/cart_repository.dart';
+import '../domain/repositories/device_repository.dart';
 import '../domain/repositories/order_feed.dart';
 import '../domain/repositories/order_repository.dart';
 import '../domain/repositories/product_repository.dart';
@@ -83,6 +85,7 @@ Future<void> configureCore({
     ProductRepositoryImpl(dio: dio, cache: getIt<ReadCache>(), saved: saved),
   );
   getIt.registerSingleton<CartRepository>(CartRepositoryImpl(dio: dio));
+  getIt.registerSingleton<DeviceRepository>(DeviceRepositoryImpl(dio: dio));
   getIt.registerSingleton<OrderFeed>(
     RealtimeChannel(
       url: config.wsUrl,
