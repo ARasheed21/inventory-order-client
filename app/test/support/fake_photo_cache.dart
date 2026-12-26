@@ -14,6 +14,14 @@ final class FakePhotoCache extends Fake implements BaseCacheManager {
       ..clearLiveImages();
   }
 
+  /// Has the first [count] photos of the fake shop.
+  void add(int count) {
+    for (int n = 1; n <= count; n++) {
+      files['https://shop/$n/small'] = pictureOf(480, 480);
+      files['https://shop/$n/large'] = pictureOf(1200, 1200);
+    }
+  }
+
   final Map<String, Uint8List> files = <String, Uint8List>{};
 
   /// Every address that was asked for, in order.
@@ -30,7 +38,9 @@ final class FakePhotoCache extends Fake implements BaseCacheManager {
   }) async* {
     asked.add(url);
     final Uint8List? bytes = files[url];
-    if (bytes == null) throw const HttpExceptionWithStatus(503, 'No connection');
+    if (bytes == null) {
+      throw const HttpExceptionWithStatus(503, 'No connection');
+    }
     yield FileInfo(
       _disk.file('${asked.length}')..writeAsBytesSync(bytes),
       FileSource.Online,
@@ -60,7 +70,8 @@ Uint8List pictureOf(int width, int height) {
 
 /// Lets photos load. Decoding happens outside of the clock of the tests.
 Future<void> loadPhotos(WidgetTester tester) async {
-  for (int i = 0; i < 5; i++) {
+  final ImageCache loading = PaintingBinding.instance.imageCache;
+  for (int i = 0; i < 5 || i < 200 && loading.pendingImageCount > 0; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );

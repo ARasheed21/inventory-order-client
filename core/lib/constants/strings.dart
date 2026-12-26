@@ -119,6 +119,15 @@ final class ShopStrings {
 
   String get category => 'Category';
 
+  /// What a screen reader says about a photo.
+  String photo(int number, int count, String product) =>
+      count == 1 ? 'Photo of $product' : 'Photo $number of $count of $product';
+
+  /// Which photo of how many is on screen.
+  String photoCount(int number, int count) => '$number / $count';
+
+  String get openPhoto => 'Open full screen';
+
   String get outOfStock => 'Out of stock';
 
   String available(int units) => '$units available';

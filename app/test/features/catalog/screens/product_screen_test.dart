@@ -2,22 +2,29 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:inventory_app/features/catalog/screens/photo_screen.dart';
+import 'package:inventory_app/features/catalog/widgets/photo_hero.dart';
+import 'package:inventory_app/features/catalog/widgets/product_gallery.dart';
+import 'package:inventory_app/widgets/product_photo.dart';
 
 import '../../../support/fake_auth_repository.dart';
+import '../../../support/fake_photo_cache.dart';
 import '../../../support/fake_product_repository.dart';
 import '../../../support/pump_app.dart';
 
 void main() {
   late FakeProductRepository shop;
   late FakeAuthRepository login;
+  late FakePhotoCache photos;
 
   setUp(() {
     shop = FakeProductRepository();
+    photos = FakePhotoCache()..add(4);
     login = FakeAuthRepository(stored: sessionOf('alice'));
   });
 
   Future<void> openProduct1(WidgetTester tester) async {
-    await pumpApp(tester, login, products: shop);
+    await pumpApp(tester, login, products: shop, photos: photos);
     await tester.tap(find.text('Product 1'));
     await tester.pumpAndSettle();
   }
@@ -52,6 +59,209 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(productSearch, findsOneWidget);
+  });
+
+  group('photos', () {
+    final Finder gallery = find.byType(ProductGallery);
+    final Finder fullScreen = find.byType(PhotoScreen);
+
+    void giveProduct1(int count) => shop.products = <Product>[
+      productOf(1, images: <int>[for (int n = 1; n <= count; n++) n]),
+      productOf(2),
+    ];
+
+    Future<void> swipe(WidgetTester tester, Finder pages) async {
+      await tester.fling(pages, const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('can be swiped and are counted', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      giveProduct1(3);
+      await openProduct1(tester);
+      await loadPhotos(tester);
+      expect(onPage('1 / 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Photo 1 of 3 of Product 1'), findsOne);
+      expect(photos.asked, contains('https://shop/1/large'));
+
+      await swipe(tester, gallery);
+      expect(onPage('2 / 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Photo 2 of 3 of Product 1'), findsOne);
+      semantics.dispose();
+    });
+
+    testWidgets('one photo needs no count', (WidgetTester tester) async {
+      giveProduct1(1);
+      await openProduct1(tester);
+      expect(gallery, findsOneWidget);
+      expect(onPage('1 / 1'), findsNothing);
+    });
+
+    testWidgets('without one the space stays the same', (
+      WidgetTester tester,
+    ) async {
+      giveProduct1(1);
+      await openProduct1(tester);
+      final Size size = tester.getSize(gallery);
+      shop.products = <Product>[productOf(1)];
+      await tester.fling(
+        find.byType(RefreshIndicator).last,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(gallery), size);
+      expect(
+        find.descendant(
+          of: gallery,
+          matching: find.byIcon(Icons.image_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(fullScreen, findsNothing);
+    });
+
+    testWidgets('the count stays correct when the last photo is deleted', (
+      WidgetTester tester,
+    ) async {
+      giveProduct1(3);
+      await openProduct1(tester);
+      await swipe(tester, gallery);
+      await swipe(tester, gallery);
+      expect(onPage('3 / 3'), findsOneWidget);
+
+      giveProduct1(2);
+      await tester.fling(
+        find.byType(RefreshIndicator).last,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(onPage('2 / 2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: fullScreen, matching: find.text('2 / 2')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('open full screen on the same photo, zoom and close', (
+      WidgetTester tester,
+    ) async {
+      giveProduct1(3);
+      await openProduct1(tester);
+      await swipe(tester, gallery);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+      Finder count(String text) =>
+          find.descendant(of: fullScreen, matching: find.text(text));
+      expect(count('2 / 3'), findsOneWidget);
+
+      Future<void> doubleTap() async {
+        await tester.tapAt(tester.getCenter(fullScreen));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tapAt(tester.getCenter(fullScreen));
+        await tester.pumpAndSettle();
+      }
+
+      double scale() => tester
+          .widget<InteractiveViewer>(
+            find.descendant(
+              of: fullScreen,
+              matching: find.byType(InteractiveViewer),
+            ),
+          )
+          .transformationController!
+          .value
+          .getMaxScaleOnAxis();
+
+      await doubleTap();
+      expect(scale(), greaterThan(2));
+      // A closer look can be moved around without leaving the photo.
+      await swipe(tester, fullScreen);
+      expect(count('2 / 3'), findsOneWidget);
+
+      await doubleTap();
+      expect(scale(), 1);
+      await swipe(tester, fullScreen);
+      expect(count('3 / 3'), findsOneWidget);
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(fullScreen, findsNothing);
+      expect(onPage('Product 1'), findsOneWidget);
+    });
+
+    testWidgets('do not hide the login page', (WidgetTester tester) async {
+      giveProduct1(1);
+      await openProduct1(tester);
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(fullScreen, findsOneWidget);
+
+      login.expire();
+      await tester.pumpAndSettle();
+      expect(fullScreen, findsNothing);
+      expect(loginButton.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('fit a small phone with large text, also on its side', (
+      WidgetTester tester,
+    ) async {
+      useSmallPhone(tester);
+      giveProduct1(3);
+      await openProduct1(tester);
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(gallery).height, lessThanOrEqualTo(560 / 2));
+
+      tester.view.physicalSize = const Size(560, 320);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(gallery).height, lessThanOrEqualTo(320 / 2));
+
+      await tester.tap(gallery);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    /// Opens the product, and says whether its photo grew on the way.
+    Future<bool> grows(WidgetTester tester) async {
+      giveProduct1(1);
+      await pumpApp(tester, login, products: shop, photos: photos);
+      await loadPhotos(tester);
+      final double before = tester
+          .getSize(find.byType(ProductPhoto).first)
+          .width;
+      await tester.tap(find.text('Product 1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      final Finder flight = find.byKey(PhotoHero.flight);
+      final bool flying = flight.evaluate().isNotEmpty;
+      if (flying) expect(tester.getSize(flight).width, greaterThan(before));
+      await tester.pumpAndSettle();
+      expect(gallery, findsOneWidget);
+      return flying;
+    }
+
+    testWidgets('grow from the grid into the page', (
+      WidgetTester tester,
+    ) async {
+      expect(await grows(tester), isTrue);
+    });
+
+    testWidgets('do not move with reduced motion', (WidgetTester tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      expect(await grows(tester), isFalse);
+    });
   });
 
   testWidgets('shows that it sold out since the list was loaded', (

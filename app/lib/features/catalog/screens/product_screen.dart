@@ -7,6 +7,7 @@ import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
 import '../../../widgets/outdated_note.dart';
 import '../../cart/widgets/add_to_cart.dart';
+import '../widgets/product_gallery.dart';
 import '../widgets/stock_text.dart';
 
 /// One product with its price, description, category and availability (PRD
@@ -57,6 +58,8 @@ class _Details extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (details.outdated) const OutdatedNote(),
+        ProductGallery(product),
+        const SizedBox(height: AppSpacing.md),
         Text(product.name, style: text.headlineSmall),
         const SizedBox(height: AppSpacing.sm),
         Text(
