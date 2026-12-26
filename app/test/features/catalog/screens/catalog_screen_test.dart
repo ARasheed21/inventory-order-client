@@ -242,6 +242,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Product 1'), findsOneWidget);
+    expect(find.text(AppStrings.common.staleData), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(SnackBar),
@@ -250,6 +251,32 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('without a connection it shows the products on the phone', (
+    WidgetTester tester,
+  ) async {
+    shop
+      ..onPhone = <Product>[productOf(1), productOf(2, category: 'Garden')]
+      ..failure = const NetworkFailure();
+    await open(tester);
+    expect(find.text(AppStrings.common.staleData), findsOneWidget);
+    expect(find.text('Product 1'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Garden'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Garden'));
+    await tester.pumpAndSettle();
+    expect(find.text('Product 1'), findsNothing);
+
+    shop.failure = null;
+    await tester.fling(
+      find.byType(RefreshIndicator),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.common.staleData), findsNothing);
   });
 
   testWidgets('a shop that does not load can be tried again', (

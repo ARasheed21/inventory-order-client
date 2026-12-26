@@ -1,13 +1,17 @@
 import 'package:core/data/cache/read_cache.dart';
+import 'package:core/data/cache/saved_data.dart';
 import 'package:core/data/repositories/product_repository_impl.dart';
 import 'package:core/domain/entities/product.dart';
 import 'package:core/domain/failures.dart';
 import 'package:core/domain/repositories/product_repository.dart';
+import 'package:core/infrastructure/database/saved_database.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:test/test.dart';
 
 import '../../support/fake_backend.dart';
+import '../../support/saved.dart';
 
 const Map<String, Object?> _lamp = <String, Object?>{
   'id': 'p-1',
@@ -35,15 +39,27 @@ void main() {
   late FakeBackend backend;
   late ReadCache cache;
   late ProductRepositoryImpl products;
+  late SavedDatabase phone;
 
-  setUp(() {
-    backend = FakeBackend();
+  /// As after a start of the app: only what is on the phone is left.
+  void start() {
     cache = InMemoryReadCache();
     products = ProductRepositoryImpl(
       dio: Dio(BaseOptions(baseUrl: 'http://test/api'))
         ..httpClientAdapter = backend,
       cache: cache,
+      saved: SavedData(phone, owner: () => 'alice'),
     );
+  }
+
+  setUp(() {
+    backend = FakeBackend();
+    phone = SavedDatabase(NativeDatabase.memory());
+    addTearDown(() async {
+      await pumpEventQueue();
+      await phone.close();
+    });
+    start();
   });
 
   test('reads a product, with the units that can still be ordered', () async {
@@ -135,6 +151,78 @@ void main() {
 
     expect(result.getLeft().toNullable(), isA<NotFoundFailure>());
     expect(products.known('p-1'), isNull);
+  });
+
+  group('after a restart', () {
+    test('every product that was loaded is there', () async {
+      backend
+        ..on('GET /api/products', (_) => _page(<Object?>[_lamp]))
+        ..on(
+          'GET /api/products/p-2',
+          (_) => Reply(200, <String, Object?>{..._lamp, 'id': 'p-2'}),
+        );
+      await products.list(const ProductFilter());
+      await products.fetch('p-2');
+      await pumpEventQueue();
+      start();
+
+      expect(products.known('p-1'), isNull);
+      expect(
+        (await products.saved(
+          const ProductFilter(),
+        )).map((Product p) => (p.id, p.available)),
+        <(String, int)>[('p-1', 22), ('p-2', 22)],
+      );
+      expect(products.known('p-1')?.name, 'Lamp');
+    });
+
+    test('they can be searched and filtered like on the server', () async {
+      await phone.saveProducts('alice', <Product>[
+        lamp(),
+        lamp(id: 'p-2', name: 'Chair', category: null),
+        lamp(id: 'p-3', name: 'Floor LAMP', category: 'lighting'),
+      ]);
+      Future<List<String>> found(ProductFilter filter) async => <String>[
+        for (final Product p in await products.saved(filter)) p.id,
+      ];
+
+      expect(await found(const ProductFilter(search: 'lamp')), <String>[
+        'p-1',
+        'p-3',
+      ]);
+      expect(
+        await found(const ProductFilter(search: '100% WOOL_')),
+        <String>['p-2', 'p-1', 'p-3'],
+        reason: 'the description counts too',
+      );
+      expect(await found(const ProductFilter(category: 'Lighting')), <String>[
+        'p-1',
+        'p-3',
+      ]);
+      expect(
+        await found(const ProductFilter(search: 'chair', category: 'Lighting')),
+        isEmpty,
+      );
+      expect(await products.savedCategories(), <String>['Lighting']);
+    });
+
+    test('one that is gone from the shop is gone from the phone', () async {
+      await phone.saveProducts('alice', <Product>[lamp()]);
+      backend.on('GET /api/products/p-1', (_) => apiError(404, 'gone'));
+      await products.fetch('p-1');
+
+      expect(await products.saved(const ProductFilter()), isEmpty);
+    });
+  });
+
+  test('a saved product does not replace a newer one', () async {
+    backend.on('GET /api/products/p-1', (_) => const Reply(200, _lamp));
+    await products.fetch('p-1');
+    await phone.saveProducts('alice', <Product>[lamp(available: 1)]);
+
+    final List<Product> saved = await products.saved(const ProductFilter());
+    expect(saved.single.available, 22);
+    expect(products.known('p-1')?.available, 22);
   });
 
   test('lists the categories', () async {

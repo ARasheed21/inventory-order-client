@@ -12,8 +12,7 @@ class CachedEntry {
 /// In-memory cache port used by read-heavy screens (FR-011).
 ///
 /// Lifetime equals the process/session: entries are cleared on logout and
-/// never persisted. Persistent offline caching is deferred to feature epics
-/// that need it.
+/// never persisted. What outlives the app is in `SavedData`.
 abstract interface class ReadCache {
   T? get<T>(ResourceKey key);
 

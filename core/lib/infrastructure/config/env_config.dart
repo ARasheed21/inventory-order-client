@@ -23,6 +23,8 @@ class EnvironmentConfig {
   final Uri apiBaseUrl;
   final Uri wsUrl;
   final String? sentryDsn;
+
+  /// SHA-256 hashes of the public keys that the servers may have, in hex.
   final List<String> certPins;
   final AppEnvironment environment;
 
@@ -71,7 +73,7 @@ class EnvironmentConfig {
     final String? dsn = optional('SENTRY_DSN');
     final List<String> pins = (optional('CERT_PINS') ?? '')
         .split(',')
-        .map((String p) => p.trim())
+        .map((String p) => p.trim().toLowerCase())
         .where((String p) => p.isNotEmpty)
         .toList(growable: false);
 
@@ -96,6 +98,17 @@ class EnvironmentConfig {
       throw MissingEnvironmentException(
         'CERT_PINS',
         reason: 'required in $environment',
+      );
+    }
+    if (!apiBaseUrl.isScheme('https')) {
+      throw const FormatException('API_BASE_URL must start with https://');
+    }
+    if (!wsUrl.isScheme('wss')) {
+      throw const FormatException('WS_URL must start with wss://');
+    }
+    if (!pins.every(RegExp(r'^[0-9a-f]{64}$').hasMatch)) {
+      throw const FormatException(
+        'CERT_PINS must be SHA-256 hashes in hex, separated by commas',
       );
     }
   }

@@ -32,14 +32,14 @@ This guide provides the specific libraries, folder structures, and code patterns
   │   └── repositories/ (Implementations)
   ├── infrastructure/
   │   ├── config/ (Environment)
+  │   ├── database/ (Drift tables and queries)
   │   ├── observability/
   │   └── security/ (Credential storage)
   ├── constants/ (User-visible strings)
   └── design/ (Design tokens)
   ```
   A file stays directly in `domain/` or `application/` only when several folders or
-  layers share it (`failures.dart`, `resource_key.dart`, `async_state.dart`). `infrastructure/database/` (Drift)
-  is added with the first feature that needs it.
+  layers share it (`failures.dart`, `resource_key.dart`, `async_state.dart`).
 - **`app` Package Layout** (by feature):
   ```
   lib/
@@ -73,13 +73,14 @@ This guide provides the specific libraries, folder structures, and code patterns
 ## 3. Data Layer (Tools & Patterns)
 - **HTTP Client**: [`Dio`](https://pub.dev/packages/dio).
   - *Interceptors*: JWT injection, automatic 401 token refresh, logging (dev), error mapping.
-- **Local Database (DEFERRED)**: [`Drift`](https://drift.simonbinder.eu/) (SQLite) is the
-  designated persistence tool for feature epics that need an offline store. The foundation
-  itself ships with **in-memory, session-scoped caching only** (`core/data/cache/`) — see
-  spec 001-project-foundation FR-011. Do not introduce Drift until a feature epic requires
-  persistent offline data.
-  - When introduced: use stream queries for reactive UI, transactions for atomic writes,
-    and mirror backend entities with appropriate indexes.
+- **Local Database**: [`Drift`](https://drift.simonbinder.eu/) (SQLite) keeps products and orders
+  for the time without a connection (spec 007-offline-release).
+  - Repositories use `SavedData` (`core/data/cache/`), which knows the current login and never
+    fails. Behind it is a `SavedDataStore`: `SavedDatabase` on the phone, `NoSavedData` on the web.
+  - `app` opens the database file, so `core` stays free of native code.
+  - Saved data belongs to one login and is deleted with it. A new table needs an owner column and
+    a line in `SavedDatabase.clear`.
+  - After changing a table, raise `schemaVersion` and add a migration.
 - **Result Handling**: Use [`fpdart`](https://pub.dev/packages/fpdart) `Either<Failure, T>` for repository returns.
 - **Real-Time**: STOMP over WebSocket. Connect after Auth, subscribe to `/user/queue/orders`
   and `/topic/orders/{orderId}`. Mobile: `stomp_dart_client` over raw WebSocket; web:
@@ -114,24 +115,12 @@ This guide provides the specific libraries, folder structures, and code patterns
 - **Token Storage**: 
   - Flutter: [`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage).
   - Web: `httpOnly` secure cookies (preferred) or encrypted localStorage.
-- **Certificate Pinning (Dio)**:
-  ```dart
-  dio.httpClientAdapter = IOHttpClientAdapter(
-    createHttpClient: () {
-      final client = HttpClient();
-      client.badCertificateCallback = (cert, host, port) {
-        if (kReleaseMode) {
-          final pin = sha256.convert(cert.der).toString();
-          return allowedPins.contains(pin);
-        }
-        return true;
-      };
-      return client;
-    },
-  );
-  ```
+- **Certificate Pinning**:
+  `PinnedHttpOverrides` (`app/lib/config/certificate_pinning.dart`) checks the server's public key
+  for every HTTP client and WebSocket when the connection opens. Do not use
+  `badCertificateCallback` for this: Dart only calls it for certificates that are already invalid.
 - **Obfuscation**:
-  - Flutter: `flutter build apk --obfuscate --split-debug-info=build/symbols`.
+  - Flutter: `app/tool/build_release.sh` builds, signs and checks the release.
   - Web: `jaspr build --release` (minifies/mangles JS).
 - **Web Headers**: Implement CSP headers and enforce HTTPS.
 
@@ -158,7 +147,7 @@ This guide provides the specific libraries, folder structures, and code patterns
 - **Platform**: GitHub Actions.
 - **Steps**: Lint → Format → Unit Tests → Integration (optional) → Build (APK/IPA/Web) → Deploy.
 - **Deployment Targets**:
-  - Web: Firebase Hosting.
+  - Web: none while the dashboard is paused.
   - Mobile: Firebase App Distribution.
 - **Env**: `.env` files injected via GitHub Secrets.
 

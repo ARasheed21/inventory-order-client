@@ -5,7 +5,8 @@ on:
     tags:
       - "v*"
 
-# FR-013 / SC-007: hardened artifacts from a tagged commit, no manual steps.
+# FR-013 / SC-007: a signed and obfuscated app from a tagged commit, for the
+# testers. Such as v1.2.3, see "Releasing" in the README.
 jobs:
   mobile:
     runs-on: ubuntu-latest
@@ -25,20 +26,40 @@ jobs:
           flutter-version: 3.38.7
           cache: true
 
-      - name: Prepare environment
-        working-directory: app
-        run: cp ../.env.example config.env
+      - name: Fetch the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PASSWORD is missing"
+            exit 1
+          fi
+          base64 --decode <<<"$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
+          cat > app/android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.keystore
+          storePassword=$PASSWORD
+          keyAlias=release
+          keyPassword=$PASSWORD
+          EOF
 
-      - name: Build obfuscated APK
-        working-directory: app
-        run: >
-          flutter build apk --release --obfuscate
-          --split-debug-info=build/symbols
-          --dart-define=APP_ENV=staging
-          --dart-define=SENTRY_DSN=${{ secrets.SENTRY_DSN }}
-          --dart-define=CERT_PINS=${{ secrets.CERT_PINS }}
-          --dart-define=API_BASE_URL=${{ secrets.STAGING_API_BASE_URL }}
-          --dart-define=WS_URL=${{ secrets.STAGING_WS_URL }}
+      # The run number grows with each release, as Android asks for.
+      - name: Build and check the app
+        env:
+          API_BASE_URL: ${{ secrets.STAGING_API_BASE_URL }}
+          WS_URL: ${{ secrets.STAGING_WS_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          CERT_PINS: ${{ secrets.CERT_PINS }}
+        run: app/tool/build_release.sh "${GITHUB_REF_NAME#v}" "$GITHUB_RUN_NUMBER"
+
+      # Without them nobody can read the crash reports of this version.
+      - name: Keep the symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ github.ref_name }}
+          path: app/build/symbols
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload artifact to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1
@@ -47,45 +68,3 @@ jobs:
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           groups: qa
           file: app/build/app/outputs/flutter-apk/app-release.apk
-
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Dart
-        uses: dart-lang/setup-dart@v1
-        with:
-          sdk: 3.10.7
-
-      - name: Install Jaspr CLI
-        run: dart pub global activate jaspr_cli
-
-      - name: Get dependencies
-        working-directory: web
-        run: dart pub get
-
-      - name: Write runtime environment document
-        working-directory: web/web
-        run: |
-          cat > env.json <<EOF
-          {
-            "API_BASE_URL": "${{ secrets.STAGING_API_BASE_URL }}",
-            "WS_URL": "${{ secrets.STAGING_WS_URL }}",
-            "SENTRY_DSN": "${{ secrets.SENTRY_DSN }}",
-            "CERT_PINS": "",
-            "APP_ENV": "staging"
-          }
-          EOF
-
-      - name: Build minified web bundle
-        working-directory: web
-        run: jaspr build -O 2
-
-      - name: Deploy to Firebase Hosting (staging)
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: staging
-          projectId: ${{ secrets.FIREBASE_PROJECT_ID }}

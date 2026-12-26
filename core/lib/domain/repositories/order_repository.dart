@@ -22,6 +22,10 @@ abstract interface class OrderRepository {
   /// Loads one [page] of the orders, newest first, starting at 0.
   Future<Either<Failure, OrderPage>> list({int page = 0});
 
+  /// The orders on the phone, newest first. They may be out of date, and their
+  /// time to pay is. Empty when there are none, or they cannot be read.
+  Future<List<Order>> saved();
+
   /// What happened to an order so far, oldest first.
   Future<Either<Failure, List<OrderStep>>> timeline(String id);
 
@@ -39,5 +43,6 @@ abstract interface class OrderRepository {
   Future<Either<Failure, Order>> cancel(String id);
 
   /// The order as last seen since the login, without asking the server.
+  /// Includes those that [saved] has found.
   Order? known(String id);
 }

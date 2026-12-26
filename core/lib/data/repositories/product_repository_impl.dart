@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
@@ -7,6 +9,7 @@ import '../../domain/failures.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../../domain/resource_key.dart';
 import '../cache/read_cache.dart';
+import '../cache/saved_data.dart';
 import '../network/failure_mapper.dart';
 import '../network/generated/src/api/inventory_api.dart';
 import '../network/generated/src/model/product_list_response.dart';
@@ -14,14 +17,20 @@ import '../network/generated/src/model/product_response.dart';
 import '../network/generated/src/serializers.dart';
 
 /// Data-layer implementation backed by the generated contract client. Every
-/// product it loads is kept in the [ReadCache] until the login ends.
+/// product it loads is kept in the [ReadCache] and in [SavedData] until the
+/// login ends.
 final class ProductRepositoryImpl implements ProductRepository {
-  ProductRepositoryImpl({required Dio dio, required ReadCache cache})
-    : _api = InventoryApi(dio, standardSerializers),
-      _cache = cache;
+  ProductRepositoryImpl({
+    required Dio dio,
+    required ReadCache cache,
+    required SavedData saved,
+  }) : _api = InventoryApi(dio, standardSerializers),
+       _cache = cache,
+       _saved = saved;
 
   final InventoryApi _api;
   final ReadCache _cache;
+  final SavedData _saved;
 
   @override
   Future<Either<Failure, ProductPage>> list(
@@ -39,7 +48,7 @@ final class ProductRepositoryImpl implements ProductRepository {
         for (final ProductResponse p in body?.content ?? <ProductResponse>[])
           if (_toDomain(p) case final Product product) product,
       ];
-      products.forEach(_remember);
+      _remember(products);
       return Right(
         ProductPage(
           products: products,
@@ -59,13 +68,39 @@ final class ProductRepositoryImpl implements ProductRepository {
       final ProductResponse? body = (await _api.getProduct(id: id)).data;
       final Product? product = body == null ? null : _toDomain(body);
       if (product == null) return const Left(ServerFailure());
-      _remember(product);
+      _remember(<Product>[product]);
       return Right(product);
     } on DioException catch (e, s) {
       final Failure failure = mapDioError(e, stackTrace: s);
-      if (failure is NotFoundFailure) _cache.invalidate(_key(id));
+      if (failure is NotFoundFailure) {
+        _cache.invalidate(_key(id));
+        unawaited(_saved.forgetProduct(id));
+      }
       return Left(failure);
     }
+  }
+
+  @override
+  Future<List<Product>> saved(ProductFilter filter) async {
+    final List<Product> all = <Product>[
+      for (final Product p in await _saved.products()) known(p.id) ?? p,
+    ];
+    all.forEach(_cacheOne);
+    return all.where(filter.matches).toList();
+  }
+
+  @override
+  Future<List<String>> savedCategories() async {
+    // Like the server, once each, however they are written.
+    final Map<String, String> found = <String, String>{};
+    for (final Product p in await _saved.products()) {
+      final String category = p.category ?? '';
+      if (category.trim().isEmpty) continue;
+      found.putIfAbsent(category.toLowerCase(), () => category);
+    }
+    return <String>[
+      for (final String key in found.keys.toList()..sort()) found[key]!,
+    ];
   }
 
   @override
@@ -81,7 +116,13 @@ final class ProductRepositoryImpl implements ProductRepository {
     }
   }
 
-  void _remember(Product product) =>
+  void _remember(List<Product> products) {
+    products.forEach(_cacheOne);
+    // The answer does not wait for the phone.
+    unawaited(_saved.saveProducts(products));
+  }
+
+  void _cacheOne(Product product) =>
       _cache.put<Product>(_key(product.id), product);
 
   static ResourceKey _key(String id) => ResourceKey('product', id);

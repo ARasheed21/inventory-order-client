@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'config/certificate_pinning.dart';
 import 'config/credential_store.dart';
 import 'config/observability.dart';
 import 'config/router.dart';
+import 'config/saved_data.dart';
 import 'config/session_gate.dart';
 import 'config/theme.dart';
 
@@ -17,6 +20,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final EnvironmentConfig config = AppEnv.load();
   final Reporter reporter = createReporter(config);
+  // Before the first HTTP client is made. All WebSockets share one.
+  HttpOverrides.global = pinsFrom(config, reporter);
 
   reporter.log(
     AppLogLevel.info,
@@ -38,8 +43,8 @@ Future<void> main() async {
   await configureCore(
     config: config,
     credentialStore: FlutterSecureCredentialStore(),
+    savedData: openSavedData(),
     reporter: reporter,
-    onDioBuilt: (dio) => pinnerFromConfig(config)?.install(dio),
   );
 
   runApp(const ProviderScope(child: InventoryApp()));

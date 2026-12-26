@@ -113,6 +113,12 @@ final class FakeOrderRepository implements OrderRepository {
   Future<Either<Failure, Order?>> newestUnpaid() async =>
       Right(stored?.status == OrderStatus.pending ? stored : null);
 
+  /// What is on the phone, newest first.
+  List<Order> onPhone = <Order>[];
+
+  @override
+  Future<List<Order>> saved() async => onPhone;
+
   @override
   Order? known(String id) => null;
 

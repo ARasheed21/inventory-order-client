@@ -23,6 +23,7 @@ export 'constants/strings.dart';
 
 // Data ports.
 export 'data/cache/read_cache.dart';
+export 'data/cache/saved_data.dart';
 export 'data/network/api_http_client.dart';
 export 'data/network/auth_interceptor.dart';
 export 'data/network/failure_mapper.dart';
@@ -54,6 +55,7 @@ export 'domain/resource_key.dart';
 
 // Infrastructure facades.
 export 'infrastructure/config/env_config.dart';
+export 'infrastructure/database/saved_database.dart';
 export 'infrastructure/observability/reporter.dart';
 export 'infrastructure/observability/auth_logging.dart';
 export 'infrastructure/security/credential_storage.dart';

@@ -85,7 +85,64 @@ dart run build_runner build --delete-conflicting-outputs
 dart format .
 ```
 
-The journeys on an emulator run in CI only when started by hand, with
+The journeys on an emulator and a trial release build run in CI only when started by hand, with
 `gh workflow run ci.yml --ref <branch>`. Run them before a release and after larger changes. They
 use the backend commit named in `.github/workflows/ci.yml`. Move it together with the contract.
 
+## Releasing
+
+Pushing a tag such as `v1.2.3` builds the app, checks it and sends it to the testers
+(`.github/workflows/release.yml`). This needs a backend that is reachable over HTTPS.
+
+### The signing key
+
+Phones only accept an update that is signed with the same key as the installed app. **When the key or
+its password is lost, nobody can update the app any more.** Keep a copy of both in a safe place outside
+this computer. They must never be in git.
+
+The build reads `app/android/key.properties`, which git ignores:
+
+```properties
+storeFile=C:/path/to/release.keystore
+storePassword=...
+keyAlias=release
+keyPassword=...
+```
+
+### The pins
+
+The app only talks to a server whose public key it knows. This prints the pin of a running server:
+
+```bash
+openssl s_client -connect api.example.com:443 -servername api.example.com </dev/null 2>/dev/null \
+  | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256
+```
+
+Renewing the certificate must keep the key (`certbot renew --reuse-key`). Before the key changes,
+release a version with the pins of the old and the new key, separated by a comma. Installed apps that
+know neither key cannot connect any more.
+
+### Secrets in GitHub
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the keystore file in Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` from `key.properties` |
+| `STAGING_API_BASE_URL` | starts with `https://` and ends in `/api` |
+| `STAGING_WS_URL` | starts with `wss://` and ends in `/api/ws/websocket` |
+| `CERT_PINS` | the pins, separated by commas |
+| `SENTRY_DSN` | from the Sentry project |
+| `FIREBASE_ANDROID_APP_ID`, `FIREBASE_SERVICE_ACCOUNT` | from the Firebase project |
+
+In PowerShell, this sets the first one without showing it:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\release.keystore")) | gh secret set ANDROID_KEYSTORE_BASE64
+```
+
+### Building on a computer
+
+`app/tool/build_release.sh 1.2.3 4` (Git Bash) does the same as GitHub, with the other settings as
+environment variables. Its header has an example. The last number is the version code, which must grow
+with each version. Keep `app/build/symbols` of each version: `flutter symbolize` needs it to read crash
+reports.

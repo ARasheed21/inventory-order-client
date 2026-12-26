@@ -154,6 +154,19 @@ final class FakeOrderRepository implements OrderRepository {
   @override
   Future<Either<Failure, Order>> cancel(String id) => _ask('cancel $id');
 
+  /// While set, reading from the phone takes that long.
+  Future<void>? beforeSaved;
+
+  /// What is on the phone, newest first.
+  List<Order> onPhone = <Order>[];
+
+  @override
+  Future<List<Order>> saved() async {
+    final List<Order> found = onPhone;
+    await beforeSaved;
+    return found;
+  }
+
   @override
   Order? known(String id) => remembered[id];
 

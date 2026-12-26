@@ -4,7 +4,8 @@ on:
   pull_request:
   push:
     branches: [main, master]
-  # Also runs the journeys on an emulator, see `integration`.
+  # Also runs the journeys on an emulator and builds a release, see
+  # `integration` and `release-build`.
   workflow_dispatch:
 
 jobs:
@@ -185,3 +186,86 @@ jobs:
       - name: Show the backend log
         if: failure()
         run: tail -n 200 backend.log
+
+  # The same build as in release.yml, with a key that only this run has and
+  # servers that do not exist, and its start on an emulator.
+  release-build:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+
+      # Without a key there must be no release, least of all with the debug key.
+      - name: Refuse to build without a key
+        working-directory: app
+        run: |
+          if flutter build apk --release > ../unsigned.log 2>&1; then
+            echo "::error::A release was built without the signing key"
+            exit 1
+          fi
+          grep "A release needs android/key.properties" ../unsigned.log \
+            || { tail -n 50 ../unsigned.log; exit 1; }
+
+      - name: Make a signing key for this run
+        run: |
+          password=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" \
+            -storetype PKCS12 -storepass "$password" -alias release \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI"
+          cat > app/android/key.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.keystore
+          storePassword=$password
+          keyAlias=release
+          keyPassword=$password
+          EOF
+
+      - name: Build and check the app
+        env:
+          API_BASE_URL: https://server.invalid/api
+          WS_URL: wss://server.invalid/api/ws/websocket
+          SENTRY_DSN: https://key@server.invalid/1
+        run: |
+          export CERT_PINS=$(printf 'a%.0s' $(seq 64))
+          app/tool/build_release.sh 0.0.1 "$GITHUB_RUN_NUMBER"
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start it on an Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: app/tool/smoke_release.sh
+
+      - name: Keep the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-start
+          path: app/build/release-start.png
+          if-no-files-found: ignore
+          retention-days: 7
