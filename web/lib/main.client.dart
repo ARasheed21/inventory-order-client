@@ -1,13 +1,11 @@
 import 'dart:async';
 
 import 'package:jaspr/client.dart';
-import 'package:sentry/sentry.dart';
 
 import 'package:core/core.dart';
 
 import 'config/app_env.dart';
 import 'config/credential_store.dart';
-import 'config/observability.dart';
 import 'config/session_gate.dart';
 import 'routes/routes.dart';
 
@@ -15,22 +13,13 @@ bool authenticated = false;
 
 Future<void> main() async {
   final config = await WebEnv.load();
-  final reporter = createReporter(config);
+  final reporter = const ConsoleReporter();
 
   reporter.log(
     AppLogLevel.info,
     'web.start',
     context: {'environment': config.environment.name},
   );
-
-  final dsn = config.sentryDsn;
-  if (dsn != null) {
-    await Sentry.init((SentryOptions options) {
-      options
-        ..dsn = dsn
-        ..tracesSampleRate = 0.2;
-    });
-  }
 
   await configureCore(
     config: config,

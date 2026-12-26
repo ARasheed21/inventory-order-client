@@ -1,3 +1,4 @@
+import 'package:app_telemetry/app_telemetry.dart';
 import 'package:dio/dio.dart';
 import 'package:get_it/get_it.dart';
 
@@ -16,7 +17,6 @@ import '../domain/repositories/order_feed.dart';
 import '../domain/repositories/order_repository.dart';
 import '../domain/repositories/product_repository.dart';
 import '../infrastructure/config/env_config.dart';
-import '../infrastructure/observability/reporter.dart';
 
 /// Service locator for long-lived core services (plan R5, Constitution III).
 ///

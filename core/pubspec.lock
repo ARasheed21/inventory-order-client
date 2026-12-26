@@ -25,6 +25,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.4"
+  app_telemetry:
+    dependency: "direct main"
+    description:
+      path: "/home/user/flutter-app-telemetry/app_telemetry"
+      relative: false
+    source: path
+    version: "0.1.0"
   args:
     dependency: transitive
     description:

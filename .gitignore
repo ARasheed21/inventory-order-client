@@ -79,3 +79,6 @@ coverage/
 # Symbols from obfuscated builds
 *.symbols/
 
+# Firebase settings, see the README
+google-services.json
+!fake-google-services.json

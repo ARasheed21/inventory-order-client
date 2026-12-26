@@ -20,7 +20,13 @@ dependencies:
   go_router: ^14.6.2
   fpdart: ^1.1.0
   flutter_secure_storage: ^9.2.2
-  sentry_flutter: 9.0.0
+  # The same ref as in core.
+  app_telemetry_firebase:
+    git:
+      url: https://github.com/ARasheed21/flutter-app-telemetry
+      path: app_telemetry_firebase
+      ref: v0.1.0
+  drift: ^2.28.2
   drift_flutter: ^0.2.4
   path_provider: ^2.1.6
   # Version 4 needs Flutter 3.44, and the cache manager needs it from 3.6.0 on.

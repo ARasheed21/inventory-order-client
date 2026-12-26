@@ -187,8 +187,8 @@ jobs:
         if: failure()
         run: tail -n 200 backend.log
 
-  # The same build as in release.yml, with a key that only this run has and
-  # servers that do not exist, and its start on an emulator.
+  # The same build as in release.yml, with a key that only this run has, and
+  # servers and a Firebase project that do not exist, and its start on an emulator.
   release-build:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -238,9 +238,9 @@ jobs:
         env:
           API_BASE_URL: https://server.invalid/api
           WS_URL: wss://server.invalid/api/ws/websocket
-          SENTRY_DSN: https://key@server.invalid/1
         run: |
           export CERT_PINS=$(printf 'a%.0s' $(seq 64))
+          cp app/tool/fake-google-services.json app/android/app/google-services.json
           app/tool/build_release.sh 0.0.1 "$GITHUB_RUN_NUMBER"
 
       - name: Allow hardware acceleration for the emulator

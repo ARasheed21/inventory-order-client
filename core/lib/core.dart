@@ -53,10 +53,10 @@ export 'domain/repositories/order_repository.dart';
 export 'domain/repositories/product_repository.dart';
 export 'domain/resource_key.dart';
 
-// Infrastructure facades.
+// Infrastructure facades. Crash reports come from a package of its own.
+export 'package:app_telemetry/app_telemetry.dart';
 export 'infrastructure/config/env_config.dart';
 export 'infrastructure/database/saved_database.dart';
-export 'infrastructure/observability/reporter.dart';
 export 'infrastructure/observability/auth_logging.dart';
 export 'infrastructure/security/credential_storage.dart';
 export 'infrastructure/security/secure_storage_mobile.dart';
