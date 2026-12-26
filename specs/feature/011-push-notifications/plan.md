@@ -25,4 +25,4 @@
 - [x] 3. `PushRegistration` and the offer on the order page
 - [x] 4. `PushMessenger`
 - [x] 5. Android: channel, icon, manifest
-- [ ] 6. `push_check.py` with the real Google service (needs the key)
+- [x] 6. `push_check.py` with the real Google service: passed in CI on 26 December 2026
