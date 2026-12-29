@@ -14,7 +14,7 @@ The app part (phase 2) of [Paymob payments: design](https://claude.ai/artifact/6
 ## Paying
 
 1. **Pay** asks the server for a payment session. The amount comes from the order on the server.
-2. Paymob's full checkout screen opens, for cards and mobile wallets. Saving a card is switched off.
+2. Paymob's full checkout screen opens, for cards, and for mobile wallets when the server has a wallet id. Saving a card is switched off.
 3. When it closes, the page shows "Confirming your payment" and loads the order every 2 seconds, and after each live
    message, until the server has decided.
 
