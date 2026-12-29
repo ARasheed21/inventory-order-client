@@ -8,15 +8,15 @@ part of 'order_timeline_entry.dart';
 
 class _$OrderTimelineEntry extends OrderTimelineEntry {
   @override
-  final DateTime? at;
+  final DateTime at;
   @override
-  final String? status;
+  final String status;
 
   factory _$OrderTimelineEntry([
     void Function(OrderTimelineEntryBuilder)? updates,
   ]) => (OrderTimelineEntryBuilder()..update(updates))._build();
 
-  _$OrderTimelineEntry._({this.at, this.status}) : super._();
+  _$OrderTimelineEntry._({required this.at, required this.status}) : super._();
   @override
   OrderTimelineEntry rebuild(
     void Function(OrderTimelineEntryBuilder) updates,
@@ -92,7 +92,20 @@ class OrderTimelineEntryBuilder
   OrderTimelineEntry build() => _build();
 
   _$OrderTimelineEntry _build() {
-    final _$result = _$v ?? _$OrderTimelineEntry._(at: at, status: status);
+    final _$result =
+        _$v ??
+        _$OrderTimelineEntry._(
+          at: BuiltValueNullFieldError.checkNotNull(
+            at,
+            r'OrderTimelineEntry',
+            'at',
+          ),
+          status: BuiltValueNullFieldError.checkNotNull(
+            status,
+            r'OrderTimelineEntry',
+            'status',
+          ),
+        );
     replace(_$result);
     return _$result;
   }

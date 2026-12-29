@@ -23,7 +23,13 @@ Order orderOf(
       ),
   ],
   total: Money.tryParse('7.00', 'USD'),
-  address: const Address(street: 'Tahrir 1', city: 'Cairo', country: 'EG'),
+  address: const Address(
+    recipientName: 'Mona Ali',
+    phone: '01001234567',
+    street: 'Tahrir 1',
+    city: 'Cairo',
+    country: 'EG',
+  ),
   secondsToPay: status == OrderStatus.pending ? secondsToPay : 0,
   placedAt: DateTime(2026, 12, 25, 18, 5).toUtc(),
 );
@@ -90,6 +96,16 @@ final class FakeOrderRepository implements OrderRepository {
         stored = orderOf(Map<int, int>.of(_cart.units));
         _cart.units.clear();
       });
+
+  /// How payments are taken.
+  PaymentSession session = const SimulatedPayment();
+
+  @override
+  Future<Either<Failure, PaymentSession>> startPayment(String id) async {
+    calls.add('start payment');
+    final Failure? failure = refusal ?? changeRefusal;
+    return failure == null ? Right(session) : Left(failure);
+  }
 
   @override
   Future<Either<Failure, Order>> pay(String id) =>
@@ -164,6 +180,20 @@ final class FakeOrderRepository implements OrderRepository {
           at: DateTime(2026, 12, 25, 18 + hours, 5).toUtc(),
         ),
     ]);
+  }
+}
+
+/// A checkout screen that closes at once with [result].
+final class FakePaymentSheet implements PaymentSheet {
+  PaymentSheetResult result = PaymentSheetResult.completed;
+
+  /// Runs while it is open.
+  void Function()? onOpen;
+
+  @override
+  Future<PaymentSheetResult> open(SheetPayment payment) async {
+    onOpen?.call();
+    return result;
   }
 }
 

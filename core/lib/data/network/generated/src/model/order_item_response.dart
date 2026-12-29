@@ -21,23 +21,23 @@ abstract class OrderItemResponse
     implements Built<OrderItemResponse, OrderItemResponseBuilder> {
   /// Product identifier
   @BuiltValueField(wireName: r'productId')
-  String? get productId;
+  String get productId;
 
   /// Product name when the order was placed
   @BuiltValueField(wireName: r'productName')
-  String? get productName;
+  String get productName;
 
   /// Ordered quantity
   @BuiltValueField(wireName: r'quantity')
-  int? get quantity;
+  int get quantity;
 
   /// Stock keeping unit
   @BuiltValueField(wireName: r'sku')
-  String? get sku;
+  String get sku;
 
   /// Price of one unit when the order was placed
   @BuiltValueField(wireName: r'unitPrice')
-  num? get unitPrice;
+  num get unitPrice;
 
   OrderItemResponse._();
 
@@ -65,41 +65,31 @@ class _$OrderItemResponseSerializer
     OrderItemResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.productId != null) {
-      yield r'productId';
-      yield serializers.serialize(
-        object.productId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.productName != null) {
-      yield r'productName';
-      yield serializers.serialize(
-        object.productName,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.quantity != null) {
-      yield r'quantity';
-      yield serializers.serialize(
-        object.quantity,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.sku != null) {
-      yield r'sku';
-      yield serializers.serialize(
-        object.sku,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.unitPrice != null) {
-      yield r'unitPrice';
-      yield serializers.serialize(
-        object.unitPrice,
-        specifiedType: const FullType(num),
-      );
-    }
+    yield r'productId';
+    yield serializers.serialize(
+      object.productId,
+      specifiedType: const FullType(String),
+    );
+    yield r'productName';
+    yield serializers.serialize(
+      object.productName,
+      specifiedType: const FullType(String),
+    );
+    yield r'quantity';
+    yield serializers.serialize(
+      object.quantity,
+      specifiedType: const FullType(int),
+    );
+    yield r'sku';
+    yield serializers.serialize(
+      object.sku,
+      specifiedType: const FullType(String),
+    );
+    yield r'unitPrice';
+    yield serializers.serialize(
+      object.unitPrice,
+      specifiedType: const FullType(num),
+    );
   }
 
   @override
@@ -131,50 +121,39 @@ class _$OrderItemResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.productId = valueDes;
           break;
         case r'productName':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.productName = valueDes;
           break;
         case r'quantity':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantity = valueDes;
           break;
         case r'sku':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.sku = valueDes;
           break;
         case r'unitPrice':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(num),
-                  )
-                  as num?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.unitPrice = valueDes;
           break;
         default:

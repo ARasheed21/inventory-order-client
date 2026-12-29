@@ -20,19 +20,19 @@ abstract class RegisterResponse
     implements Built<RegisterResponse, RegisterResponseBuilder> {
   /// JWT access token for Authorization: Bearer headers
   @BuiltValueField(wireName: r'accessToken')
-  String? get accessToken;
+  String get accessToken;
 
   /// Access token lifetime in seconds
   @BuiltValueField(wireName: r'expiresIn')
-  int? get expiresIn;
+  int get expiresIn;
 
   /// JWT refresh token for POST /auth/refresh
   @BuiltValueField(wireName: r'refreshToken')
-  String? get refreshToken;
+  String get refreshToken;
 
   /// Username of the created account
   @BuiltValueField(wireName: r'username')
-  String? get username;
+  String get username;
 
   RegisterResponse._();
 
@@ -60,34 +60,26 @@ class _$RegisterResponseSerializer
     RegisterResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.accessToken != null) {
-      yield r'accessToken';
-      yield serializers.serialize(
-        object.accessToken,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.expiresIn != null) {
-      yield r'expiresIn';
-      yield serializers.serialize(
-        object.expiresIn,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.refreshToken != null) {
-      yield r'refreshToken';
-      yield serializers.serialize(
-        object.refreshToken,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.username != null) {
-      yield r'username';
-      yield serializers.serialize(
-        object.username,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'accessToken';
+    yield serializers.serialize(
+      object.accessToken,
+      specifiedType: const FullType(String),
+    );
+    yield r'expiresIn';
+    yield serializers.serialize(
+      object.expiresIn,
+      specifiedType: const FullType(int),
+    );
+    yield r'refreshToken';
+    yield serializers.serialize(
+      object.refreshToken,
+      specifiedType: const FullType(String),
+    );
+    yield r'username';
+    yield serializers.serialize(
+      object.username,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -119,40 +111,33 @@ class _$RegisterResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.accessToken = valueDes;
           break;
         case r'expiresIn':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.expiresIn = valueDes;
           break;
         case r'refreshToken':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.refreshToken = valueDes;
           break;
         case r'username':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.username = valueDes;
           break;
         default:

@@ -195,6 +195,16 @@ final class CheckoutStrings {
 
   String get addressTitle => 'Where should we deliver it?';
 
+  String get recipientName => 'Full name';
+
+  String get phone => 'Phone number';
+
+  String get phoneHint => 'Such as 0100 123 4567';
+
+  String get phoneInvalid => 'Please enter a phone number of 8 to 15 digits.';
+
+  String get nameTooLong => 'Please use at most 100 characters.';
+
   String get street => 'Street and house number';
 
   String get city => 'City';
@@ -293,15 +303,36 @@ final class OrderStrings {
       'The payment did not go through, and nothing was paid. '
       'Please try again.';
 
+  String get paymentRefused =>
+      'This order cannot be paid in the app. Nothing was paid. You can cancel '
+      'it.';
+
   String get paymentUnknown =>
       'We could not find out whether the payment went through. Check your '
-      'connection and try again. You will not pay twice.';
+      'connection and try again. If you were charged twice, we refund it.';
 
   /// Like [paymentUnknown] when it is too late to try again.
   String get paymentUnknownLate =>
       'The time to pay is over, and we could not find out whether your '
       'payment went through. Check your connection and pull down to look '
       'again.';
+
+  /// While the server has not confirmed yet what the checkout screen said.
+  String get confirming => 'Confirming your payment…';
+
+  String get paymentUnconfirmed =>
+      'Your payment is still being confirmed. This page updates by itself, '
+      'so please do not pay again.';
+
+  String get paymentPending =>
+      'Your payment is not finished yet. This page updates by itself when it '
+      'is. You can pay again if you did not finish it. If you were charged '
+      'twice, we refund it.';
+
+  /// The order ended before the payment was confirmed.
+  String get paymentTooLate =>
+      'This order was cancelled before your payment was confirmed. If you '
+      'were charged, we refund it.';
 
   String get cancelFailed =>
       'The order could not be cancelled. Please try again.';

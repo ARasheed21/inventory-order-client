@@ -77,6 +77,8 @@ void main() {
       expect(order.lines.single.name, 'Desk Lamp');
       expect(order.lines.single.quantity, 2);
       expect('${order.lines.single.unitPrice}', 'Money(USD 45.00)');
+      expect(order.address?.recipientName, 'Mona Ali');
+      expect(order.address?.phone, '01001234567');
       expect(order.address?.street, 'Tahrir 1');
       expect(order.address?.city, 'Cairo');
       expect(order.address?.state, isNull);

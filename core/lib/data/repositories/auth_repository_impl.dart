@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:app_telemetry/app_telemetry.dart';
-import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -25,6 +23,7 @@ import '../network/generated/src/model/login_request.dart';
 import '../network/generated/src/model/refresh_request.dart';
 import '../network/generated/src/model/register_request.dart';
 import '../network/generated/src/model/register_response.dart';
+import '../network/generated/src/model/user_profile_response.dart';
 import '../network/generated/src/serializers.dart';
 
 /// Data-layer implementation of [AuthRepository] backed by the generated
@@ -195,7 +194,7 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
 
   Future<Either<Failure, Profile>> _loadProfile({String? accessToken}) async {
     try {
-      final BuiltMap<String, JsonObject?>? data = (await _api.me(
+      final UserProfileResponse? data = (await _api.me(
         headers: accessToken == null
             ? null
             : <String, dynamic>{'Authorization': 'Bearer $accessToken'},
@@ -203,8 +202,10 @@ final class AuthRepositoryImpl implements AuthRepository, SessionCredentials {
       if (data == null) return const Left(ServerFailure());
       return Right(
         Profile.fromJson(<String, dynamic>{
-          for (final MapEntry<String, JsonObject?> e in data.entries)
-            e.key: e.value?.value,
+          'userId': data.userId,
+          'username': data.username,
+          'email': data.email,
+          'roles': data.roles.toList(),
         }),
       );
     } on DioException catch (e, s) {

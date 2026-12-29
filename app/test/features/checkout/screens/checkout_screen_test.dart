@@ -39,6 +39,8 @@ void main() {
   }
 
   Future<void> fill(WidgetTester tester) async {
+    await tester.enterText(field('recipientName'), 'Mona Ali');
+    await tester.enterText(field('phone'), '0100 123 4567');
     await tester.enterText(field('street'), ' Tahrir 1 ');
     await tester.enterText(field('city'), 'Cairo');
     await tester.enterText(field('country'), 'eg');
@@ -62,6 +64,8 @@ void main() {
 
     expect(find.text('o-1'), findsOneWidget);
     expect(find.text('3 × Product 1'), findsOneWidget);
+    expect(orders.address?.recipientName, 'Mona Ali');
+    expect(orders.address?.phone, '01001234567');
     expect(orders.address?.street, 'Tahrir 1');
     expect(orders.address?.country, 'EG');
     expect(orders.address?.state, isNull);
@@ -81,10 +85,12 @@ void main() {
     WidgetTester tester,
   ) async {
     await openCheckout(tester);
+    await tester.enterText(field('phone'), '0100');
     await tester.enterText(field('country'), 'Egypt');
     await submit(tester);
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.checkout.required), findsNWidgets(2));
+    expect(find.text(AppStrings.checkout.required), findsNWidgets(3));
+    expect(find.text(AppStrings.checkout.phoneInvalid), findsOneWidget);
     expect(find.text(AppStrings.checkout.countryInvalid), findsOneWidget);
     expect(orders.calls, isEmpty);
   });

@@ -61,7 +61,12 @@ void main() {
       ..on(
         'GET /api/orders',
         (SeenRequest request) => request.authorization == 'Bearer access-2'
-            ? const Reply(200, <String, Object?>{'content': <Object?>[]})
+            ? const Reply(200, <String, Object?>{
+                'content': <Object?>[],
+                'page': 0,
+                'size': 20,
+                'total': 0,
+              })
             : const Reply(401, <String, Object?>{'message': 'expired'}),
       )
       ..on(
@@ -112,6 +117,7 @@ void main() {
           (_) => const Reply(200, <String, Object?>{
             'userId': 'u-2',
             'username': 'bob',
+            'email': 'bob@example.com',
             'roles': <String>['ROLE_CUSTOMER'],
           }),
         );
@@ -137,9 +143,28 @@ void main() {
       await aliceThenBob(late);
       late.complete(
         const Reply(200, <String, Object?>{
+          // Complete, or it would be refused for another reason.
           'content': <Object?>[
-            <String, Object?>{'id': 'o-alice', 'status': 'PAID'},
+            <String, Object?>{
+              'id': 'o-alice',
+              'customerId': 'alice',
+              'status': 'PAID',
+              'totalAmount': 1,
+              'currency': 'EGP',
+              'createdAt': '2026-12-25T18:00:00Z',
+              'reservedUntil': '2026-12-25T18:15:00Z',
+              'reservationSecondsRemaining': 0,
+              'items': <Object?>[],
+              'shippingAddress': <String, Object?>{
+                'street': 'Tahrir Street 1',
+                'city': 'Cairo',
+                'country': 'EG',
+              },
+            },
           ],
+          'page': 0,
+          'size': 20,
+          'total': 1,
         }),
       );
 

@@ -43,6 +43,7 @@ export 'domain/entities/cart.dart';
 export 'domain/entities/money.dart';
 export 'domain/entities/order.dart';
 export 'domain/entities/order_message.dart';
+export 'domain/entities/payment_session.dart';
 export 'domain/entities/product.dart';
 export 'domain/entities/profile.dart';
 export 'domain/entities/session.dart';
@@ -55,6 +56,7 @@ export 'domain/repositories/cart_repository.dart';
 export 'domain/repositories/device_repository.dart';
 export 'domain/repositories/order_feed.dart';
 export 'domain/repositories/order_repository.dart';
+export 'domain/repositories/payment_sheet.dart';
 export 'domain/repositories/product_repository.dart';
 export 'domain/resource_key.dart';
 

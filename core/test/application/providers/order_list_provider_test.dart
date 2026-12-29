@@ -41,6 +41,7 @@ void main() {
         authRepositoryProvider.overrideWithValue(login),
         orderRepositoryProvider.overrideWithValue(server),
         orderFeedProvider.overrideWithValue(feed),
+        paymentSheetProvider.overrideWithValue(FakePaymentSheet()),
       ],
     );
   });
@@ -354,6 +355,7 @@ void main() {
       expect(requests(), hasLength(1), reason: 'nothing is new');
 
       container.read(orderNotifierProvider('o-1').notifier).pay();
+      await pumpEventQueue();
       await server.last.answer(_orders(1, 1, status: OrderStatus.paid).single);
       expect(requests(), hasLength(2));
     });

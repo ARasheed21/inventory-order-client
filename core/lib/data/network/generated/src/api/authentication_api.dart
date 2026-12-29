@@ -8,14 +8,13 @@ import 'package:built_value/json_object.dart';
 import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
-import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:core/data/network/generated/src/model/api_error.dart';
 import 'package:core/data/network/generated/src/model/auth_response.dart';
 import 'package:core/data/network/generated/src/model/login_request.dart';
 import 'package:core/data/network/generated/src/model/refresh_request.dart';
 import 'package:core/data/network/generated/src/model/register_request.dart';
 import 'package:core/data/network/generated/src/model/register_response.dart';
+import 'package:core/data/network/generated/src/model/user_profile_response.dart';
 
 class AuthenticationApi {
   final Dio _dio;
@@ -181,9 +180,9 @@ class AuthenticationApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [BuiltMap<String, JsonObject?>] as data
+  /// Returns a [Future] containing a [Response] with a [UserProfileResponse] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<BuiltMap<String, JsonObject?>>> me({
+  Future<Response<UserProfileResponse>> me({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -212,7 +211,7 @@ class AuthenticationApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    BuiltMap<String, JsonObject?>? _responseData;
+    UserProfileResponse? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -220,12 +219,9 @@ class AuthenticationApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(BuiltMap, [
-                    FullType(String),
-                    FullType(JsonObject),
-                  ]),
+                  specifiedType: const FullType(UserProfileResponse),
                 )
-                as BuiltMap<String, JsonObject?>;
+                as UserProfileResponse;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -236,7 +232,7 @@ class AuthenticationApi {
       );
     }
 
-    return Response<BuiltMap<String, JsonObject?>>(
+    return Response<UserProfileResponse>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

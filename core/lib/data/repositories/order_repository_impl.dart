@@ -7,6 +7,7 @@ import 'package:fpdart/fpdart.dart' hide Order;
 import '../../domain/entities/address.dart';
 import '../../domain/entities/money.dart';
 import '../../domain/entities/order.dart';
+import '../../domain/entities/payment_session.dart';
 import '../../domain/failures.dart';
 import '../../domain/repositories/order_repository.dart';
 import '../../domain/resource_key.dart';
@@ -14,11 +15,13 @@ import '../cache/read_cache.dart';
 import '../cache/saved_data.dart';
 import '../network/generated/src/api/cart_api.dart';
 import '../network/generated/src/api/orders_api.dart';
+import '../network/generated/src/api/payments_api.dart';
 import '../network/generated/src/model/checkout_request.dart';
 import '../network/generated/src/model/order_item_response.dart';
 import '../network/generated/src/model/order_list_response.dart';
 import '../network/generated/src/model/order_response.dart';
 import '../network/generated/src/model/order_timeline_entry.dart';
+import '../network/generated/src/model/payment_session_response.dart';
 import '../network/generated/src/model/shipping_address.dart';
 import '../network/generated/src/serializers.dart';
 import '../network/failure_mapper.dart';
@@ -33,11 +36,13 @@ final class OrderRepositoryImpl implements OrderRepository {
     required SavedData saved,
   }) : _api = OrdersApi(dio, standardSerializers),
        _cart = CartApi(dio, standardSerializers),
+       _payments = PaymentsApi(dio, standardSerializers),
        _cache = cache,
        _saved = saved;
 
   final OrdersApi _api;
   final CartApi _cart;
+  final PaymentsApi _payments;
   final ReadCache _cache;
   final SavedData _saved;
 
@@ -84,8 +89,7 @@ final class OrderRepositoryImpl implements OrderRepository {
       )).data;
       return Right(<OrderStep>[
         for (final OrderTimelineEntry entry in body ?? <OrderTimelineEntry>[])
-          if (entry.at case final DateTime at)
-            OrderStep(status: OrderStatus.fromWire(entry.status), at: at),
+          OrderStep(status: OrderStatus.fromWire(entry.status), at: entry.at),
       ]);
     } on DioException catch (e, s) {
       return Left(mapDioError(e, stackTrace: s));
@@ -97,6 +101,8 @@ final class OrderRepositoryImpl implements OrderRepository {
     () => _cart.checkOut(
       checkoutRequest: CheckoutRequest(
         (CheckoutRequestBuilder b) => b.shippingAddress
+          ..recipientName = address.recipientName
+          ..phone = address.phone
           ..street = address.street
           ..city = address.city
           ..state = address.state
@@ -119,6 +125,29 @@ final class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
+  Future<Either<Failure, PaymentSession>> startPayment(String id) async {
+    try {
+      final PaymentSessionResponse? body = (await _payments.startPayment(
+        id: id,
+      )).data;
+      return switch (body?.provider) {
+        null => const Left(ServerFailure()),
+        PaymentSessionResponseProviderEnum.SIMULATED => const Right(
+          SimulatedPayment(),
+        ),
+        _ => Right(
+          SheetPayment(
+            publicKey: body!.publicKey,
+            clientSecret: body.clientSecret,
+          ),
+        ),
+      };
+    } on DioException catch (e, s) {
+      return Left(mapDioError(e, stackTrace: s));
+    }
+  }
+
+  @override
   Future<Either<Failure, Order>> pay(String id) =>
       _one(() => _api.processPayment(id: id));
 
@@ -133,7 +162,7 @@ final class OrderRepositoryImpl implements OrderRepository {
         status: 'PENDING',
         page: 0,
         size: 1,
-      )).data?.content?.firstOrNull;
+      )).data?.content.firstOrNull;
       return Right(newest == null ? null : _rememberOne(newest));
     } on DioException catch (e, s) {
       return Left(mapDioError(e, stackTrace: s));
@@ -173,35 +202,32 @@ final class OrderRepositoryImpl implements OrderRepository {
 
   /// `null` for an order without an id, which could not be opened or paid.
   static Order? _toDomain(OrderResponse r) {
-    final String id = r.id ?? '';
-    if (id.isEmpty) return null;
-    final String currency = r.currency ?? '';
-    Money? money(num? amount) =>
-        amount == null ? null : Money.fromNumber(amount, currency);
-    final ShippingAddress? address = r.shippingAddress;
+    if (r.id.isEmpty) return null;
+    Money? money(num amount) => Money.fromNumber(amount, r.currency);
+    final ShippingAddress address = r.shippingAddress;
     return Order(
-      id: id,
+      id: r.id,
       status: OrderStatus.fromWire(r.status),
       lines: <OrderLine>[
-        for (final OrderItemResponse item in r.items ?? <OrderItemResponse>[])
+        for (final OrderItemResponse item in r.items)
           OrderLine(
-            productId: item.productId ?? '',
-            name: item.productName ?? item.productId ?? '',
-            quantity: item.quantity ?? 0,
+            productId: item.productId,
+            name: item.productName,
+            quantity: item.quantity,
             unitPrice: money(item.unitPrice),
           ),
       ],
       total: money(r.totalAmount),
-      address: address == null
-          ? null
-          : Address(
-              street: address.street,
-              city: address.city,
-              state: address.state,
-              postalCode: address.postalCode,
-              country: address.country,
-            ),
-      secondsToPay: r.reservationSecondsRemaining ?? 0,
+      address: Address(
+        recipientName: address.recipientName,
+        phone: address.phone,
+        street: address.street,
+        city: address.city,
+        state: address.state,
+        postalCode: address.postalCode,
+        country: address.country,
+      ),
+      secondsToPay: r.reservationSecondsRemaining,
       placedAt: r.createdAt,
     );
   }

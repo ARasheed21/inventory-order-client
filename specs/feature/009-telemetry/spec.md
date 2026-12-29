@@ -29,7 +29,7 @@ A release counts these events in Google Analytics. Names are Google's own where 
 | `begin_checkout` | Checkout opens with something in the cart | Units |
 | `order_placed` | The order exists | Units |
 | `purchase` | The server says the order is paid | Total, currency |
-| `payment_failed` | A payment was refused, or its result is unknown | Which of the two |
+| `payment_failed` | A payment was refused or could not start, or its result is unknown. Closing the checkout screen does not count | Refused or unknown |
 | `order_cancelled` | The server confirmed it | |
 
 No customer id, order id, search words or advertising id are sent.

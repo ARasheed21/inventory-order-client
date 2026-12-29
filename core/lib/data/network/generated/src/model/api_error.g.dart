@@ -8,25 +8,25 @@ part of 'api_error.dart';
 
 class _$ApiError extends ApiError {
   @override
-  final String? error;
+  final String error;
   @override
-  final String? message;
+  final String message;
   @override
-  final String? path;
+  final String path;
   @override
-  final int? status;
+  final int status;
   @override
-  final String? timestamp;
+  final String timestamp;
 
   factory _$ApiError([void Function(ApiErrorBuilder)? updates]) =>
       (ApiErrorBuilder()..update(updates))._build();
 
   _$ApiError._({
-    this.error,
-    this.message,
-    this.path,
-    this.status,
-    this.timestamp,
+    required this.error,
+    required this.message,
+    required this.path,
+    required this.status,
+    required this.timestamp,
   }) : super._();
   @override
   ApiError rebuild(void Function(ApiErrorBuilder) updates) =>
@@ -127,11 +127,31 @@ class ApiErrorBuilder implements Builder<ApiError, ApiErrorBuilder> {
     final _$result =
         _$v ??
         _$ApiError._(
-          error: error,
-          message: message,
-          path: path,
-          status: status,
-          timestamp: timestamp,
+          error: BuiltValueNullFieldError.checkNotNull(
+            error,
+            r'ApiError',
+            'error',
+          ),
+          message: BuiltValueNullFieldError.checkNotNull(
+            message,
+            r'ApiError',
+            'message',
+          ),
+          path: BuiltValueNullFieldError.checkNotNull(
+            path,
+            r'ApiError',
+            'path',
+          ),
+          status: BuiltValueNullFieldError.checkNotNull(
+            status,
+            r'ApiError',
+            'status',
+          ),
+          timestamp: BuiltValueNullFieldError.checkNotNull(
+            timestamp,
+            r'ApiError',
+            'timestamp',
+          ),
         );
     replace(_$result);
     return _$result;

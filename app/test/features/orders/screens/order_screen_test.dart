@@ -15,11 +15,13 @@ void main() {
   late FakeAuthRepository login;
   late FakeOrderRepository orders;
   late FakeOrderFeed feed;
+  late FakePaymentSheet sheet;
 
   setUp(() {
     login = FakeAuthRepository(stored: sessionOf('alice'));
     orders = FakeOrderRepository()..stored = orderOf(<int, int>{1: 3, 2: 2});
     feed = FakeOrderFeed();
+    sheet = FakePaymentSheet();
   });
 
   final Finder pay = find.byKey(const Key('payOrder'));
@@ -32,7 +34,7 @@ void main() {
       text(tester, find.byKey(const Key('orderStatus')));
 
   Future<void> openOrder(WidgetTester tester, [String id = 'o-1']) async {
-    await pumpApp(tester, login, orders: orders, feed: feed);
+    await pumpApp(tester, login, orders: orders, feed: feed, sheet: sheet);
     GoRouter.of(tester.element(productSearch)).go(AppRoutes.order(id));
     await tester.pumpAndSettle();
   }
@@ -44,6 +46,8 @@ void main() {
     expect(find.text('3 × Product 1'), findsOneWidget);
     expect(find.text('USD 3.00'), findsOneWidget);
     expect(find.text('USD 7.00'), findsOneWidget);
+    expect(find.text('Mona Ali'), findsOneWidget);
+    expect(find.text('01001234567'), findsOneWidget);
     expect(find.text('Tahrir 1'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 61));
@@ -103,6 +107,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(text(tester, explanation), AppStrings.orders.paymentFailed);
     expect(isEnabled(tester, pay), isTrue);
+  });
+
+  group('with the checkout screen', () {
+    setUp(
+      () => orders.session = const SheetPayment(
+        publicKey: 'public',
+        clientSecret: 'secret',
+      ),
+    );
+
+    testWidgets('waits for the confirmation of the server', (
+      WidgetTester tester,
+    ) async {
+      await openOrder(tester);
+      await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(text(tester, explanation), AppStrings.orders.confirming);
+      expect(status(tester), 'Waiting for payment');
+      expect(isEnabled(tester, pay), isFalse);
+      expect(orders.calls, isNot(contains('pay')));
+
+      orders.become(OrderStatus.paid);
+      feed.hint(OrderEvent.paid);
+      await tester.pumpAndSettle();
+      expect(status(tester), 'Paid');
+      expect(text(tester, explanation), AppStrings.orders.thanks);
+    });
+
+    testWidgets('says when the confirmation takes longer', (
+      WidgetTester tester,
+    ) async {
+      await openOrder(tester);
+      await tester.tap(pay);
+      for (int i = 0; i < 16; i++) {
+        await tester.pump(const Duration(seconds: 2));
+      }
+      await tester.pumpAndSettle();
+      expect(text(tester, explanation), AppStrings.orders.paymentUnconfirmed);
+      expect(isEnabled(tester, pay), isFalse);
+
+      orders.become(OrderStatus.paid);
+      feed.hint(OrderEvent.paid);
+      await tester.pumpAndSettle();
+      expect(status(tester), 'Paid');
+    });
+
+    testWidgets('closing it leaves the order as it was', (
+      WidgetTester tester,
+    ) async {
+      sheet.result = PaymentSheetResult.closed;
+      await openOrder(tester);
+      await tester.tap(pay);
+      await tester.pumpAndSettle();
+      expect(text(tester, explanation), AppStrings.orders.reserved);
+      expect(isEnabled(tester, pay), isTrue);
+    });
   });
 
   testWidgets('asks before it cancels', (WidgetTester tester) async {

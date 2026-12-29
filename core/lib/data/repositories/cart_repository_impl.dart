@@ -86,9 +86,7 @@ final class CartRepositoryImpl implements CartRepository {
 
   /// `null` for an item without the ids needed to show and change it.
   static CartItem? _toDomain(CartResponse r) {
-    final String id = r.id ?? '';
-    final String productId = r.productId ?? '';
-    if (id.isEmpty || productId.isEmpty) return null;
-    return CartItem(id: id, productId: productId, quantity: r.quantity ?? 1);
+    if (r.id.isEmpty || r.productId.isEmpty) return null;
+    return CartItem(id: r.id, productId: r.productId, quantity: r.quantity);
   }
 }

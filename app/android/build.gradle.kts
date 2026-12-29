@@ -2,6 +2,16 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Paymob's plugin brings its Android library along as a folder.
+        maven {
+            url = uri(rootProject.project(":flutter_paymob_sdk").projectDir.resolve("libs"))
+            content { includeGroup("com.paymob.sdk") }
+        }
+        // Only for what Paymob's library needs and Maven Central does not have.
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroup("com.github.aabhasr1") }
+        }
     }
 }
 

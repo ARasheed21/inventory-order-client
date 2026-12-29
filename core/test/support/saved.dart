@@ -41,6 +41,8 @@ Order orderPlaced(
   ],
   total: Money.tryParse('90.00', 'USD'),
   address: const Address(
+    recipientName: 'Mona Ali',
+    phone: '01001234567',
     street: 'Tahrir 1',
     city: 'Cairo',
     postalCode: '11511',

@@ -17,6 +17,7 @@ import 'package:core/data/network/generated/src/api/cart_api.dart';
 import 'package:core/data/network/generated/src/api/health_controller_api.dart';
 import 'package:core/data/network/generated/src/api/inventory_api.dart';
 import 'package:core/data/network/generated/src/api/orders_api.dart';
+import 'package:core/data/network/generated/src/api/payments_api.dart';
 import 'package:core/data/network/generated/src/api/product_photos_api.dart';
 import 'package:core/data/network/generated/src/api/push_messages_api.dart';
 
@@ -193,6 +194,12 @@ class Core {
   /// by doing that all interceptors will not be executed
   OrdersApi getOrdersApi() {
     return OrdersApi(dio, serializers);
+  }
+
+  /// Get PaymentsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PaymentsApi getPaymentsApi() {
+    return PaymentsApi(dio, serializers);
   }
 
   /// Get ProductPhotosApi instance, base route and serializer can be overridden by a given but be careful,

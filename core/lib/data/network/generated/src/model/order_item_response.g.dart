@@ -8,26 +8,26 @@ part of 'order_item_response.dart';
 
 class _$OrderItemResponse extends OrderItemResponse {
   @override
-  final String? productId;
+  final String productId;
   @override
-  final String? productName;
+  final String productName;
   @override
-  final int? quantity;
+  final int quantity;
   @override
-  final String? sku;
+  final String sku;
   @override
-  final num? unitPrice;
+  final num unitPrice;
 
   factory _$OrderItemResponse([
     void Function(OrderItemResponseBuilder)? updates,
   ]) => (OrderItemResponseBuilder()..update(updates))._build();
 
   _$OrderItemResponse._({
-    this.productId,
-    this.productName,
-    this.quantity,
-    this.sku,
-    this.unitPrice,
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.sku,
+    required this.unitPrice,
   }) : super._();
   @override
   OrderItemResponse rebuild(void Function(OrderItemResponseBuilder) updates) =>
@@ -130,11 +130,31 @@ class OrderItemResponseBuilder
     final _$result =
         _$v ??
         _$OrderItemResponse._(
-          productId: productId,
-          productName: productName,
-          quantity: quantity,
-          sku: sku,
-          unitPrice: unitPrice,
+          productId: BuiltValueNullFieldError.checkNotNull(
+            productId,
+            r'OrderItemResponse',
+            'productId',
+          ),
+          productName: BuiltValueNullFieldError.checkNotNull(
+            productName,
+            r'OrderItemResponse',
+            'productName',
+          ),
+          quantity: BuiltValueNullFieldError.checkNotNull(
+            quantity,
+            r'OrderItemResponse',
+            'quantity',
+          ),
+          sku: BuiltValueNullFieldError.checkNotNull(
+            sku,
+            r'OrderItemResponse',
+            'sku',
+          ),
+          unitPrice: BuiltValueNullFieldError.checkNotNull(
+            unitPrice,
+            r'OrderItemResponse',
+            'unitPrice',
+          ),
         );
     replace(_$result);
     return _$result;

@@ -89,6 +89,12 @@ This guide provides the specific libraries, folder structures, and code patterns
     address of the API.
   - In tests, `pumpApp` uses `FakePhotoCache`; call `loadPhotos` before looking at a photo.
   - `flutter_cache_manager` stays below 3.6.0, which needs a newer Dart.
+- **Payments**: `PaymentSheet` (`core/domain/repositories/`) opens the checkout screen, and only
+  `app/lib/config/payments.dart` knows Paymob (spec 012-paymob-checkout).
+  - What the screen answers decides only what the app shows next. An order is paid when the server
+    says so.
+  - Paymob's SDK has no version tags, so `pubspec.yaml` names a commit. Its Android library comes
+    as a folder in the plugin, see `app/android/build.gradle.kts`.
 - **Result Handling**: Use [`fpdart`](https://pub.dev/packages/fpdart) `Either<Failure, T>` for repository returns.
 - **Real-Time**: STOMP over WebSocket. Connect after Auth, subscribe to `/user/queue/orders`
   and `/topic/orders/{orderId}`. Mobile: `stomp_dart_client` over raw WebSocket; web:

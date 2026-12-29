@@ -8,26 +8,26 @@ part of 'reserved_inventory_item.dart';
 
 class _$ReservedInventoryItem extends ReservedInventoryItem {
   @override
-  final String? name;
+  final String name;
   @override
-  final String? productId;
+  final String productId;
   @override
-  final int? quantityAvailable;
+  final int quantityAvailable;
   @override
-  final int? quantityInStock;
+  final int quantityInStock;
   @override
-  final int? quantityReserved;
+  final int quantityReserved;
 
   factory _$ReservedInventoryItem([
     void Function(ReservedInventoryItemBuilder)? updates,
   ]) => (ReservedInventoryItemBuilder()..update(updates))._build();
 
   _$ReservedInventoryItem._({
-    this.name,
-    this.productId,
-    this.quantityAvailable,
-    this.quantityInStock,
-    this.quantityReserved,
+    required this.name,
+    required this.productId,
+    required this.quantityAvailable,
+    required this.quantityInStock,
+    required this.quantityReserved,
   }) : super._();
   @override
   ReservedInventoryItem rebuild(
@@ -134,11 +134,31 @@ class ReservedInventoryItemBuilder
     final _$result =
         _$v ??
         _$ReservedInventoryItem._(
-          name: name,
-          productId: productId,
-          quantityAvailable: quantityAvailable,
-          quantityInStock: quantityInStock,
-          quantityReserved: quantityReserved,
+          name: BuiltValueNullFieldError.checkNotNull(
+            name,
+            r'ReservedInventoryItem',
+            'name',
+          ),
+          productId: BuiltValueNullFieldError.checkNotNull(
+            productId,
+            r'ReservedInventoryItem',
+            'productId',
+          ),
+          quantityAvailable: BuiltValueNullFieldError.checkNotNull(
+            quantityAvailable,
+            r'ReservedInventoryItem',
+            'quantityAvailable',
+          ),
+          quantityInStock: BuiltValueNullFieldError.checkNotNull(
+            quantityInStock,
+            r'ReservedInventoryItem',
+            'quantityInStock',
+          ),
+          quantityReserved: BuiltValueNullFieldError.checkNotNull(
+            quantityReserved,
+            r'ReservedInventoryItem',
+            'quantityReserved',
+          ),
         );
     replace(_$result);
     return _$result;

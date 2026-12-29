@@ -10,6 +10,7 @@ Serializers _$serializers =
     (Serializers().toBuilder()
           ..add(ApiError.serializer)
           ..add(AuditEntryResponse.serializer)
+          ..add(AuditHistoryPage.serializer)
           ..add(AuthResponse.serializer)
           ..add(CartItemRequest.serializer)
           ..add(CartResponse.serializer)
@@ -23,6 +24,8 @@ Serializers _$serializers =
           ..add(OrderListResponse.serializer)
           ..add(OrderResponse.serializer)
           ..add(OrderTimelineEntry.serializer)
+          ..add(PaymentSessionResponse.serializer)
+          ..add(PaymentSessionResponseProviderEnum.serializer)
           ..add(ProductImageResponse.serializer)
           ..add(ProductListResponse.serializer)
           ..add(ProductResponse.serializer)
@@ -35,6 +38,13 @@ Serializers _$serializers =
           ..add(ShippingAddress.serializer)
           ..add(UpdateCartItemRequest.serializer)
           ..add(UpdateProductRequest.serializer)
+          ..add(UserProfileResponse.serializer)
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [
+              const FullType(AuditEntryResponse),
+            ]),
+            () => ListBuilder<AuditEntryResponse>(),
+          )
           ..addBuilderFactory(
             const FullType(BuiltList, const [
               const FullType(CreateOrderItemRequest),
@@ -64,6 +74,17 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(String)]),
             () => ListBuilder<String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(String)]),
+            () => ListBuilder<String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(JsonObject),
+            ]),
+            () => MapBuilder<String, JsonObject?>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [

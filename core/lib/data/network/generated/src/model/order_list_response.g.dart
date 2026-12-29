@@ -8,20 +8,24 @@ part of 'order_list_response.dart';
 
 class _$OrderListResponse extends OrderListResponse {
   @override
-  final BuiltList<OrderResponse>? content;
+  final BuiltList<OrderResponse> content;
   @override
-  final int? page;
+  final int page;
   @override
-  final int? size;
+  final int size;
   @override
-  final int? total;
+  final int total;
 
   factory _$OrderListResponse([
     void Function(OrderListResponseBuilder)? updates,
   ]) => (OrderListResponseBuilder()..update(updates))._build();
 
-  _$OrderListResponse._({this.content, this.page, this.size, this.total})
-    : super._();
+  _$OrderListResponse._({
+    required this.content,
+    required this.page,
+    required this.size,
+    required this.total,
+  }) : super._();
   @override
   OrderListResponse rebuild(void Function(OrderListResponseBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -90,7 +94,7 @@ class OrderListResponseBuilder
   OrderListResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _content = $v.content?.toBuilder();
+      _content = $v.content.toBuilder();
       _page = $v.page;
       _size = $v.size;
       _total = $v.total;
@@ -118,16 +122,28 @@ class OrderListResponseBuilder
       _$result =
           _$v ??
           _$OrderListResponse._(
-            content: _content?.build(),
-            page: page,
-            size: size,
-            total: total,
+            content: content.build(),
+            page: BuiltValueNullFieldError.checkNotNull(
+              page,
+              r'OrderListResponse',
+              'page',
+            ),
+            size: BuiltValueNullFieldError.checkNotNull(
+              size,
+              r'OrderListResponse',
+              'size',
+            ),
+            total: BuiltValueNullFieldError.checkNotNull(
+              total,
+              r'OrderListResponse',
+              'total',
+            ),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'content';
-        _content?.build();
+        content.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'OrderListResponse',

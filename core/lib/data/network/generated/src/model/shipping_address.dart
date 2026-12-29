@@ -13,7 +13,9 @@ part 'shipping_address.g.dart';
 /// Properties:
 /// * [city] - City
 /// * [country] - Two-letter country code (ISO 3166-1 alpha-2)
+/// * [phone] - Phone number of the recipient. Paying through Paymob needs it. Older orders have none
 /// * [postalCode] - Postal code
+/// * [recipientName] - Full name of the person who receives the order. Paying through Paymob needs it. Older orders have none
 /// * [state] - State, province or governorate
 /// * [street] - Street and house number
 @BuiltValue()
@@ -27,9 +29,17 @@ abstract class ShippingAddress
   @BuiltValueField(wireName: r'country')
   String get country;
 
+  /// Phone number of the recipient. Paying through Paymob needs it. Older orders have none
+  @BuiltValueField(wireName: r'phone')
+  String? get phone;
+
   /// Postal code
   @BuiltValueField(wireName: r'postalCode')
   String? get postalCode;
+
+  /// Full name of the person who receives the order. Paying through Paymob needs it. Older orders have none
+  @BuiltValueField(wireName: r'recipientName')
+  String? get recipientName;
 
   /// State, province or governorate
   @BuiltValueField(wireName: r'state')
@@ -75,10 +85,24 @@ class _$ShippingAddressSerializer
       object.country,
       specifiedType: const FullType(String),
     );
+    if (object.phone != null) {
+      yield r'phone';
+      yield serializers.serialize(
+        object.phone,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.postalCode != null) {
       yield r'postalCode';
       yield serializers.serialize(
         object.postalCode,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.recipientName != null) {
+      yield r'recipientName';
+      yield serializers.serialize(
+        object.recipientName,
         specifiedType: const FullType(String),
       );
     }
@@ -139,6 +163,16 @@ class _$ShippingAddressSerializer
                   as String;
           result.country = valueDes;
           break;
+        case r'phone':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.phone = valueDes;
+          break;
         case r'postalCode':
           final valueDes =
               serializers.deserialize(
@@ -148,6 +182,16 @@ class _$ShippingAddressSerializer
                   as String?;
           if (valueDes == null) continue;
           result.postalCode = valueDes;
+          break;
+        case r'recipientName':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
+          if (valueDes == null) continue;
+          result.recipientName = valueDes;
           break;
         case r'state':
           final valueDes =

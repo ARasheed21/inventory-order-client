@@ -13,28 +13,38 @@ part 'audit_entry_response.g.dart';
 /// AuditEntryResponse
 ///
 /// Properties:
-/// * [author]
-/// * [revision]
-/// * [revisionType]
-/// * [snapshot]
-/// * [timestamp]
+/// * [author] - Username of whoever changed it, or system
+/// * [previous] - The fields as they were before the change. Null for the first entry
+/// * [revision] - Number of the change, higher is later
+/// * [revisionType] - Kind of change: ADD, MOD or DEL
+/// * [snapshot] - The fields as they were after the change
+/// * [timestamp] - When it changed, in milliseconds since 1970
 @BuiltValue()
 abstract class AuditEntryResponse
     implements Built<AuditEntryResponse, AuditEntryResponseBuilder> {
+  /// Username of whoever changed it, or system
   @BuiltValueField(wireName: r'author')
   String? get author;
 
+  /// The fields as they were before the change. Null for the first entry
+  @BuiltValueField(wireName: r'previous')
+  BuiltMap<String, JsonObject?>? get previous;
+
+  /// Number of the change, higher is later
   @BuiltValueField(wireName: r'revision')
-  int? get revision;
+  int get revision;
 
+  /// Kind of change: ADD, MOD or DEL
   @BuiltValueField(wireName: r'revisionType')
-  String? get revisionType;
+  String get revisionType;
 
+  /// The fields as they were after the change
   @BuiltValueField(wireName: r'snapshot')
-  BuiltMap<String, JsonObject?>? get snapshot;
+  BuiltMap<String, JsonObject?> get snapshot;
 
+  /// When it changed, in milliseconds since 1970
   @BuiltValueField(wireName: r'timestamp')
-  int? get timestamp;
+  int get timestamp;
 
   AuditEntryResponse._();
 
@@ -69,37 +79,39 @@ class _$AuditEntryResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.revision != null) {
-      yield r'revision';
+    if (object.previous != null) {
+      yield r'previous';
       yield serializers.serialize(
-        object.revision,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.revisionType != null) {
-      yield r'revisionType';
-      yield serializers.serialize(
-        object.revisionType,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.snapshot != null) {
-      yield r'snapshot';
-      yield serializers.serialize(
-        object.snapshot,
+        object.previous,
         specifiedType: const FullType(BuiltMap, [
           FullType(String),
           FullType.nullable(JsonObject),
         ]),
       );
     }
-    if (object.timestamp != null) {
-      yield r'timestamp';
-      yield serializers.serialize(
-        object.timestamp,
-        specifiedType: const FullType(int),
-      );
-    }
+    yield r'revision';
+    yield serializers.serialize(
+      object.revision,
+      specifiedType: const FullType(int),
+    );
+    yield r'revisionType';
+    yield serializers.serialize(
+      object.revisionType,
+      specifiedType: const FullType(String),
+    );
+    yield r'snapshot';
+    yield serializers.serialize(
+      object.snapshot,
+      specifiedType: const FullType(BuiltMap, [
+        FullType(String),
+        FullType.nullable(JsonObject),
+      ]),
+    );
+    yield r'timestamp';
+    yield serializers.serialize(
+      object.timestamp,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -137,27 +149,7 @@ class _$AuditEntryResponseSerializer
           if (valueDes == null) continue;
           result.author = valueDes;
           break;
-        case r'revision':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
-          result.revision = valueDes;
-          break;
-        case r'revisionType':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(String),
-                  )
-                  as String?;
-          if (valueDes == null) continue;
-          result.revisionType = valueDes;
-          break;
-        case r'snapshot':
+        case r'previous':
           final valueDes =
               serializers.deserialize(
                     value,
@@ -168,16 +160,39 @@ class _$AuditEntryResponseSerializer
                   )
                   as BuiltMap<String, JsonObject?>?;
           if (valueDes == null) continue;
+          result.previous.replace(valueDes);
+          break;
+        case r'revision':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
+          result.revision = valueDes;
+          break;
+        case r'revisionType':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.revisionType = valueDes;
+          break;
+        case r'snapshot':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltMap, [
+                      FullType(String),
+                      FullType.nullable(JsonObject),
+                    ]),
+                  )
+                  as BuiltMap<String, JsonObject?>;
           result.snapshot.replace(valueDes);
           break;
         case r'timestamp':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.timestamp = valueDes;
           break;
         default:

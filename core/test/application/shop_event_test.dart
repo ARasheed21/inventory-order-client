@@ -51,6 +51,7 @@ void main() {
         cartRepositoryProvider.overrideWithValue(cart),
         orderRepositoryProvider.overrideWithValue(orders),
         orderFeedProvider.overrideWithValue(FakeOrderFeed()),
+        paymentSheetProvider.overrideWithValue(const NoPaymentSheet()),
         productRepositoryProvider.overrideWithValue(shop),
       ],
     );
@@ -253,6 +254,7 @@ void main() {
     test('counts as bought when the server says it is paid', () async {
       await open(having(OrderStatus.pending));
       final Future<void> paying = notifier().pay();
+      await pumpEventQueue();
       expect(events(), isEmpty);
       await orders.last.answer(having(OrderStatus.paid));
       await paying;
@@ -272,6 +274,7 @@ void main() {
     test('a refused payment says so', () async {
       await open(having(OrderStatus.pending));
       final Future<void> paying = notifier().pay();
+      await pumpEventQueue();
       await orders.last.fail(const ServerFailure());
       await orders.last.answer(having(OrderStatus.pending));
       await paying;
@@ -281,6 +284,7 @@ void main() {
     test('a payment without an answer may still turn out well', () async {
       await open(having(OrderStatus.pending));
       final Future<void> paying = notifier().pay();
+      await pumpEventQueue();
       await orders.last.fail();
       await orders.last.fail();
       await paying;
@@ -295,6 +299,7 @@ void main() {
     test('a payment whose reply was lost has not failed', () async {
       await open(having(OrderStatus.pending));
       final Future<void> paying = notifier().pay();
+      await pumpEventQueue();
       await orders.last.fail();
       await orders.last.answer(having(OrderStatus.paid));
       await paying;
@@ -321,6 +326,7 @@ void main() {
       await open(having(OrderStatus.pending));
       final OrderRequest first = orders.last;
       final Future<void> paying = notifier().pay();
+      await pumpEventQueue();
       expect(orders.last, isNot(first));
       final OrderRequest payment = orders.last;
       login.become(_sessionOf('bob'));

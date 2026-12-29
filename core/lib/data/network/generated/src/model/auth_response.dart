@@ -19,15 +19,15 @@ abstract class AuthResponse
     implements Built<AuthResponse, AuthResponseBuilder> {
   /// JWT access token; send as Authorization: Bearer <accessToken>
   @BuiltValueField(wireName: r'accessToken')
-  String? get accessToken;
+  String get accessToken;
 
   /// Access token lifetime in seconds
   @BuiltValueField(wireName: r'expiresIn')
-  int? get expiresIn;
+  int get expiresIn;
 
   /// JWT refresh token; works once with POST /auth/refresh, and ends the login with POST /auth/logout
   @BuiltValueField(wireName: r'refreshToken')
-  String? get refreshToken;
+  String get refreshToken;
 
   AuthResponse._();
 
@@ -52,27 +52,21 @@ class _$AuthResponseSerializer implements PrimitiveSerializer<AuthResponse> {
     AuthResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.accessToken != null) {
-      yield r'accessToken';
-      yield serializers.serialize(
-        object.accessToken,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.expiresIn != null) {
-      yield r'expiresIn';
-      yield serializers.serialize(
-        object.expiresIn,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.refreshToken != null) {
-      yield r'refreshToken';
-      yield serializers.serialize(
-        object.refreshToken,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'accessToken';
+    yield serializers.serialize(
+      object.accessToken,
+      specifiedType: const FullType(String),
+    );
+    yield r'expiresIn';
+    yield serializers.serialize(
+      object.expiresIn,
+      specifiedType: const FullType(int),
+    );
+    yield r'refreshToken';
+    yield serializers.serialize(
+      object.refreshToken,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -104,30 +98,24 @@ class _$AuthResponseSerializer implements PrimitiveSerializer<AuthResponse> {
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.accessToken = valueDes;
           break;
         case r'expiresIn':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.expiresIn = valueDes;
           break;
         case r'refreshToken':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.refreshToken = valueDes;
           break;
         default:

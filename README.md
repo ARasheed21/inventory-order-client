@@ -162,6 +162,16 @@ message is for is in [the spec](specs/feature/011-push-notifications/spec.md); t
 taps the message. GitHub runs it in the job `push-check` when CI is started by hand. It needs `GOOGLE_SERVICES_JSON` and
 the secret `FCM_SERVICE_ACCOUNT_JSON`, the content of the backend's key file.
 
+### Payments
+
+**Pay** asks the server to start a payment and opens Paymob's checkout screen. The app needs no settings and holds no
+keys: the server sends what the screen needs. A backend without Paymob keys simulates payments, and **Pay** then works
+without the screen. How it behaves is in [the spec](specs/feature/012-paymob-checkout/spec.md).
+
+With test keys in the backend, products need prices in `EGP`. Paymob's test card is `5123 4567 8901 2346`, `12/30`, `123`,
+and the test wallet is `01010101010` with PIN and code `123456`. On a computer that Paymob cannot reach, the backend
+confirms a payment after a minute or so, so the page first says that it is still being confirmed.
+
 ### Building on a computer
 
 `app/tool/build_release.sh 1.2.3 4` (Git Bash) does the same as GitHub, with the other settings as

@@ -10,7 +10,9 @@ import 'package:dio/dio.dart';
 
 import 'package:built_collection/built_collection.dart';
 import 'package:core/data/network/generated/src/api_util.dart';
+import 'package:core/data/network/generated/src/model/api_error.dart';
 import 'package:core/data/network/generated/src/model/audit_entry_response.dart';
+import 'package:core/data/network/generated/src/model/audit_history_page.dart';
 
 class AuditApi {
   final Dio _dio;
@@ -20,7 +22,7 @@ class AuditApi {
   const AuditApi(this._dio, this._serializers);
 
   /// Order change history
-  /// Returns the Envers revision history for an order.
+  /// Every change of an order, oldest first.
   ///
   /// Parameters:
   /// * [id]
@@ -104,10 +106,12 @@ class AuditApi {
   }
 
   /// Product change history
-  /// Returns the Envers revision history for a product.
+  /// One page of the changes of a product, newest first. Every order that reserves, buys or releases units adds one.
   ///
   /// Parameters:
   /// * [id]
+  /// * [page] - Page number (0-based)
+  /// * [size] - Page size (1-100)
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -115,10 +119,12 @@ class AuditApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [BuiltList<AuditEntryResponse>] as data
+  /// Returns a [Future] containing a [Response] with a [AuditHistoryPage] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<BuiltList<AuditEntryResponse>>> productHistory({
+  Future<Response<AuditHistoryPage>> productHistory({
     required String id,
+    int? page = 0,
+    int? size = 20,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -144,15 +150,23 @@ class AuditApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (page != null)
+        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (size != null)
+        r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    BuiltList<AuditEntryResponse>? _responseData;
+    AuditHistoryPage? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -160,11 +174,9 @@ class AuditApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(BuiltList, [
-                    FullType(AuditEntryResponse),
-                  ]),
+                  specifiedType: const FullType(AuditHistoryPage),
                 )
-                as BuiltList<AuditEntryResponse>;
+                as AuditHistoryPage;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -175,7 +187,7 @@ class AuditApi {
       );
     }
 
-    return Response<BuiltList<AuditEntryResponse>>(
+    return Response<AuditHistoryPage>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
