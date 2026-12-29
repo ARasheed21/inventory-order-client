@@ -320,6 +320,9 @@ final class OrderStrings {
   /// While the server has not confirmed yet what the checkout screen said.
   String get confirming => 'Confirming your payment…';
 
+  /// After the customer closed the checkout screen, with or without paying.
+  String get checking => 'Checking your payment…';
+
   String get paymentUnconfirmed =>
       'Your payment is still being confirmed. This page updates by itself, '
       'so please do not pay again.';

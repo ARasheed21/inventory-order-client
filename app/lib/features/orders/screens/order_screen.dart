@@ -105,6 +105,7 @@ class _Status extends StatelessWidget {
   static String? _explain(OrderView view) => switch (view.problem) {
     _ when view.action == OrderAction.confirming =>
       AppStrings.orders.confirming,
+    _ when view.action == OrderAction.checking => AppStrings.orders.checking,
     OrderProblem.paymentUnconfirmed => AppStrings.orders.paymentUnconfirmed,
     // Without time left, paying again is not possible.
     OrderProblem.paymentPending =>
@@ -251,9 +252,12 @@ class _Actions extends ConsumerWidget {
           ),
           null => null,
         }),
-        loading:
-            view.action == OrderAction.paying ||
-            view.action == OrderAction.confirming,
+        loading: switch (view.action) {
+          OrderAction.paying ||
+          OrderAction.confirming ||
+          OrderAction.checking => true,
+          OrderAction.cancelling || null => false,
+        },
         onPressed: view.canPay
             ? () => unawaited(ref.read(provider.notifier).pay())
             : null,

@@ -160,6 +160,13 @@ void main() {
       sheet.result = PaymentSheetResult.closed;
       await openOrder(tester);
       await tester.tap(pay);
+      await tester.pump();
+      await tester.pump();
+      expect(text(tester, explanation), AppStrings.orders.checking);
+      expect(isEnabled(tester, pay), isFalse);
+      for (int i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 2));
+      }
       await tester.pumpAndSettle();
       expect(text(tester, explanation), AppStrings.orders.reserved);
       expect(isEnabled(tester, pay), isTrue);

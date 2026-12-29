@@ -122,7 +122,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 496f93f38b1aa1eaf4d738461c15409b4476652b
+          ref: 64172be0873c258ae51968aeeb05f32719af7e48
           path: backend
 
       - name: Set up Java
@@ -390,7 +390,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 496f93f38b1aa1eaf4d738461c15409b4476652b
+          ref: 64172be0873c258ae51968aeeb05f32719af7e48
           path: backend
 
       - name: Set up Java

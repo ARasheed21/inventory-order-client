@@ -24,7 +24,8 @@ The app part (phase 2) of [Paymob payments: design](https://claude.ai/artifact/6
 | No decision after 30 seconds | "Still being confirmed". The page updates by itself. Pay and Cancel are off, so nobody pays twice |
 | The payment is not finished yet, such as a wallet request nobody has answered | The same, but Pay stays on |
 | The order is cancelled before the confirmation | "If you were charged, we refund it" |
-| The customer closes the screen | The order as before, with the countdown running. It is no error |
+| The customer closes the screen | "Checking your payment" with Pay off for up to 5 seconds, because the screen can also be closed after paying. Then the order as before, with the countdown running. It is no error |
+| The customer pays again although the first payment went through | The server asks Paymob first, takes no money again, and the page shows the paid order |
 | The payment is refused, or the screen does not open | "Did not go through", if the order is not paid after all |
 | The payment does not start | Nothing was paid, and the customer can try again |
 | The server takes no money for this order, such as in another currency | It cannot be paid in the app, and can be cancelled |

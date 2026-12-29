@@ -591,14 +591,46 @@ void main() {
       timed((FakeTime time) {
         open(time, answer: pending());
         pay(time, PaymentSheetResult.closed);
+        expect(view().action, OrderAction.checking);
+        expect(view().canPay, isFalse);
+        reply(time, pending(500));
+        for (int i = 0; i < 3; i++) {
+          time.elapse(const Duration(seconds: 2));
+          if (view().action != null) reply(time, pending(500));
+        }
         expect(view().action, isNull);
         expect(view().problem, isNull);
-        reply(time, pending(500));
-        expect(view().secondsLeft, 500);
+        expect(view().secondsLeft, isNotNull);
         expect(view().canPay, isTrue);
         notifier().pay();
         time.flushMicrotasks();
         expect(sheet.opened, hasLength(2));
+      });
+    });
+
+    test('closing it after paying does not offer to pay again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.closed);
+        reply(time, pending());
+        expect(view().canPay, isFalse);
+        hint(time, OrderEvent.paid);
+        reply(time, having(OrderStatus.paid));
+        expect(view().action, isNull);
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('an order that turns out to be paid is no problem', () {
+      timed((FakeTime time) {
+        server.session = const Left(ConflictFailure());
+        open(time, answer: pending());
+        notifier().pay();
+        reply(time, having(OrderStatus.paid));
+        expect(sheet.opened, isEmpty);
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
       });
     });
 

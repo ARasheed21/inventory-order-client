@@ -27,6 +27,9 @@ enum OrderAction {
   /// The customer has paid on the checkout screen, and the server does not
   /// know yet.
   confirming,
+
+  /// The customer closed the checkout screen. That can be after paying.
+  checking,
   cancelling,
 }
 
@@ -101,6 +104,10 @@ final class OrderView {
 class OrderNotifier extends _$OrderNotifier {
   /// How long the page waits for the confirmation of a payment.
   static const Duration confirmationLimit = Duration(seconds: 30);
+
+  /// How long Pay stays off after the customer closed the checkout screen.
+  /// Later the server refuses to take money twice.
+  static const Duration checkLimit = Duration(seconds: 5);
   static const Duration _confirmationPause = Duration(seconds: 2);
 
   /// Stands for the current login and page. `null` when nobody is logged in.
@@ -209,10 +216,8 @@ class OrderNotifier extends _$OrderNotifier {
           case PaymentSheetResult.failed:
             await _settle(repository, isOver, const Left(UnknownFailure()));
           case PaymentSheetResult.closed:
-            // Not a problem. A payment that was made anyway shows up later.
-            _action = null;
-            _show();
-            _loadAfterAction = true;
+            // Not a problem, but it can also be closed after paying.
+            await _confirm(repository, isOver, null);
           case PaymentSheetResult.completed:
             await _confirm(repository, isOver, OrderProblem.paymentUnconfirmed);
           case PaymentSheetResult.pending:
@@ -299,17 +304,19 @@ class OrderNotifier extends _$OrderNotifier {
   }
 
   /// Loads the order until the server has decided about the payment. When that
-  /// takes too long, the page goes on with [problem] and live messages.
+  /// takes too long, the page goes on with [problem] and live messages. No
+  /// [problem] means that the customer has probably not paid.
   Future<void> _confirm(
     OrderRepository repository,
     bool Function() isOver,
-    OrderProblem problem,
+    OrderProblem? problem,
   ) async {
-    _mayBePaid = true;
-    _action = OrderAction.confirming;
+    final bool isExpected = problem != null;
+    if (isExpected) _mayBePaid = true;
+    _action = isExpected ? OrderAction.confirming : OrderAction.checking;
     _show();
     bool isLate = false;
-    final Timer limit = Timer(confirmationLimit, () {
+    final Timer limit = Timer(isExpected ? confirmationLimit : checkLimit, () {
       isLate = true;
       _wake();
     });
@@ -322,7 +329,7 @@ class OrderNotifier extends _$OrderNotifier {
         final bool isDecided = status != null && status != OrderStatus.pending;
         if (isDecided || isLate) {
           _action = null;
-          if (!isDecided) {
+          if (!isDecided && isExpected) {
             _problem = problem;
             // The customer can leave the page and still find this here.
             _waiting = ref.keepAlive();
