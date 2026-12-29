@@ -8,17 +8,20 @@ part of 'auth_response.dart';
 
 class _$AuthResponse extends AuthResponse {
   @override
-  final String? accessToken;
+  final String accessToken;
   @override
-  final int? expiresIn;
+  final int expiresIn;
   @override
-  final String? refreshToken;
+  final String refreshToken;
 
   factory _$AuthResponse([void Function(AuthResponseBuilder)? updates]) =>
       (AuthResponseBuilder()..update(updates))._build();
 
-  _$AuthResponse._({this.accessToken, this.expiresIn, this.refreshToken})
-    : super._();
+  _$AuthResponse._({
+    required this.accessToken,
+    required this.expiresIn,
+    required this.refreshToken,
+  }) : super._();
   @override
   AuthResponse rebuild(void Function(AuthResponseBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -103,9 +106,21 @@ class AuthResponseBuilder
     final _$result =
         _$v ??
         _$AuthResponse._(
-          accessToken: accessToken,
-          expiresIn: expiresIn,
-          refreshToken: refreshToken,
+          accessToken: BuiltValueNullFieldError.checkNotNull(
+            accessToken,
+            r'AuthResponse',
+            'accessToken',
+          ),
+          expiresIn: BuiltValueNullFieldError.checkNotNull(
+            expiresIn,
+            r'AuthResponse',
+            'expiresIn',
+          ),
+          refreshToken: BuiltValueNullFieldError.checkNotNull(
+            refreshToken,
+            r'AuthResponse',
+            'refreshToken',
+          ),
         );
     replace(_$result);
     return _$result;

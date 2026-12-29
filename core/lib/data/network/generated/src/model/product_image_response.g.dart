@@ -8,17 +8,21 @@ part of 'product_image_response.dart';
 
 class _$ProductImageResponse extends ProductImageResponse {
   @override
-  final String? id;
+  final String id;
   @override
-  final String? largeUrl;
+  final String largeUrl;
   @override
-  final String? smallUrl;
+  final String smallUrl;
 
   factory _$ProductImageResponse([
     void Function(ProductImageResponseBuilder)? updates,
   ]) => (ProductImageResponseBuilder()..update(updates))._build();
 
-  _$ProductImageResponse._({this.id, this.largeUrl, this.smallUrl}) : super._();
+  _$ProductImageResponse._({
+    required this.id,
+    required this.largeUrl,
+    required this.smallUrl,
+  }) : super._();
   @override
   ProductImageResponse rebuild(
     void Function(ProductImageResponseBuilder) updates,
@@ -105,9 +109,21 @@ class ProductImageResponseBuilder
     final _$result =
         _$v ??
         _$ProductImageResponse._(
-          id: id,
-          largeUrl: largeUrl,
-          smallUrl: smallUrl,
+          id: BuiltValueNullFieldError.checkNotNull(
+            id,
+            r'ProductImageResponse',
+            'id',
+          ),
+          largeUrl: BuiltValueNullFieldError.checkNotNull(
+            largeUrl,
+            r'ProductImageResponse',
+            'largeUrl',
+          ),
+          smallUrl: BuiltValueNullFieldError.checkNotNull(
+            smallUrl,
+            r'ProductImageResponse',
+            'smallUrl',
+          ),
         );
     replace(_$result);
     return _$result;

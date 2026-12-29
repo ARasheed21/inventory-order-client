@@ -32,7 +32,7 @@ abstract class ProductResponse
 
   /// Currency code
   @BuiltValueField(wireName: r'currency')
-  String? get currency;
+  String get currency;
 
   /// Product description
   @BuiltValueField(wireName: r'description')
@@ -40,31 +40,31 @@ abstract class ProductResponse
 
   /// Product identifier
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  String get id;
 
   /// Photos in display order, at most 5. The first one is the cover. Empty for a product without photos
   @BuiltValueField(wireName: r'images')
-  BuiltList<ProductImageResponse>? get images;
+  BuiltList<ProductImageResponse> get images;
 
   /// Product name
   @BuiltValueField(wireName: r'name')
-  String? get name;
+  String get name;
 
   /// Unit price
   @BuiltValueField(wireName: r'price')
-  String? get price;
+  String get price;
 
   /// Units a customer can still order: on the shelf minus reserved
   @BuiltValueField(wireName: r'quantityAvailable')
-  int? get quantityAvailable;
+  int get quantityAvailable;
 
   /// Units on the shelf, including those reserved by unpaid orders
   @BuiltValueField(wireName: r'quantityInStock')
-  int? get quantityInStock;
+  int get quantityInStock;
 
   /// Changes with every update. Send it back when updating the product to detect a stale form
   @BuiltValueField(wireName: r'version')
-  int? get version;
+  int get version;
 
   ProductResponse._();
 
@@ -99,13 +99,11 @@ class _$ProductResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.currency != null) {
-      yield r'currency';
-      yield serializers.serialize(
-        object.currency,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'currency';
+    yield serializers.serialize(
+      object.currency,
+      specifiedType: const FullType(String),
+    );
     if (object.description != null) {
       yield r'description';
       yield serializers.serialize(
@@ -113,57 +111,43 @@ class _$ProductResponseSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.images != null) {
-      yield r'images';
-      yield serializers.serialize(
-        object.images,
-        specifiedType: const FullType(BuiltList, [
-          FullType(ProductImageResponse),
-        ]),
-      );
-    }
-    if (object.name != null) {
-      yield r'name';
-      yield serializers.serialize(
-        object.name,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.price != null) {
-      yield r'price';
-      yield serializers.serialize(
-        object.price,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.quantityAvailable != null) {
-      yield r'quantityAvailable';
-      yield serializers.serialize(
-        object.quantityAvailable,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.quantityInStock != null) {
-      yield r'quantityInStock';
-      yield serializers.serialize(
-        object.quantityInStock,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.version != null) {
-      yield r'version';
-      yield serializers.serialize(
-        object.version,
-        specifiedType: const FullType(int),
-      );
-    }
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'images';
+    yield serializers.serialize(
+      object.images,
+      specifiedType: const FullType(BuiltList, [
+        FullType(ProductImageResponse),
+      ]),
+    );
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
+    yield r'price';
+    yield serializers.serialize(
+      object.price,
+      specifiedType: const FullType(String),
+    );
+    yield r'quantityAvailable';
+    yield serializers.serialize(
+      object.quantityAvailable,
+      specifiedType: const FullType(int),
+    );
+    yield r'quantityInStock';
+    yield serializers.serialize(
+      object.quantityInStock,
+      specifiedType: const FullType(int),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -205,10 +189,9 @@ class _$ProductResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.currency = valueDes;
           break;
         case r'description':
@@ -225,72 +208,56 @@ class _$ProductResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.id = valueDes;
           break;
         case r'images':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(BuiltList, [
+                    specifiedType: const FullType(BuiltList, [
                       FullType(ProductImageResponse),
                     ]),
                   )
-                  as BuiltList<ProductImageResponse>?;
-          if (valueDes == null) continue;
+                  as BuiltList<ProductImageResponse>;
           result.images.replace(valueDes);
           break;
         case r'name':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.name = valueDes;
           break;
         case r'price':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.price = valueDes;
           break;
         case r'quantityAvailable':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantityAvailable = valueDes;
           break;
         case r'quantityInStock':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantityInStock = valueDes;
           break;
         case r'version':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.version = valueDes;
           break;
         default:

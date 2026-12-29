@@ -118,6 +118,8 @@ Future<String> orderALamp(WidgetTester tester) async {
   await tap(tester, find.byKey(const Key('checkOut')));
   await waitFor(tester, find.byKey(const Key('streetField')));
   for (final (String field, String text) in <(String, String)>[
+    ('recipientName', 'Mona Ali'),
+    ('phone', '0100 123 4567'),
     ('street', 'Tahrir 1'),
     ('city', 'Cairo'),
     ('country', 'eg'),

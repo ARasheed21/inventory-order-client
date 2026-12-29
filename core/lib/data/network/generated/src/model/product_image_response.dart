@@ -19,15 +19,15 @@ abstract class ProductImageResponse
     implements Built<ProductImageResponse, ProductImageResponseBuilder> {
   /// Photo identifier
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  String get id;
 
   /// At most 1,200 pixels on the longer side, for the product page. Needs no login. The file behind an address never changes
   @BuiltValueField(wireName: r'largeUrl')
-  String? get largeUrl;
+  String get largeUrl;
 
   /// At most 480 pixels on the longer side, for lists. Needs no login. The file behind an address never changes
   @BuiltValueField(wireName: r'smallUrl')
-  String? get smallUrl;
+  String get smallUrl;
 
   ProductImageResponse._();
 
@@ -58,27 +58,21 @@ class _$ProductImageResponseSerializer
     ProductImageResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.largeUrl != null) {
-      yield r'largeUrl';
-      yield serializers.serialize(
-        object.largeUrl,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.smallUrl != null) {
-      yield r'smallUrl';
-      yield serializers.serialize(
-        object.smallUrl,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'largeUrl';
+    yield serializers.serialize(
+      object.largeUrl,
+      specifiedType: const FullType(String),
+    );
+    yield r'smallUrl';
+    yield serializers.serialize(
+      object.smallUrl,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -110,30 +104,27 @@ class _$ProductImageResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.id = valueDes;
           break;
         case r'largeUrl':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.largeUrl = valueDes;
           break;
         case r'smallUrl':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.smallUrl = valueDes;
           break;
         default:

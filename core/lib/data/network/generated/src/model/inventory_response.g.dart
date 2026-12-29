@@ -8,18 +8,21 @@ part of 'inventory_response.dart';
 
 class _$InventoryResponse extends InventoryResponse {
   @override
-  final String? name;
+  final String name;
   @override
-  final String? productId;
+  final String productId;
   @override
-  final int? quantityInStock;
+  final int quantityInStock;
 
   factory _$InventoryResponse([
     void Function(InventoryResponseBuilder)? updates,
   ]) => (InventoryResponseBuilder()..update(updates))._build();
 
-  _$InventoryResponse._({this.name, this.productId, this.quantityInStock})
-    : super._();
+  _$InventoryResponse._({
+    required this.name,
+    required this.productId,
+    required this.quantityInStock,
+  }) : super._();
   @override
   InventoryResponse rebuild(void Function(InventoryResponseBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -106,9 +109,21 @@ class InventoryResponseBuilder
     final _$result =
         _$v ??
         _$InventoryResponse._(
-          name: name,
-          productId: productId,
-          quantityInStock: quantityInStock,
+          name: BuiltValueNullFieldError.checkNotNull(
+            name,
+            r'InventoryResponse',
+            'name',
+          ),
+          productId: BuiltValueNullFieldError.checkNotNull(
+            productId,
+            r'InventoryResponse',
+            'productId',
+          ),
+          quantityInStock: BuiltValueNullFieldError.checkNotNull(
+            quantityInStock,
+            r'InventoryResponse',
+            'quantityInStock',
+          ),
         );
     replace(_$result);
     return _$result;

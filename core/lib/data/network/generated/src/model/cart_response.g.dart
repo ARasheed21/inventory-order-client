@@ -8,19 +8,23 @@ part of 'cart_response.dart';
 
 class _$CartResponse extends CartResponse {
   @override
-  final String? customerId;
+  final String customerId;
   @override
-  final String? id;
+  final String id;
   @override
-  final String? productId;
+  final String productId;
   @override
-  final int? quantity;
+  final int quantity;
 
   factory _$CartResponse([void Function(CartResponseBuilder)? updates]) =>
       (CartResponseBuilder()..update(updates))._build();
 
-  _$CartResponse._({this.customerId, this.id, this.productId, this.quantity})
-    : super._();
+  _$CartResponse._({
+    required this.customerId,
+    required this.id,
+    required this.productId,
+    required this.quantity,
+  }) : super._();
   @override
   CartResponse rebuild(void Function(CartResponseBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -113,10 +117,22 @@ class CartResponseBuilder
     final _$result =
         _$v ??
         _$CartResponse._(
-          customerId: customerId,
-          id: id,
-          productId: productId,
-          quantity: quantity,
+          customerId: BuiltValueNullFieldError.checkNotNull(
+            customerId,
+            r'CartResponse',
+            'customerId',
+          ),
+          id: BuiltValueNullFieldError.checkNotNull(id, r'CartResponse', 'id'),
+          productId: BuiltValueNullFieldError.checkNotNull(
+            productId,
+            r'CartResponse',
+            'productId',
+          ),
+          quantity: BuiltValueNullFieldError.checkNotNull(
+            quantity,
+            r'CartResponse',
+            'quantity',
+          ),
         );
     replace(_$result);
     return _$result;

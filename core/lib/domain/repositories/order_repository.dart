@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 
 import '../entities/address.dart';
 import '../entities/order.dart';
+import '../entities/payment_session.dart';
 import '../failures.dart';
 
 /// One page of the customer's orders.
@@ -38,6 +39,12 @@ abstract interface class OrderRepository {
   /// The last order that waits for its payment, or `null`.
   Future<Either<Failure, Order?>> newestUnpaid();
 
+  /// Starts a payment over the amount of the order. Nothing is paid by this,
+  /// also when it fails.
+  Future<Either<Failure, PaymentSession>> startPayment(String id);
+
+  /// Pays without money, after a [SimulatedPayment]. A server that takes real
+  /// payments refuses it.
   Future<Either<Failure, Order>> pay(String id);
 
   Future<Either<Failure, Order>> cancel(String id);

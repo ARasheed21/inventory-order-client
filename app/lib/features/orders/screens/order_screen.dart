@@ -103,6 +103,16 @@ class _Status extends StatelessWidget {
   final OrderView view;
 
   static String? _explain(OrderView view) => switch (view.problem) {
+    _ when view.action == OrderAction.confirming =>
+      AppStrings.orders.confirming,
+    _ when view.action == OrderAction.checking => AppStrings.orders.checking,
+    OrderProblem.paymentUnconfirmed => AppStrings.orders.paymentUnconfirmed,
+    // Without time left, paying again is not possible.
+    OrderProblem.paymentPending =>
+      view.canPay
+          ? AppStrings.orders.paymentPending
+          : AppStrings.orders.paymentUnconfirmed,
+    OrderProblem.paymentTooLate => AppStrings.orders.paymentTooLate,
     // Unknown comes first: nobody can say yet that nothing was paid.
     OrderProblem.paymentUnknown =>
       view.canPay
@@ -111,6 +121,7 @@ class _Status extends StatelessWidget {
     OrderProblem.cancelUnknown => AppStrings.orders.cancelUnknown,
     _ when view.timeIsOver => AppStrings.orders.timeIsOver,
     OrderProblem.paymentFailed => AppStrings.orders.paymentFailed,
+    OrderProblem.paymentRefused => AppStrings.orders.paymentRefused,
     OrderProblem.cancelFailed => AppStrings.orders.cancelFailed,
     OrderProblem.cancelTooLate => AppStrings.orders.cancelTooLate,
     null => switch (view.order.status) {
@@ -128,7 +139,11 @@ class _Status extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final OrderStatus status = view.order.status;
     final String? explanation = _explain(view);
-    final bool isBad = view.problem != null || view.timeIsOver;
+    final bool isBad = switch (view.problem) {
+      OrderProblem.paymentUnconfirmed || OrderProblem.paymentPending => false,
+      null => view.timeIsOver,
+      _ => true,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -237,7 +252,12 @@ class _Actions extends ConsumerWidget {
           ),
           null => null,
         }),
-        loading: view.action == OrderAction.paying,
+        loading: switch (view.action) {
+          OrderAction.paying ||
+          OrderAction.confirming ||
+          OrderAction.checking => true,
+          OrderAction.cancelling || null => false,
+        },
         onPressed: view.canPay
             ? () => unawaited(ref.read(provider.notifier).pay())
             : null,
@@ -343,6 +363,8 @@ class _Address extends StatelessWidget {
         AppStrings.orders.deliverTo,
         style: Theme.of(context).textTheme.bodySmall,
       ),
+      if (address.recipientName case final String name) Text(name),
+      if (address.phone case final String phone) Text(phone),
       Text(address.street),
       Text(address.city),
       if (address.state case final String state) Text(state),

@@ -10,38 +10,38 @@ class _$ProductResponse extends ProductResponse {
   @override
   final String? category;
   @override
-  final String? currency;
+  final String currency;
   @override
   final String? description;
   @override
-  final String? id;
+  final String id;
   @override
-  final BuiltList<ProductImageResponse>? images;
+  final BuiltList<ProductImageResponse> images;
   @override
-  final String? name;
+  final String name;
   @override
-  final String? price;
+  final String price;
   @override
-  final int? quantityAvailable;
+  final int quantityAvailable;
   @override
-  final int? quantityInStock;
+  final int quantityInStock;
   @override
-  final int? version;
+  final int version;
 
   factory _$ProductResponse([void Function(ProductResponseBuilder)? updates]) =>
       (ProductResponseBuilder()..update(updates))._build();
 
   _$ProductResponse._({
     this.category,
-    this.currency,
+    required this.currency,
     this.description,
-    this.id,
-    this.images,
-    this.name,
-    this.price,
-    this.quantityAvailable,
-    this.quantityInStock,
-    this.version,
+    required this.id,
+    required this.images,
+    required this.name,
+    required this.price,
+    required this.quantityAvailable,
+    required this.quantityInStock,
+    required this.version,
   }) : super._();
   @override
   ProductResponse rebuild(void Function(ProductResponseBuilder) updates) =>
@@ -159,7 +159,7 @@ class ProductResponseBuilder
       _currency = $v.currency;
       _description = $v.description;
       _id = $v.id;
-      _images = $v.images?.toBuilder();
+      _images = $v.images.toBuilder();
       _name = $v.name;
       _price = $v.price;
       _quantityAvailable = $v.quantityAvailable;
@@ -190,21 +190,49 @@ class ProductResponseBuilder
           _$v ??
           _$ProductResponse._(
             category: category,
-            currency: currency,
+            currency: BuiltValueNullFieldError.checkNotNull(
+              currency,
+              r'ProductResponse',
+              'currency',
+            ),
             description: description,
-            id: id,
-            images: _images?.build(),
-            name: name,
-            price: price,
-            quantityAvailable: quantityAvailable,
-            quantityInStock: quantityInStock,
-            version: version,
+            id: BuiltValueNullFieldError.checkNotNull(
+              id,
+              r'ProductResponse',
+              'id',
+            ),
+            images: images.build(),
+            name: BuiltValueNullFieldError.checkNotNull(
+              name,
+              r'ProductResponse',
+              'name',
+            ),
+            price: BuiltValueNullFieldError.checkNotNull(
+              price,
+              r'ProductResponse',
+              'price',
+            ),
+            quantityAvailable: BuiltValueNullFieldError.checkNotNull(
+              quantityAvailable,
+              r'ProductResponse',
+              'quantityAvailable',
+            ),
+            quantityInStock: BuiltValueNullFieldError.checkNotNull(
+              quantityInStock,
+              r'ProductResponse',
+              'quantityInStock',
+            ),
+            version: BuiltValueNullFieldError.checkNotNull(
+              version,
+              r'ProductResponse',
+              'version',
+            ),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'images';
-        _images?.build();
+        images.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'ProductResponse',

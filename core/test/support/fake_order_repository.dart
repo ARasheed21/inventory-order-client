@@ -148,6 +148,16 @@ final class FakeOrderRepository implements OrderRepository {
   @override
   Future<Either<Failure, Order>> fetch(String id) => _ask('fetch $id');
 
+  /// What starting a payment answers, at once.
+  Either<Failure, PaymentSession> session = const Right(SimulatedPayment());
+  int sessions = 0;
+
+  @override
+  Future<Either<Failure, PaymentSession>> startPayment(String id) async {
+    sessions++;
+    return session;
+  }
+
   @override
   Future<Either<Failure, Order>> pay(String id) => _ask('pay $id');
 
@@ -182,6 +192,20 @@ final class FakeOrderRepository implements OrderRepository {
     final TimelineRequest request = TimelineRequest();
     timelineRequests.add(request);
     return request._answer.future;
+  }
+}
+
+/// A checkout screen; the test decides when and how it closes.
+final class FakePaymentSheet implements PaymentSheet {
+  final List<SheetPayment> opened = <SheetPayment>[];
+  Completer<PaymentSheetResult>? _result;
+
+  void close(PaymentSheetResult result) => _result!.complete(result);
+
+  @override
+  Future<PaymentSheetResult> open(SheetPayment payment) {
+    opened.add(payment);
+    return (_result = Completer<PaymentSheetResult>()).future;
   }
 }
 

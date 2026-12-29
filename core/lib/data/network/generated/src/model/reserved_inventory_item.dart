@@ -8,31 +8,36 @@ import 'package:built_value/serializer.dart';
 
 part 'reserved_inventory_item.g.dart';
 
-/// ReservedInventoryItem
+/// Stock of a product and how much of it unpaid orders hold
 ///
 /// Properties:
-/// * [name]
-/// * [productId]
-/// * [quantityAvailable]
-/// * [quantityInStock]
-/// * [quantityReserved]
+/// * [name] - Product name
+/// * [productId] - Product identifier
+/// * [quantityAvailable] - Units a customer can still order
+/// * [quantityInStock] - Units on the shelf, including reserved ones
+/// * [quantityReserved] - Units reserved by unpaid orders
 @BuiltValue()
 abstract class ReservedInventoryItem
     implements Built<ReservedInventoryItem, ReservedInventoryItemBuilder> {
+  /// Product name
   @BuiltValueField(wireName: r'name')
-  String? get name;
+  String get name;
 
+  /// Product identifier
   @BuiltValueField(wireName: r'productId')
-  String? get productId;
+  String get productId;
 
+  /// Units a customer can still order
   @BuiltValueField(wireName: r'quantityAvailable')
-  int? get quantityAvailable;
+  int get quantityAvailable;
 
+  /// Units on the shelf, including reserved ones
   @BuiltValueField(wireName: r'quantityInStock')
-  int? get quantityInStock;
+  int get quantityInStock;
 
+  /// Units reserved by unpaid orders
   @BuiltValueField(wireName: r'quantityReserved')
-  int? get quantityReserved;
+  int get quantityReserved;
 
   ReservedInventoryItem._();
 
@@ -64,41 +69,31 @@ class _$ReservedInventoryItemSerializer
     ReservedInventoryItem object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.name != null) {
-      yield r'name';
-      yield serializers.serialize(
-        object.name,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.productId != null) {
-      yield r'productId';
-      yield serializers.serialize(
-        object.productId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.quantityAvailable != null) {
-      yield r'quantityAvailable';
-      yield serializers.serialize(
-        object.quantityAvailable,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.quantityInStock != null) {
-      yield r'quantityInStock';
-      yield serializers.serialize(
-        object.quantityInStock,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.quantityReserved != null) {
-      yield r'quantityReserved';
-      yield serializers.serialize(
-        object.quantityReserved,
-        specifiedType: const FullType(int),
-      );
-    }
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
+    yield r'productId';
+    yield serializers.serialize(
+      object.productId,
+      specifiedType: const FullType(String),
+    );
+    yield r'quantityAvailable';
+    yield serializers.serialize(
+      object.quantityAvailable,
+      specifiedType: const FullType(int),
+    );
+    yield r'quantityInStock';
+    yield serializers.serialize(
+      object.quantityInStock,
+      specifiedType: const FullType(int),
+    );
+    yield r'quantityReserved';
+    yield serializers.serialize(
+      object.quantityReserved,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -130,50 +125,36 @@ class _$ReservedInventoryItemSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.name = valueDes;
           break;
         case r'productId':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.productId = valueDes;
           break;
         case r'quantityAvailable':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantityAvailable = valueDes;
           break;
         case r'quantityInStock':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantityInStock = valueDes;
           break;
         case r'quantityReserved':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantityReserved = valueDes;
           break;
         default:

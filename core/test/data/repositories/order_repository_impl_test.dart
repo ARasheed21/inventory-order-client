@@ -27,6 +27,8 @@ const Map<String, Object?> _order = <String, Object?>{
     },
   ],
   'shippingAddress': <String, Object?>{
+    'recipientName': 'Mona Ali',
+    'phone': '01001234567',
     'street': 'Tahrir Street 1',
     'city': 'Cairo',
     'state': null,
@@ -67,6 +69,8 @@ void main() {
     expect(order.total!.amount, '108.90');
     expect(order.secondsToPay, 893);
     expect(order.placedAt, DateTime.utc(2026, 12, 25, 18));
+    expect(order.address!.recipientName, 'Mona Ali');
+    expect(order.address!.phone, '01001234567');
     expect(order.address!.street, 'Tahrir Street 1');
     expect(order.address!.state, isNull);
     final OrderLine line = order.lines.single;
@@ -82,6 +86,8 @@ void main() {
         'GET /api/orders',
         (_) => const Reply(200, <String, Object?>{
           'content': <Object?>[_order],
+          'page': 0,
+          'size': 20,
           'total': 1,
         }),
       )
@@ -120,8 +126,11 @@ void main() {
       (_) => Reply(200, <String, Object?>{
         'content': <Object?>[
           _order,
-          const <String, Object?>{'status': 'PAID'},
+          // It could not be opened.
+          <String, Object?>{..._order, 'id': ''},
         ],
+        'page': 0,
+        'size': 20,
         'total': total,
       }),
     );
@@ -149,6 +158,8 @@ void main() {
       'GET /api/orders',
       (_) => const Reply(200, <String, Object?>{
         'content': <Object?>[],
+        'page': 0,
+        'size': 20,
         'total': 99,
       }),
     );
@@ -176,6 +187,8 @@ void main() {
   test('orders the cart, delivered to an address', () async {
     backend.on('POST /api/cart/checkout', (_) => const Reply(201, _order));
     final Address address = Address.validate(
+      recipientName: 'Mona Ali',
+      phone: '0100 123 4567',
       street: 'Tahrir Street 1',
       city: 'Cairo',
       postalCode: '11511',
@@ -186,6 +199,8 @@ void main() {
     expectTheOrder(_right(await orders.checkOut(address)));
     expect(backend.requests.single.body, <String, Object?>{
       'shippingAddress': <String, Object?>{
+        'recipientName': 'Mona Ali',
+        'phone': '01001234567',
         'street': 'Tahrir Street 1',
         'city': 'Cairo',
         'postalCode': '11511',
@@ -216,6 +231,38 @@ void main() {
     expect(_right(await orders.cancel('o-1')).status, OrderStatus.cancelled);
   });
 
+  test('starts a payment, for real or simulated', () async {
+    String provider = 'PAYMOB';
+    backend.on(
+      'POST /api/orders/o-1/payment-session',
+      (_) => Reply(200, <String, Object?>{
+        'provider': provider,
+        'publicKey': 'public',
+        'clientSecret': 'secret',
+      }),
+    );
+    expect(
+      _right(await orders.startPayment('o-1')),
+      isA<SheetPayment>()
+          .having((SheetPayment p) => p.publicKey, 'publicKey', 'public')
+          .having((SheetPayment p) => p.clientSecret, 'clientSecret', 'secret')
+          .having((SheetPayment p) => '$p', 'text', isNot(contains('secret'))),
+    );
+    provider = 'SIMULATED';
+    expect(_right(await orders.startPayment('o-1')), isA<SimulatedPayment>());
+
+    provider = 'ANOTHER';
+    expect((await orders.startPayment('o-1')).isLeft(), isTrue);
+    backend.on(
+      'POST /api/orders/o-1/payment-session',
+      (_) => apiError(409, 'Only orders in EGP can be paid'),
+    );
+    expect(
+      (await orders.startPayment('o-1')).getLeft().toNullable(),
+      isA<ConflictFailure>(),
+    );
+  });
+
   test('a status this version does not know is not a failure', () async {
     backend.on(
       'GET /api/orders/o-1',
@@ -228,7 +275,12 @@ void main() {
     List<Object?> content = <Object?>[_order];
     backend.on(
       'GET /api/orders',
-      (_) => Reply(200, <String, Object?>{'content': content, 'total': 1}),
+      (_) => Reply(200, <String, Object?>{
+        'content': content,
+        'page': 0,
+        'size': 1,
+        'total': 1,
+      }),
     );
     expectTheOrder(_right(await orders.newestUnpaid())!);
     expect(backend.requests.single.query, <String, String>{

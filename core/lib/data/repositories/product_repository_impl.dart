@@ -134,19 +134,17 @@ final class ProductRepositoryImpl implements ProductRepository {
 
   /// `null` for a product without an id, which could not be opened.
   Product? _toDomain(ProductResponse p) {
-    final String id = p.id ?? '';
-    if (id.isEmpty) return null;
+    if (p.id.isEmpty) return null;
     return Product(
-      id: id,
-      name: p.name ?? '',
+      id: p.id,
+      name: p.name,
       description: p.description ?? '',
-      price: p.price ?? '',
-      currency: p.currency ?? '',
+      price: p.price,
+      currency: p.currency,
       category: p.category,
-      available: p.quantityAvailable ?? 0,
+      available: p.quantityAvailable,
       images: <ProductImage>[
-        for (final ProductImageResponse i
-            in p.images ?? <ProductImageResponse>[])
+        for (final ProductImageResponse i in p.images)
           if ((_complete(i.smallUrl), _complete(i.largeUrl)) case (
             final String small,
             final String large,

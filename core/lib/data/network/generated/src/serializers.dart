@@ -16,6 +16,7 @@ import 'package:core/data/network/generated/src/model/date.dart';
 
 import 'package:core/data/network/generated/src/model/api_error.dart';
 import 'package:core/data/network/generated/src/model/audit_entry_response.dart';
+import 'package:core/data/network/generated/src/model/audit_history_page.dart';
 import 'package:core/data/network/generated/src/model/auth_response.dart';
 import 'package:core/data/network/generated/src/model/cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/cart_response.dart';
@@ -29,6 +30,7 @@ import 'package:core/data/network/generated/src/model/order_item_response.dart';
 import 'package:core/data/network/generated/src/model/order_list_response.dart';
 import 'package:core/data/network/generated/src/model/order_response.dart';
 import 'package:core/data/network/generated/src/model/order_timeline_entry.dart';
+import 'package:core/data/network/generated/src/model/payment_session_response.dart';
 import 'package:core/data/network/generated/src/model/product_image_response.dart';
 import 'package:core/data/network/generated/src/model/product_list_response.dart';
 import 'package:core/data/network/generated/src/model/product_response.dart';
@@ -41,12 +43,14 @@ import 'package:core/data/network/generated/src/model/reserved_inventory_item.da
 import 'package:core/data/network/generated/src/model/shipping_address.dart';
 import 'package:core/data/network/generated/src/model/update_cart_item_request.dart';
 import 'package:core/data/network/generated/src/model/update_product_request.dart';
+import 'package:core/data/network/generated/src/model/user_profile_response.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
   ApiError,
   AuditEntryResponse,
+  AuditHistoryPage,
   AuthResponse,
   CartItemRequest,
   CartResponse,
@@ -60,6 +64,7 @@ part 'serializers.g.dart';
   OrderListResponse,
   OrderResponse,
   OrderTimelineEntry,
+  PaymentSessionResponse,
   ProductImageResponse,
   ProductListResponse,
   ProductResponse,
@@ -72,6 +77,7 @@ part 'serializers.g.dart';
   ShippingAddress,
   UpdateCartItemRequest,
   UpdateProductRequest,
+  UserProfileResponse,
 ])
 Serializers serializers =
     (_$serializers.toBuilder()

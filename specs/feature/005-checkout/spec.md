@@ -20,7 +20,7 @@ Phase 4 of the customer app, as approved in
 
 ### Checkout
 
-- The address has a street, a city and a country, and may have a state and a postal code. Each has at
+- The address has the name and phone number of the recipient (since feature 012), a street, a city and a country, and may have a state and a postal code. Each has at
   most 255 characters. The country is a two-letter code; small letters become capitals.
 - Nothing can be ordered while the cart has a product that is gone, sold out or short, or products
   in different currencies. The cart says which it is.
@@ -61,7 +61,7 @@ Phase 4 of the customer app, as approved in
 ## Not in this phase
 
 The list of orders, its live updates and the timeline (phase 5). Until then the
-Orders tab and an empty cart lead to the newest order that can still be paid. Saved addresses, real payments.
+Orders tab and an empty cart lead to the newest order that can still be paid. Saved addresses, and real payments (feature 012).
 
 ## Contract
 

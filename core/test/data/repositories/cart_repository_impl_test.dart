@@ -40,7 +40,7 @@ void main() {
       'GET /api/cart',
       (_) => Reply(200, <Object?>[
         _item(2),
-        <String, Object?>{'productId': 'p-2', 'quantity': 1},
+        <String, Object?>{..._item(1), 'id': ''},
       ]),
     );
     expectItem(_right(await cart.items()).single, quantity: 2);

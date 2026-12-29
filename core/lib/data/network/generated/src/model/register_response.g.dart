@@ -8,23 +8,23 @@ part of 'register_response.dart';
 
 class _$RegisterResponse extends RegisterResponse {
   @override
-  final String? accessToken;
+  final String accessToken;
   @override
-  final int? expiresIn;
+  final int expiresIn;
   @override
-  final String? refreshToken;
+  final String refreshToken;
   @override
-  final String? username;
+  final String username;
 
   factory _$RegisterResponse([
     void Function(RegisterResponseBuilder)? updates,
   ]) => (RegisterResponseBuilder()..update(updates))._build();
 
   _$RegisterResponse._({
-    this.accessToken,
-    this.expiresIn,
-    this.refreshToken,
-    this.username,
+    required this.accessToken,
+    required this.expiresIn,
+    required this.refreshToken,
+    required this.username,
   }) : super._();
   @override
   RegisterResponse rebuild(void Function(RegisterResponseBuilder) updates) =>
@@ -119,10 +119,26 @@ class RegisterResponseBuilder
     final _$result =
         _$v ??
         _$RegisterResponse._(
-          accessToken: accessToken,
-          expiresIn: expiresIn,
-          refreshToken: refreshToken,
-          username: username,
+          accessToken: BuiltValueNullFieldError.checkNotNull(
+            accessToken,
+            r'RegisterResponse',
+            'accessToken',
+          ),
+          expiresIn: BuiltValueNullFieldError.checkNotNull(
+            expiresIn,
+            r'RegisterResponse',
+            'expiresIn',
+          ),
+          refreshToken: BuiltValueNullFieldError.checkNotNull(
+            refreshToken,
+            r'RegisterResponse',
+            'refreshToken',
+          ),
+          username: BuiltValueNullFieldError.checkNotNull(
+            username,
+            r'RegisterResponse',
+            'username',
+          ),
         );
     replace(_$result);
     return _$result;

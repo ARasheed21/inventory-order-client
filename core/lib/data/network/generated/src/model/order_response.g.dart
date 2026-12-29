@@ -8,40 +8,40 @@ part of 'order_response.dart';
 
 class _$OrderResponse extends OrderResponse {
   @override
-  final DateTime? createdAt;
+  final DateTime createdAt;
   @override
-  final String? currency;
+  final String currency;
   @override
-  final String? customerId;
+  final String customerId;
   @override
-  final String? id;
+  final String id;
   @override
-  final BuiltList<OrderItemResponse>? items;
+  final BuiltList<OrderItemResponse> items;
   @override
-  final int? reservationSecondsRemaining;
+  final int reservationSecondsRemaining;
   @override
-  final DateTime? reservedUntil;
+  final DateTime reservedUntil;
   @override
-  final ShippingAddress? shippingAddress;
+  final ShippingAddress shippingAddress;
   @override
-  final String? status;
+  final String status;
   @override
-  final num? totalAmount;
+  final num totalAmount;
 
   factory _$OrderResponse([void Function(OrderResponseBuilder)? updates]) =>
       (OrderResponseBuilder()..update(updates))._build();
 
   _$OrderResponse._({
-    this.createdAt,
-    this.currency,
-    this.customerId,
-    this.id,
-    this.items,
-    this.reservationSecondsRemaining,
-    this.reservedUntil,
-    this.shippingAddress,
-    this.status,
-    this.totalAmount,
+    required this.createdAt,
+    required this.currency,
+    required this.customerId,
+    required this.id,
+    required this.items,
+    required this.reservationSecondsRemaining,
+    required this.reservedUntil,
+    required this.shippingAddress,
+    required this.status,
+    required this.totalAmount,
   }) : super._();
   @override
   OrderResponse rebuild(void Function(OrderResponseBuilder) updates) =>
@@ -160,10 +160,10 @@ class OrderResponseBuilder
       _currency = $v.currency;
       _customerId = $v.customerId;
       _id = $v.id;
-      _items = $v.items?.toBuilder();
+      _items = $v.items.toBuilder();
       _reservationSecondsRemaining = $v.reservationSecondsRemaining;
       _reservedUntil = $v.reservedUntil;
-      _shippingAddress = $v.shippingAddress?.toBuilder();
+      _shippingAddress = $v.shippingAddress.toBuilder();
       _status = $v.status;
       _totalAmount = $v.totalAmount;
       _$v = null;
@@ -190,25 +190,57 @@ class OrderResponseBuilder
       _$result =
           _$v ??
           _$OrderResponse._(
-            createdAt: createdAt,
-            currency: currency,
-            customerId: customerId,
-            id: id,
-            items: _items?.build(),
-            reservationSecondsRemaining: reservationSecondsRemaining,
-            reservedUntil: reservedUntil,
-            shippingAddress: _shippingAddress?.build(),
-            status: status,
-            totalAmount: totalAmount,
+            createdAt: BuiltValueNullFieldError.checkNotNull(
+              createdAt,
+              r'OrderResponse',
+              'createdAt',
+            ),
+            currency: BuiltValueNullFieldError.checkNotNull(
+              currency,
+              r'OrderResponse',
+              'currency',
+            ),
+            customerId: BuiltValueNullFieldError.checkNotNull(
+              customerId,
+              r'OrderResponse',
+              'customerId',
+            ),
+            id: BuiltValueNullFieldError.checkNotNull(
+              id,
+              r'OrderResponse',
+              'id',
+            ),
+            items: items.build(),
+            reservationSecondsRemaining: BuiltValueNullFieldError.checkNotNull(
+              reservationSecondsRemaining,
+              r'OrderResponse',
+              'reservationSecondsRemaining',
+            ),
+            reservedUntil: BuiltValueNullFieldError.checkNotNull(
+              reservedUntil,
+              r'OrderResponse',
+              'reservedUntil',
+            ),
+            shippingAddress: shippingAddress.build(),
+            status: BuiltValueNullFieldError.checkNotNull(
+              status,
+              r'OrderResponse',
+              'status',
+            ),
+            totalAmount: BuiltValueNullFieldError.checkNotNull(
+              totalAmount,
+              r'OrderResponse',
+              'totalAmount',
+            ),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'items';
-        _items?.build();
+        items.build();
 
         _$failedField = 'shippingAddress';
-        _shippingAddress?.build();
+        shippingAddress.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'OrderResponse',

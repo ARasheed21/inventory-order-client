@@ -8,20 +8,24 @@ part of 'product_list_response.dart';
 
 class _$ProductListResponse extends ProductListResponse {
   @override
-  final BuiltList<ProductResponse>? content;
+  final BuiltList<ProductResponse> content;
   @override
-  final int? page;
+  final int page;
   @override
-  final int? size;
+  final int size;
   @override
-  final int? total;
+  final int total;
 
   factory _$ProductListResponse([
     void Function(ProductListResponseBuilder)? updates,
   ]) => (ProductListResponseBuilder()..update(updates))._build();
 
-  _$ProductListResponse._({this.content, this.page, this.size, this.total})
-    : super._();
+  _$ProductListResponse._({
+    required this.content,
+    required this.page,
+    required this.size,
+    required this.total,
+  }) : super._();
   @override
   ProductListResponse rebuild(
     void Function(ProductListResponseBuilder) updates,
@@ -92,7 +96,7 @@ class ProductListResponseBuilder
   ProductListResponseBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _content = $v.content?.toBuilder();
+      _content = $v.content.toBuilder();
       _page = $v.page;
       _size = $v.size;
       _total = $v.total;
@@ -120,16 +124,28 @@ class ProductListResponseBuilder
       _$result =
           _$v ??
           _$ProductListResponse._(
-            content: _content?.build(),
-            page: page,
-            size: size,
-            total: total,
+            content: content.build(),
+            page: BuiltValueNullFieldError.checkNotNull(
+              page,
+              r'ProductListResponse',
+              'page',
+            ),
+            size: BuiltValueNullFieldError.checkNotNull(
+              size,
+              r'ProductListResponse',
+              'size',
+            ),
+            total: BuiltValueNullFieldError.checkNotNull(
+              total,
+              r'ProductListResponse',
+              'total',
+            ),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'content';
-        _content?.build();
+        content.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
           r'ProductListResponse',

@@ -11,24 +11,28 @@ part 'cart_response.g.dart';
 /// Cart item returned to the client
 ///
 /// Properties:
-/// * [customerId]
-/// * [id]
-/// * [productId]
-/// * [quantity]
+/// * [customerId] - Username of the owner
+/// * [id] - Cart item identifier
+/// * [productId] - Product identifier
+/// * [quantity] - Quantity in the cart
 @BuiltValue()
 abstract class CartResponse
     implements Built<CartResponse, CartResponseBuilder> {
+  /// Username of the owner
   @BuiltValueField(wireName: r'customerId')
-  String? get customerId;
+  String get customerId;
 
+  /// Cart item identifier
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  String get id;
 
+  /// Product identifier
   @BuiltValueField(wireName: r'productId')
-  String? get productId;
+  String get productId;
 
+  /// Quantity in the cart
   @BuiltValueField(wireName: r'quantity')
-  int? get quantity;
+  int get quantity;
 
   CartResponse._();
 
@@ -53,34 +57,26 @@ class _$CartResponseSerializer implements PrimitiveSerializer<CartResponse> {
     CartResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.customerId != null) {
-      yield r'customerId';
-      yield serializers.serialize(
-        object.customerId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.productId != null) {
-      yield r'productId';
-      yield serializers.serialize(
-        object.productId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.quantity != null) {
-      yield r'quantity';
-      yield serializers.serialize(
-        object.quantity,
-        specifiedType: const FullType(int),
-      );
-    }
+    yield r'customerId';
+    yield serializers.serialize(
+      object.customerId,
+      specifiedType: const FullType(String),
+    );
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'productId';
+    yield serializers.serialize(
+      object.productId,
+      specifiedType: const FullType(String),
+    );
+    yield r'quantity';
+    yield serializers.serialize(
+      object.quantity,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -112,40 +108,33 @@ class _$CartResponseSerializer implements PrimitiveSerializer<CartResponse> {
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.customerId = valueDes;
           break;
         case r'id':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.id = valueDes;
           break;
         case r'productId':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.productId = valueDes;
           break;
         case r'quantity':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.quantity = valueDes;
           break;
         default:

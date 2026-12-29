@@ -18,11 +18,11 @@ abstract class OrderTimelineEntry
     implements Built<OrderTimelineEntry, OrderTimelineEntryBuilder> {
   /// When it got that status
   @BuiltValueField(wireName: r'at')
-  DateTime? get at;
+  DateTime get at;
 
   /// Status the order got
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  String get status;
 
   OrderTimelineEntry._();
 
@@ -50,20 +50,16 @@ class _$OrderTimelineEntrySerializer
     OrderTimelineEntry object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.at != null) {
-      yield r'at';
-      yield serializers.serialize(
-        object.at,
-        specifiedType: const FullType(DateTime),
-      );
-    }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'at';
+    yield serializers.serialize(
+      object.at,
+      specifiedType: const FullType(DateTime),
+    );
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -95,20 +91,18 @@ class _$OrderTimelineEntrySerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(DateTime),
+                    specifiedType: const FullType(DateTime),
                   )
-                  as DateTime?;
-          if (valueDes == null) continue;
+                  as DateTime;
           result.at = valueDes;
           break;
         case r'status':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.status = valueDes;
           break;
         default:

@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:fpdart/fpdart.dart' hide Order;
 import 'package:riverpod/riverpod.dart';
 import 'package:test/test.dart';
 
@@ -21,6 +22,7 @@ void main() {
   late FakeAuthRepository login;
   late FakeOrderRepository server;
   late FakeOrderFeed feed;
+  late FakePaymentSheet sheet;
   late ProviderContainer container;
   late ProviderSubscription<AsyncState<OrderView>> page;
 
@@ -33,11 +35,13 @@ void main() {
     login = FakeAuthRepository()..current = _sessionOf('alice');
     server = FakeOrderRepository();
     feed = FakeOrderFeed();
+    sheet = FakePaymentSheet();
     container = ProviderContainer(
       overrides: <Override>[
         authRepositoryProvider.overrideWithValue(login),
         orderRepositoryProvider.overrideWithValue(server),
         orderFeedProvider.overrideWithValue(feed),
+        paymentSheetProvider.overrideWithValue(sheet),
       ],
     );
   });
@@ -62,11 +66,13 @@ void main() {
   }
 
   void reply(FakeTime time, Order order) {
+    time.flushMicrotasks();
     server.last.answer(order);
     time.elapse(Duration.zero);
   }
 
   void lose(FakeTime time, [Failure failure = const NetworkFailure()]) {
+    time.flushMicrotasks();
     server.last.fail(failure);
     time.elapse(Duration.zero);
   }
@@ -304,6 +310,7 @@ void main() {
           ..pay()
           ..pay()
           ..cancel();
+        time.flushMicrotasks();
         expect(server.requests.map((OrderRequest r) => r.call), <String>[
           'fetch o-1',
           'pay o-1',
@@ -426,6 +433,261 @@ void main() {
     });
   });
 
+  group('paying on the checkout screen', () {
+    const SheetPayment session = SheetPayment(
+      publicKey: 'public',
+      clientSecret: 'secret',
+    );
+    setUp(() => server.session = const Right(session));
+
+    /// Taps Pay and leaves the checkout screen with [result].
+    void pay(FakeTime time, PaymentSheetResult result) {
+      notifier().pay();
+      time.flushMicrotasks();
+      sheet.close(result);
+      time.flushMicrotasks();
+    }
+
+    int loads() => server.requests.length;
+
+    test('opens it with the keys of the server, and pays nothing itself', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        notifier()
+          ..pay()
+          ..pay();
+        time.flushMicrotasks();
+        expect(sheet.opened, <SheetPayment>[session]);
+        expect(server.sessions, 1);
+        expect(view().action, OrderAction.paying);
+        expect(loads(), 1);
+      });
+    });
+
+    test('is paid only when the server says so', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        expect(view().action, OrderAction.confirming);
+        expect(view().canPay, isFalse);
+        reply(time, pending(800));
+        expect(view().action, OrderAction.confirming);
+        expect(view().order.status, OrderStatus.pending);
+
+        time.elapse(const Duration(seconds: 2));
+        expect(loads(), 3);
+        reply(time, having(OrderStatus.paid));
+        expect(view().action, isNull);
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+        time.elapse(const Duration(minutes: 1));
+        expect(loads(), 3);
+      });
+    });
+
+    test('a live message ends the wait early', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        reply(time, pending());
+        hint(time, OrderEvent.paid);
+        expect(loads(), 3);
+        reply(time, having(OrderStatus.paid));
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('a message during a load asks once more', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        hint(time, OrderEvent.paid);
+        reply(time, pending());
+        expect(loads(), 3);
+      });
+    });
+
+    /// Until the page stops to wait.
+    void waitInVain(FakeTime time, {int seconds = 700}) {
+      for (int i = 0; i < 20 && view().action != null; i++) {
+        reply(time, pending(seconds));
+        time.elapse(const Duration(seconds: 2));
+      }
+    }
+
+    test('that is not confirmed in time cannot be paid again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        waitInVain(time);
+        expect(view().problem, OrderProblem.paymentUnconfirmed);
+        expect(view().canPay, isFalse);
+        expect(view().canCancel, isFalse);
+        final int before = server.sessions;
+        notifier().pay();
+        time.flushMicrotasks();
+        expect(server.sessions, before);
+
+        hint(time, OrderEvent.paid);
+        reply(time, having(OrderStatus.paid));
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('is still known when the customer comes back to the page', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        waitInVain(time);
+        page.close();
+        time.elapse(const Duration(seconds: 5));
+        page = container.listen(orderNotifierProvider('o-1'), (_, _) {});
+        time.elapse(Duration.zero);
+        expect(view().problem, OrderProblem.paymentUnconfirmed);
+
+        page.close();
+        notifier().refresh();
+        reply(time, having(OrderStatus.paid));
+        time.elapse(Duration.zero);
+        expect(feed.watched, isEmpty, reason: 'nothing to wait for');
+      });
+    });
+
+    test('without a connection is not confirmed, and not failed', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        for (int i = 0; i < 20 && view().action != null; i++) {
+          lose(time);
+          time.elapse(const Duration(seconds: 2));
+        }
+        expect(view().problem, OrderProblem.paymentUnconfirmed);
+        expect(view().outdated, isTrue);
+      });
+    });
+
+    test('that is not finished can be paid again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.pending);
+        waitInVain(time);
+        expect(view().problem, OrderProblem.paymentPending);
+        expect(view().canPay, isTrue);
+      });
+    });
+
+    test('too late for the order speaks of a refund', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        waitInVain(time, seconds: 1);
+        reply(time, having(OrderStatus.cancelled));
+        expect(view().problem, OrderProblem.paymentTooLate);
+      });
+    });
+
+    test('closing it is no problem, and it can be opened again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.closed);
+        expect(view().action, OrderAction.checking);
+        expect(view().canPay, isFalse);
+        reply(time, pending(500));
+        for (int i = 0; i < 3; i++) {
+          time.elapse(const Duration(seconds: 2));
+          if (view().action != null) reply(time, pending(500));
+        }
+        expect(view().action, isNull);
+        expect(view().problem, isNull);
+        expect(view().secondsLeft, isNotNull);
+        expect(view().canPay, isTrue);
+        notifier().pay();
+        time.flushMicrotasks();
+        expect(sheet.opened, hasLength(2));
+      });
+    });
+
+    test('closing it after paying does not offer to pay again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.closed);
+        reply(time, pending());
+        expect(view().canPay, isFalse);
+        hint(time, OrderEvent.paid);
+        reply(time, having(OrderStatus.paid));
+        expect(view().action, isNull);
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('an order that turns out to be paid is no problem', () {
+      timed((FakeTime time) {
+        server.session = const Left(ConflictFailure());
+        open(time, answer: pending());
+        notifier().pay();
+        reply(time, having(OrderStatus.paid));
+        expect(sheet.opened, isEmpty);
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('a refused card can be tried again', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.failed);
+        reply(time, pending(500));
+        expect(view().problem, OrderProblem.paymentFailed);
+        expect(view().canPay, isTrue);
+      });
+    });
+
+    test('a failure of the screen does not hide a payment', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.failed);
+        reply(time, having(OrderStatus.paid));
+        expect(view().problem, isNull);
+        expect(view().order.status, OrderStatus.paid);
+      });
+    });
+
+    test('does not open when the payment did not start', () {
+      timed((FakeTime time) {
+        server.session = const Left(NetworkFailure());
+        open(time, answer: pending());
+        notifier().pay();
+        lose(time);
+        expect(sheet.opened, isEmpty);
+        expect(view().problem, OrderProblem.paymentFailed);
+
+        server.session = const Left(ConflictFailure());
+        notifier().pay();
+        reply(time, pending());
+        expect(view().problem, OrderProblem.paymentRefused);
+
+        notifier().pay();
+        reply(time, pending(0));
+        expect(view().problem, isNull);
+        expect(view().timeIsOver, isTrue);
+      });
+    });
+
+    test('ends with the login', () {
+      timed((FakeTime time) {
+        open(time, answer: pending());
+        pay(time, PaymentSheetResult.completed);
+        reply(time, pending());
+        login.become(null);
+        time.elapse(const Duration(minutes: 1));
+        expect(state().isLoading, isTrue);
+        expect(loads(), 2);
+      });
+    });
+  });
+
   group('cancelling', () {
     test('is not an expired reservation', () {
       timed((FakeTime time) {
@@ -467,6 +729,7 @@ void main() {
     timed((FakeTime time) {
       open(time, answer: pending());
       notifier().pay();
+      time.flushMicrotasks();
       final OrderRequest payment = server.last;
       login.become(null);
       time.elapse(Duration.zero);

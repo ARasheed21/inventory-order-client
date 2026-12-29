@@ -22,19 +22,19 @@ abstract class OrderListResponse
     implements Built<OrderListResponse, OrderListResponseBuilder> {
   /// Orders on this page
   @BuiltValueField(wireName: r'content')
-  BuiltList<OrderResponse>? get content;
+  BuiltList<OrderResponse> get content;
 
   /// Current page number (0-based)
   @BuiltValueField(wireName: r'page')
-  int? get page;
+  int get page;
 
   /// Page size
   @BuiltValueField(wireName: r'size')
-  int? get size;
+  int get size;
 
   /// Total number of matching orders
   @BuiltValueField(wireName: r'total')
-  int? get total;
+  int get total;
 
   OrderListResponse._();
 
@@ -62,34 +62,26 @@ class _$OrderListResponseSerializer
     OrderListResponse object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.content != null) {
-      yield r'content';
-      yield serializers.serialize(
-        object.content,
-        specifiedType: const FullType(BuiltList, [FullType(OrderResponse)]),
-      );
-    }
-    if (object.page != null) {
-      yield r'page';
-      yield serializers.serialize(
-        object.page,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.size != null) {
-      yield r'size';
-      yield serializers.serialize(
-        object.size,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.total != null) {
-      yield r'total';
-      yield serializers.serialize(
-        object.total,
-        specifiedType: const FullType(int),
-      );
-    }
+    yield r'content';
+    yield serializers.serialize(
+      object.content,
+      specifiedType: const FullType(BuiltList, [FullType(OrderResponse)]),
+    );
+    yield r'page';
+    yield serializers.serialize(
+      object.page,
+      specifiedType: const FullType(int),
+    );
+    yield r'size';
+    yield serializers.serialize(
+      object.size,
+      specifiedType: const FullType(int),
+    );
+    yield r'total';
+    yield serializers.serialize(
+      object.total,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -121,42 +113,29 @@ class _$OrderListResponseSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(BuiltList, [
+                    specifiedType: const FullType(BuiltList, [
                       FullType(OrderResponse),
                     ]),
                   )
-                  as BuiltList<OrderResponse>?;
-          if (valueDes == null) continue;
+                  as BuiltList<OrderResponse>;
           result.content.replace(valueDes);
           break;
         case r'page':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.page = valueDes;
           break;
         case r'size':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.size = valueDes;
           break;
         case r'total':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.total = valueDes;
           break;
         default:

@@ -44,5 +44,24 @@ final orderFeedProvider = Provider<OrderFeed>.internal(
 @Deprecated('Will be removed in 3.0. Use Ref instead')
 // ignore: unused_element
 typedef OrderFeedRef = ProviderRef<OrderFeed>;
+String _$paymentSheetHash() => r'08438945c101ab11182d54dc048d0942c0b8dcae';
+
+/// The checkout screen registered by `configureCore`; tests override it.
+///
+/// Copied from [paymentSheet].
+@ProviderFor(paymentSheet)
+final paymentSheetProvider = Provider<PaymentSheet>.internal(
+  paymentSheet,
+  name: r'paymentSheetProvider',
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$paymentSheetHash,
+  dependencies: null,
+  allTransitiveDependencies: null,
+);
+
+@Deprecated('Will be removed in 3.0. Use Ref instead')
+// ignore: unused_element
+typedef PaymentSheetRef = ProviderRef<PaymentSheet>;
 // ignore_for_file: type=lint
 // ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

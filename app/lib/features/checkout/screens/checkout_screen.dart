@@ -26,6 +26,8 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  final TextEditingController _recipientName = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
   final TextEditingController _street = TextEditingController();
   final TextEditingController _city = TextEditingController();
   final TextEditingController _state = TextEditingController();
@@ -49,6 +51,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   void dispose() {
+    _recipientName.dispose();
+    _phone.dispose();
     _street.dispose();
     _city.dispose();
     _state.dispose();
@@ -58,6 +62,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Either<ValidationFailure, Address> _address() => Address.validate(
+    recipientName: _recipientName.text,
+    phone: _phone.text,
     street: _street.text,
     city: _city.text,
     state: _state.text,
@@ -171,6 +177,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     ),
     const SizedBox(height: AppSpacing.md),
     _field(
+      'recipientName',
+      _recipientName,
+      AppStrings.checkout.recipientName,
+      AutofillHints.name,
+    ),
+    _field(
+      'phone',
+      _phone,
+      AppStrings.checkout.phone,
+      AutofillHints.telephoneNumber,
+      hint: AppStrings.checkout.phoneHint,
+      keyboardType: TextInputType.phone,
+    ),
+    _field(
       'street',
       _street,
       AppStrings.checkout.street,
@@ -205,12 +225,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     String label,
     String autofillHint, {
     String? hint,
+    TextInputType? keyboardType,
     bool isLast = false,
   }) => AppFormField(
     key: Key('${name}Field'),
     controller: controller,
     label: label,
     hint: hint,
+    keyboardType: keyboardType,
     validator: (_) => _error(name),
     autofillHints: <String>[autofillHint],
     textInputAction: isLast ? TextInputAction.done : TextInputAction.next,

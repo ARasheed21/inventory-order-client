@@ -17,6 +17,7 @@ import '../domain/repositories/cart_repository.dart';
 import '../domain/repositories/device_repository.dart';
 import '../domain/repositories/order_feed.dart';
 import '../domain/repositories/order_repository.dart';
+import '../domain/repositories/payment_sheet.dart';
 import '../domain/repositories/product_repository.dart';
 import '../infrastructure/config/env_config.dart';
 
@@ -33,15 +34,18 @@ final GetIt getIt = GetIt.instance;
 /// configured. Platform packages use it to install certificate pinning
 /// (Constitution VIII, FR-013) without pulling `dart:io` into core.
 /// [savedData] keeps products and orders for the time without a connection;
-/// without one, nothing outlives the app.
+/// without one, nothing outlives the app. [paymentSheet] opens the checkout
+/// screen of the payment service.
 Future<void> configureCore({
   required EnvironmentConfig config,
   required CredentialStore credentialStore,
   SavedDataStore savedData = const NoSavedData(),
   Reporter reporter = const ConsoleReporter(),
   Analytics analytics = const NoAnalytics(),
+  PaymentSheet paymentSheet = const NoPaymentSheet(),
   void Function(Dio dio)? onDioBuilt,
 }) async {
+  getIt.registerSingleton<PaymentSheet>(paymentSheet);
   getIt.registerSingleton<EnvironmentConfig>(config);
   getIt.registerSingleton<Reporter>(reporter);
   getIt.registerSingleton<Analytics>(analytics);

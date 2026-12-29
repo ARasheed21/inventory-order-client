@@ -20,23 +20,23 @@ part 'api_error.g.dart';
 abstract class ApiError implements Built<ApiError, ApiErrorBuilder> {
   /// Short error category
   @BuiltValueField(wireName: r'error')
-  String? get error;
+  String get error;
 
   /// Human-readable detail message
   @BuiltValueField(wireName: r'message')
-  String? get message;
+  String get message;
 
   /// Request path that produced the error
   @BuiltValueField(wireName: r'path')
-  String? get path;
+  String get path;
 
   /// HTTP status code
   @BuiltValueField(wireName: r'status')
-  int? get status;
+  int get status;
 
   /// ISO-8601 timestamp of when the error occurred
   @BuiltValueField(wireName: r'timestamp')
-  String? get timestamp;
+  String get timestamp;
 
   ApiError._();
 
@@ -61,41 +61,31 @@ class _$ApiErrorSerializer implements PrimitiveSerializer<ApiError> {
     ApiError object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.error != null) {
-      yield r'error';
-      yield serializers.serialize(
-        object.error,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.message != null) {
-      yield r'message';
-      yield serializers.serialize(
-        object.message,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.path != null) {
-      yield r'path';
-      yield serializers.serialize(
-        object.path,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.timestamp != null) {
-      yield r'timestamp';
-      yield serializers.serialize(
-        object.timestamp,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'error';
+    yield serializers.serialize(
+      object.error,
+      specifiedType: const FullType(String),
+    );
+    yield r'message';
+    yield serializers.serialize(
+      object.message,
+      specifiedType: const FullType(String),
+    );
+    yield r'path';
+    yield serializers.serialize(
+      object.path,
+      specifiedType: const FullType(String),
+    );
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(int),
+    );
+    yield r'timestamp';
+    yield serializers.serialize(
+      object.timestamp,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -127,50 +117,42 @@ class _$ApiErrorSerializer implements PrimitiveSerializer<ApiError> {
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.error = valueDes;
           break;
         case r'message':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.message = valueDes;
           break;
         case r'path':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.path = valueDes;
           break;
         case r'status':
           final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType.nullable(int),
-                  )
-                  as int?;
-          if (valueDes == null) continue;
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.status = valueDes;
           break;
         case r'timestamp':
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.timestamp = valueDes;
           break;
         default:

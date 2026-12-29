@@ -22,6 +22,8 @@ const Map<String, Object?> _lamp = <String, Object?>{
   'category': 'Lighting',
   'quantityInStock': 25,
   'quantityAvailable': 22,
+  'images': <Object?>[],
+  'version': 0,
 };
 
 Reply _page(List<Object?> content, {int total = 1, int page = 0}) =>
@@ -80,17 +82,23 @@ void main() {
   });
 
   group('photos', () {
-    Future<List<ProductImage>> read(Object? images, {String base = ''}) async {
+    Future<List<ProductImage>> read(
+      List<Object?> images, {
+      String base = '',
+    }) async {
       backend.on(
         'GET /api/products/p-1',
-        (_) => Reply(200, <String, Object?>{..._lamp, 'images': ?images}),
+        (_) => Reply(200, <String, Object?>{..._lamp, 'images': images}),
       );
       start(slash: base);
       return _right(await products.fetch('p-1')).images;
     }
 
-    Map<String, String?> urls(String? small, String? large) =>
-        <String, String?>{'id': 'a', 'smallUrl': small, 'largeUrl': large};
+    Map<String, Object?> urls(String small, String large) => <String, Object?>{
+      'id': 'a',
+      'smallUrl': small,
+      'largeUrl': large,
+    };
 
     test('get complete addresses, in the order of the server', () async {
       final List<ProductImage> images = await read(<Object?>[
@@ -122,16 +130,12 @@ void main() {
           urls('http://cdn.test/s.jpg', 'http://cdn.test/l.jpg'),
           urls('images/b/small', 'images/b/large'),
           urls('//cdn.test/s.jpg', '//cdn.test/l.jpg'),
-          urls('/images/b/small', null),
+          urls('/images/b/small', ''),
           urls('', ''),
           urls('https://', 'https://'),
         ]),
         isEmpty,
       );
-    });
-
-    test('are missing when an older server sends none', () async {
-      expect(await read(null), isEmpty);
     });
 
     test('are there after a restart', () async {

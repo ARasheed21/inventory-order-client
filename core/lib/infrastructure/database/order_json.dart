@@ -20,6 +20,8 @@ String encodeOrder(Order order) => jsonEncode(<String, Object?>{
   'total': _encodeMoney(order.total),
   'address': switch (order.address) {
     final Address address => <String, Object?>{
+      'recipientName': address.recipientName,
+      'phone': address.phone,
       'street': address.street,
       'city': address.city,
       'state': address.state,
@@ -97,6 +99,15 @@ Address? _decodeAddress(Object? json) => switch (json) {
     'country': final String country,
   } =>
     Address(
+      // Orders saved by older versions of the app have neither.
+      recipientName: switch (json['recipientName']) {
+        final String name => name,
+        _ => null,
+      },
+      phone: switch (json['phone']) {
+        final String phone => phone,
+        _ => null,
+      },
       street: street,
       city: city,
       state: state,

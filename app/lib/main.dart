@@ -13,6 +13,7 @@ import 'config/app_env.dart';
 import 'config/certificate_pinning.dart';
 import 'config/credential_store.dart';
 import 'config/observability.dart';
+import 'config/payments.dart';
 import 'config/push.dart';
 import 'config/router.dart';
 import 'config/saved_data.dart';
@@ -42,6 +43,7 @@ Future<void> main() async {
     savedData: openSavedData(),
     reporter: telemetry,
     analytics: telemetry,
+    paymentSheet: const PaymobSheet(),
   );
 
   final PushMessages push = await startPush(telemetry);
