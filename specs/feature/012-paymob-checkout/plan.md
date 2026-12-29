@@ -24,4 +24,4 @@
 - [x] 3. Name and phone in the address, the form, the order page and the saved orders
 - [x] 4. `PaymentSession`, `PaymentSheet` and the flow in `OrderNotifier`
 - [x] 5. `PaymobSheet`, Android setup
-- [ ] 6. A test card pays an order on the emulator, with test keys in the backend. The wallet is left out for now
+- [x] 6. A test card pays an order on the emulator, with test keys in the backend. The wallet is left out for now
