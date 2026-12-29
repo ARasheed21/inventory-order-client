@@ -1,4 +1,5 @@
 import 'package:core/core.dart';
+import 'package:flutter_paymob_sdk/flutter_paymob_sdk.dart';
 import 'package:flutter/material.dart';
 import 'package:inventory_app/config/payments.dart';
 
@@ -23,6 +24,11 @@ class _CheckState extends State<_Check> {
         ),
       );
       debugPrint('PAYMOB-CHECK result ${r.name}');
+      final PaymobPaymentResult raw = await PaymobService().payWithPaymob(
+        publicKey: 'egy_pk_test_none',
+        clientSecret: 'egy_csk_test_none',
+      );
+      debugPrint('PAYMOB-CHECK raw $raw');
       setState(() => text = 'result: ${r.name}');
     });
   }
