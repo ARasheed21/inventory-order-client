@@ -1,10 +1,12 @@
 import 'package:app_push_firebase/app_push_firebase.dart';
+import 'package:app_remote_settings_firebase/app_remote_settings_firebase.dart';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventory_app/config/photo_cache.dart';
 import 'package:inventory_app/config/push.dart';
+import 'package:inventory_app/config/remote_settings.dart';
 import 'package:inventory_app/main.dart';
 
 import 'fake_auth_repository.dart';
@@ -37,12 +39,18 @@ Future<void> pumpApp(
   PushMessages push = const NoPushMessages(),
   FakePushMemory? pushMemory,
   FakeDeviceRepository? devices,
+  RemoteSettings? settings,
+  int build = 0,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
         analyticsProvider.overrideWithValue(analytics),
         pushMessagesProvider.overrideWithValue(push),
+        remoteSettingsProvider.overrideWithValue(
+          settings ?? FixedRemoteSettings(),
+        ),
+        buildNumberProvider.overrideWithValue(build),
         pushMemoryProvider.overrideWithValue(pushMemory ?? FakePushMemory()),
         deviceRepositoryProvider.overrideWithValue(
           devices ?? FakeDeviceRepository(),

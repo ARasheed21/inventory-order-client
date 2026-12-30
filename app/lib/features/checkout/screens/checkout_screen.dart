@@ -7,11 +7,14 @@ import 'package:go_router/go_router.dart';
 
 import 'package:core/core.dart';
 
+import '../../../config/remote_settings.dart';
 import '../../../config/router.dart';
 import '../../../widgets/app_form_field.dart';
 import '../../../widgets/form_banner.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
+import '../../../widgets/payments_paused.dart';
+import '../../../widgets/shop_notice.dart';
 import '../../../widgets/submit_button.dart';
 import '../../orders/widgets/unpaid_order_link.dart';
 
@@ -75,7 +78,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _address().fold((ValidationFailure f) => f.fields[field], (_) => null);
 
   Future<void> _submit() async {
-    if (_placing.isLoading) return;
+    // The keyboard can submit the form too.
+    if (_placing.isLoading || !ref.read(paymentsEnabledProvider)) return;
     final BuildContext? wrong = _form.currentState!
         .validateGranularly()
         .firstOrNull
@@ -122,6 +126,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Widget _content(Cart cart) {
     final bool loading = _placing.isLoading;
+    final bool canPay = ref.watch(paymentsEnabledProvider);
     final Failure? failure = _placing.when(
       loading: () => null,
       data: (_) => null,
@@ -137,6 +142,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            const ShopNotice(margin: EdgeInsets.only(bottom: AppSpacing.md)),
             if (obstacle != null) ...<Widget>[
               if (failure == null)
                 Text(AppStrings.checkout.reason(obstacle))
@@ -152,7 +158,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   '${AppStrings.shop.price(total.amount, total.currency)}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-              Text(AppStrings.checkout.timeToPay),
+              if (canPay)
+                Text(AppStrings.checkout.timeToPay)
+              else
+                const PaymentsPaused(),
               const SizedBox(height: AppSpacing.md),
               // Beside the button, where the customer looks after the tap.
               if (failure != null) FormBanner(failure.details),
@@ -161,7 +170,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 key: const Key('placeOrder'),
                 label: AppStrings.checkout.placeOrder,
                 loading: loading,
-                onPressed: () => unawaited(_submit()),
+                onPressed: canPay ? () => unawaited(_submit()) : null,
               ),
             ],
           ],

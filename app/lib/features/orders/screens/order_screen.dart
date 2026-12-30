@@ -6,10 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:core/core.dart';
 
+import '../../../config/payments.dart';
+import '../../../config/remote_settings.dart';
 import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
 import '../../../widgets/on_resume.dart';
 import '../../../widgets/outdated_note.dart';
+import '../../../widgets/payments_paused.dart';
 import '../../../widgets/submit_button.dart';
 import '../../notifications/widgets/push_offer_line.dart';
 import '../widgets/order_timeline.dart';
@@ -241,39 +244,49 @@ class _Actions extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    children: <Widget>[
-      SubmitButton(
-        key: const Key('payOrder'),
-        label: AppStrings.orders.pay(switch (view.order.total) {
-          final Money total => AppStrings.shop.price(
-            total.amount,
-            total.currency,
-          ),
-          null => null,
-        }),
-        loading: switch (view.action) {
-          OrderAction.paying ||
-          OrderAction.confirming ||
-          OrderAction.checking => true,
-          OrderAction.cancelling || null => false,
-        },
-        onPressed: view.canPay
-            ? () => unawaited(ref.read(provider.notifier).pay())
-            : null,
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      SubmitButton(
-        key: const Key('cancelOrder'),
-        label: AppStrings.orders.cancel,
-        isMain: false,
-        loading: view.action == OrderAction.cancelling,
-        onPressed: view.canCancel
-            ? () => unawaited(_cancel(context, ref))
-            : null,
-      ),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // A payment that has started goes on.
+    final bool isPaused = view.canPay && !ref.watch(paymentsEnabledProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (isPaused) const PaymentsPaused(),
+        SubmitButton(
+          key: const Key('payOrder'),
+          label: AppStrings.orders.pay(switch (view.order.total) {
+            final Money total => AppStrings.shop.price(
+              total.amount,
+              total.currency,
+            ),
+            null => null,
+          }),
+          loading: switch (view.action) {
+            OrderAction.paying ||
+            OrderAction.confirming ||
+            OrderAction.checking => true,
+            OrderAction.cancelling || null => false,
+          },
+          onPressed: view.canPay && !isPaused
+              ? () => unawaited(
+                  ref
+                      .read(runningPaymentsProvider.notifier)
+                      .during(ref.read(provider.notifier).pay),
+                )
+              : null,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SubmitButton(
+          key: const Key('cancelOrder'),
+          label: AppStrings.orders.cancel,
+          isMain: false,
+          loading: view.action == OrderAction.cancelling,
+          onPressed: view.canCancel
+              ? () => unawaited(_cancel(context, ref))
+              : null,
+        ),
+      ],
+    );
+  }
 }
 
 class _Number extends StatelessWidget {

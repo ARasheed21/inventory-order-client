@@ -11,6 +11,9 @@ abstract final class AppEnv {
   static const String _certPins = String.fromEnvironment('CERT_PINS');
   static const String _appEnv = String.fromEnvironment('APP_ENV');
 
+  /// The version code, given by `build_release.sh`. 0 when it is unknown.
+  static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');
+
   static EnvironmentConfig load() {
     try {
       return EnvironmentConfig.fromEnvironment(
