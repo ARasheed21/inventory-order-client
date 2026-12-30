@@ -10,6 +10,7 @@ import '../../../widgets/load_error.dart';
 import '../../../widgets/loading.dart';
 import '../../../widgets/outdated_note.dart';
 import '../../../widgets/page_end.dart';
+import '../../../widgets/shop_notice.dart';
 import '../widgets/catalog_filter_bar.dart';
 import '../widgets/product_tile.dart';
 
@@ -75,6 +76,14 @@ class CatalogScreen extends ConsumerWidget {
   );
 }
 
+/// The notice scrolls with the products, so that a long one leaves room.
+const EdgeInsets _noticeMargin = EdgeInsets.fromLTRB(
+  AppSpacing.md,
+  AppSpacing.md,
+  AppSpacing.md,
+  0,
+);
+
 /// Content instead of a list, which can still be pulled down.
 class _Message extends StatelessWidget {
   const _Message(this.child);
@@ -84,7 +93,10 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     physics: const AlwaysScrollableScrollPhysics(),
-    children: <Widget>[child],
+    children: <Widget>[
+      const ShopNotice(margin: _noticeMargin),
+      child,
+    ],
   );
 }
 
@@ -132,6 +144,7 @@ class _ProductList extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: <Widget>[
+            const SliverToBoxAdapter(child: ShopNotice(margin: _noticeMargin)),
             if (catalog.outdated) const SliverOutdatedNote(),
             SliverPadding(
               padding: const EdgeInsets.all(AppSpacing.md),

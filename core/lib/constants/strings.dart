@@ -227,6 +227,9 @@ final class CheckoutStrings {
 
   String get placeOrder => 'Place order';
 
+  /// Payments are off for everyone, so nobody can order or pay.
+  String get paused => 'Payment is paused right now. Please try again later.';
+
   String get cartChanged =>
       'Your cart has changed. Please look at it again before you order.';
 
@@ -384,6 +387,16 @@ final class PushStrings {
   String get view => 'View';
 }
 
+final class UpdateStrings {
+  const UpdateStrings();
+
+  String get title => 'Please update the app';
+
+  String get body =>
+      'This version is too old to go on. Install the newest one. Your cart '
+      'and your orders are still there.';
+}
+
 final class AccountStrings {
   const AccountStrings();
 
@@ -411,6 +424,7 @@ abstract final class AppStrings {
   static const CheckoutStrings checkout = CheckoutStrings();
   static const OrderStrings orders = OrderStrings();
   static const PushStrings push = PushStrings();
+  static const UpdateStrings update = UpdateStrings();
   static const AccountStrings account = AccountStrings();
   static const CommonStrings common = CommonStrings();
   static const AuthStrings auth = AuthStrings();

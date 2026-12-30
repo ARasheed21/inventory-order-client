@@ -30,6 +30,7 @@ done
 
 flutter build apk --release --obfuscate --split-debug-info=build/symbols \
   --build-name="$1" --build-number="$2" \
+  --dart-define=BUILD_NUMBER="$2" \
   --dart-define=APP_ENV=staging \
   --dart-define=API_BASE_URL="$API_BASE_URL" \
   --dart-define=WS_URL="$WS_URL" \

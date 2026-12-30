@@ -95,6 +95,11 @@ This guide provides the specific libraries, folder structures, and code patterns
     says so.
   - Paymob's SDK has no version tags, so `pubspec.yaml` names a commit. Its Android library comes
     as a folder in the plugin, see `app/android/build.gradle.kts`.
+- **Remote Settings**: `ShopSettings` (`app/lib/config/remote_settings.dart`) lists what can be changed in Firebase without a
+  release (spec 013-remote-settings). Read a setting through its provider, which follows changes.
+  - Each needs a built-in value with which the app works. Never a secret, a server address or a certificate pin.
+  - `core` does not know them. What must not be passed around the app is decided by the server.
+  - In tests, `pumpApp` takes `FixedRemoteSettings`.
 - **Result Handling**: Use [`fpdart`](https://pub.dev/packages/fpdart) `Either<Failure, T>` for repository returns.
 - **Real-Time**: STOMP over WebSocket. Connect after Auth, subscribe to `/user/queue/orders`
   and `/topic/orders/{orderId}`. Mobile: `stomp_dart_client` over raw WebSocket; web:

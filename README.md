@@ -162,6 +162,27 @@ message is for is in [the spec](specs/feature/011-push-notifications/spec.md); t
 taps the message. GitHub runs it in the job `push-check` when CI is started by hand. It needs `GOOGLE_SERVICES_JSON` and
 the secret `FCM_SERVICE_ACCOUNT_JSON`, the content of the backend's key file.
 
+### Remote settings
+
+Three things can be changed without a release, in
+[Remote Config](https://console.firebase.google.com/project/inventory-order-client-ar21/config) of the Firebase project.
+Create a parameter with the name, change its value and publish it. Installed apps that are open follow at once, the
+others at their next start.
+
+| Parameter | Type | Without it | Effect |
+|---|---|---|---|
+| `payments_enabled` | Boolean | `true` | `false` turns off ordering and paying |
+| `minimum_build` | Number | `0` | A release with a lower version code only shows that it needs an update |
+| `shop_notice` | String | empty | A text of up to 200 characters in the shop and at the checkout |
+
+Set `minimum_build` only to the version code of a release that everybody can install already. Everyone who has the app
+can read these values, so never put a secret there. Development builds do not ask Firebase. The details are in
+[the spec](specs/feature/013-remote-settings/spec.md); the shared part is
+[`app_remote_settings_firebase`](https://github.com/ARasheed21/flutter-app-telemetry).
+
+`app/tool/settings_check.sh` shows on an emulator that changes arrive. GitHub runs it when CI is started by hand with
+`settings_check`.
+
 ### Payments
 
 **Pay** asks the server to start a payment and opens Paymob's checkout screen. The app needs no settings and holds no

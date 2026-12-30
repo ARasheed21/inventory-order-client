@@ -7,6 +7,11 @@ on:
   # Also runs the journeys on an emulator and builds a release, see
   # `integration` and `release-build`.
   workflow_dispatch:
+    inputs:
+      settings_check:
+        description: Only watch the remote settings, while you change them in Firebase
+        type: boolean
+        default: false
 
 jobs:
   quality:
@@ -107,7 +112,7 @@ jobs:
   # a release and after larger changes.
   #   gh workflow run ci.yml --ref <branch>
   integration:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.settings_check
     runs-on: ubuntu-latest
     needs: quality
     timeout-minutes: 60
@@ -190,7 +195,7 @@ jobs:
   # The same build as in release.yml, with a key that only this run has, and
   # servers and a Firebase project that do not exist, and its start on an emulator.
   release-build:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.settings_check
     runs-on: ubuntu-latest
     needs: quality
     timeout-minutes: 45
@@ -275,7 +280,7 @@ jobs:
   #   gh run download <run> -n telemetry-check
   #   firebase crashlytics:symbols:upload --app=<Firebase app id> symbols
   telemetry-check:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.settings_check
     runs-on: ubuntu-latest
     needs: quality
     timeout-minutes: 45
@@ -360,11 +365,74 @@ jobs:
           disable-animations: true
           script: app/tool/telemetry_check.sh app/build/app/outputs/flutter-apk/app-release.apk
 
+  # Shows on an emulator that changed remote settings arrive, while somebody
+  # publishes them in Firebase; when to do that is in the script. Needs the
+  # secret GOOGLE_SERVICES_JSON.
+  #   gh workflow run ci.yml --ref <branch> -f settings_check=true
+  settings-check:
+    if: github.event_name == 'workflow_dispatch' && inputs.settings_check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the Firebase settings
+        env:
+          SETTINGS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON is missing"
+            exit 1
+          fi
+          printf '%s' "$SETTINGS" > app/android/app/google-services.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.7
+          cache: true
+
+      - name: Build the check
+        working-directory: app
+        run: |
+          flutter build apk --debug -t tool/settings_check.dart \
+            --dart-define=APP_ENV=staging \
+            --dart-define=BUILD_NUMBER=1 \
+            --dart-define=API_BASE_URL=https://server.invalid/api \
+            --dart-define=WS_URL=wss://server.invalid/api/ws/websocket \
+            --dart-define=CERT_PINS="$(printf 'a%.0s' $(seq 64))"
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # google_apis has the Google Play services, which Firebase asks.
+      - name: Watch the settings on an Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: app/tool/settings_check.sh app/build/app/outputs/flutter-apk/app-debug.apk
+
   # The whole way of a push message, with the real Google service: an order is
   # shipped while the app is closed, and a tap on the message opens it. Needs the
   # secrets GOOGLE_SERVICES_JSON and FCM_SERVICE_ACCOUNT_JSON.
   push-check:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.settings_check
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

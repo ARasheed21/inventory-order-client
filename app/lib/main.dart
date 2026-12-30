@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:app_push_firebase/app_push_firebase.dart' show PushMessages;
+import 'package:app_remote_settings_firebase/app_remote_settings_firebase.dart'
+    show RemoteSettings;
 import 'package:app_telemetry_firebase/app_telemetry_firebase.dart'
     show ScreenTracker;
 import 'package:flutter/material.dart';
@@ -15,11 +17,13 @@ import 'config/credential_store.dart';
 import 'config/observability.dart';
 import 'config/payments.dart';
 import 'config/push.dart';
+import 'config/remote_settings.dart';
 import 'config/router.dart';
 import 'config/saved_data.dart';
 import 'config/session_gate.dart';
 import 'config/theme.dart';
 import 'features/notifications/push_messenger.dart';
+import 'features/update/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,9 +51,13 @@ Future<void> main() async {
   );
 
   final PushMessages push = await startPush(telemetry);
+  final RemoteSettings settings = await startSettings(config, telemetry);
   runApp(
     ProviderScope(
-      overrides: <Override>[pushMessagesProvider.overrideWithValue(push)],
+      overrides: <Override>[
+        pushMessagesProvider.overrideWithValue(push),
+        remoteSettingsProvider.overrideWithValue(settings),
+      ],
       child: const InventoryApp(),
     ),
   );
@@ -100,7 +108,9 @@ class _InventoryAppState extends ConsumerState<InventoryApp> {
     darkTheme: AppTheme.dark(),
     themeMode: ThemeMode.system,
     routerConfig: _router,
-    builder: (_, Widget? pages) =>
-        PushMessenger(router: _router, child: pages!),
+    builder: (_, Widget? pages) => PushMessenger(
+      router: _router,
+      child: UpdateGate(child: pages!),
+    ),
   );
 }
