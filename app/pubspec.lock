@@ -54,8 +54,8 @@ packages:
     dependency: "direct main"
     description:
       path: app_remote_settings_firebase
-      ref: c7c9942d65835ab0d148d425aaf72f8e0a390686
-      resolved-ref: c7c9942d65835ab0d148d425aaf72f8e0a390686
+      ref: "v0.3.0"
+      resolved-ref: "55d12dc15f41729eb46066bcf01bdc1fa2aaa38b"
       url: "https://github.com/ARasheed21/flutter-app-telemetry"
     source: git
     version: "0.3.0"
