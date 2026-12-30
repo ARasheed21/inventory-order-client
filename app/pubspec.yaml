@@ -36,7 +36,7 @@ dependencies:
     git:
       url: https://github.com/ARasheed21/flutter-app-telemetry
       path: app_remote_settings_firebase
-      ref: 06a2d6aa014a078947d34709e1ceb2549f979158
+      ref: v0.3.1
   # Paymob's own SDK, which has no version tags. `paymob_sdk` on pub.dev is not
   # from Paymob.
   flutter_paymob_sdk:
