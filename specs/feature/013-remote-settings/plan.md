@@ -24,4 +24,4 @@ provider for each; the pages watch these. `UpdateGate` stands around all pages. 
 - [x] 3. `UpdateGate`, and the version code from `build_release.sh`
 - [x] 4. The notice
 - [x] 5. `settings_check.sh` and its job
-- [ ] 6. The parameters in Firebase, and the check with real changes
+- [x] 6. The parameters in Firebase, and the check with real changes
